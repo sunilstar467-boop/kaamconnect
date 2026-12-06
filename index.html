@@ -4,262 +4,233 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KaamConnect</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{
- font-family:Arial,sans-serif;
- background:#f4f7fc;
- color:#172554;
-}
-header{
- background:#1455c0;
- color:white;
- padding:20px;
- text-align:center;
-}
-header h1{font-size:28px}
-header p{margin-top:7px;font-size:14px}
-.container{max-width:850px;margin:auto;padding:20px}
-.hero{
- background:#dceaff;
- padding:25px;
- border-radius:16px;
- margin-bottom:22px;
-}
-.hero h2{color:#1455c0;margin-bottom:10px}
-.hero p{line-height:1.5}
-h2.section{margin:22px 0 14px}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.role{
- background:white;
- border:2px solid #e2e8f0;
- border-radius:15px;
- padding:20px 10px;
- text-align:center;
- cursor:pointer;
-}
-.role.selected{border-color:#1455c0;background:#eaf2ff}
-.role .emoji{font-size:36px}
-.role h3{margin:10px 0}
-.role p{font-size:12px;color:#64748b}
-button{
- background:#1455c0;
- color:white;
- border:0;
- border-radius:10px;
- padding:13px 18px;
- font-size:15px;
- cursor:pointer;
-}
-button:hover{background:#0c3d91}
-.mainbtn{width:100%;margin-top:16px}
-.formbox{
- background:white;
- padding:22px;
- border-radius:15px;
- margin-top:20px;
- display:none;
-}
-.formbox h2{margin-bottom:15px}
-input,select{
- width:100%;
- padding:13px;
- border:1px solid #cbd5e1;
- border-radius:9px;
- margin:7px 0 14px;
- font-size:15px;
- background:white;
-}
-label{font-size:14px;font-weight:bold}
-.link{
- color:#1455c0;
- cursor:pointer;
- text-decoration:underline;
-}
-.services{
- display:grid;
- grid-template-columns:repeat(2,1fr);
- gap:12px;
-}
-.service{
- background:white;
- padding:18px 10px;
- text-align:center;
- border-radius:13px;
- border:1px solid #e2e8f0;
-}
-.service span{font-size:29px}
-.service h3{font-size:14px;margin-top:8px}
-footer{text-align:center;padding:25px;color:#64748b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#172554}
+header{background:#123b82;color:white;padding:22px;text-align:center}
+header h1{margin:0}
+main{max-width:480px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:15px;box-shadow:0 4px 15px #0001}
+h2{text-align:center}
+input,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ccd5e2;border-radius:8px;font-size:16px}
+button{width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px;background:#1555ad;color:white;font-size:16px;cursor:pointer}
+.secondary{background:#e5edfa;color:#123b82}
 .hidden{display:none}
+#message{padding:10px;margin-top:10px;overflow-wrap:anywhere}
+.services{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.service{background:#eaf1ff;padding:15px;text-align:center;border-radius:9px}
 </style>
 </head>
-
 <body>
 
 <header>
- <h1>KaamConnect</h1>
- <p>Your Local Services Marketplace</p>
+<h1>KaamConnect</h1>
+<p>आपका काम, हमारा समाधान</p>
 </header>
 
-<main class="container">
+<main>
+<div class="card" id="authBox">
+<h2>Welcome to KaamConnect</h2>
 
- <section class="hero">
-  <h2>काम ढूँढना अब आसान!</h2>
-  <p>अपने आसपास भरोसेमंद Service Providers खोजें और घर बैठे सर्विस बुक करें।</p>
- </section>
+<div id="registerBox">
+<h3>नया अकाउंट बनाएँ</h3>
 
- <h2 class="section">आप KaamConnect पर क्या करना चाहते हैं?</h2>
+<input id="name" placeholder="पूरा नाम">
+<input id="phone" placeholder="मोबाइल नंबर" type="tel">
+<input id="city" placeholder="शहर / गाँव">
 
- <div class="roles">
-  <div class="role" id="customerRole" onclick="chooseRole('customer')">
-   <div class="emoji">👤</div>
-   <h3>Customer</h3>
-   <p>मुझे कोई सर्विस चाहिए</p>
-  </div>
+<select id="role">
+<option value="customer">Customer - ग्राहक</option>
+<option value="provider">Service Provider - काम करने वाला</option>
+</select>
 
-  <div class="role" id="providerRole" onclick="chooseRole('provider')">
-   <div class="emoji">🧑‍🔧</div>
-   <h3>Service Provider</h3>
-   <p>मैं अपनी सर्विस देना चाहता हूँ</p>
-  </div>
- </div>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password (कम से कम 6 अक्षर)">
 
- <button class="mainbtn" onclick="showForm()">Continue / आगे बढ़ें</button>
+<button onclick="register()">Register करें</button>
+<button class="secondary" onclick="showLogin()">पहले से अकाउंट है? Login</button>
+</div>
 
- <section class="formbox" id="registerBox">
-  <h2 id="formTitle">Registration</h2>
+<div id="loginBox" class="hidden">
+<h3>Login करें</h3>
+<input id="loginEmail" type="email" placeholder="Email">
+<input id="loginPassword" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<button class="secondary" onclick="showRegister()">नया अकाउंट बनाएँ</button>
+</div>
 
-  <form id="registerForm">
-   <label>पूरा नाम</label>
-   <input id="name" type="text" placeholder="अपना नाम लिखें" required>
+<p id="message"></p>
+</div>
 
-   <label>मोबाइल नंबर</label>
-   <input id="phone" type="tel" placeholder="10 अंकों का मोबाइल नंबर" pattern="[0-9]{10}" required>
-
-   <label>ईमेल (वैकल्पिक)</label>
-   <input id="email" type="email" placeholder="Email address">
-
-   <label>शहर / गाँव</label>
-   <input id="location" type="text" placeholder="अपना गाँव या शहर लिखें" required>
-
-   <div id="providerFields" class="hidden">
-    <label>आपकी सर्विस</label>
-    <select id="service">
-     <option value="">सर्विस चुनें</option>
-     <option>Plumber</option>
-     <option>Electrician</option>
-     <option>Carpenter</option>
-     <option>Painter</option>
-     <option>AC Repair</option>
-     <option>Architect</option>
-     <option>Cleaning</option>
-     <option>Other</option>
-    </select>
-
-    <label>अनुभव (वर्षों में)</label>
-    <input id="experience" type="number" min="0" placeholder="जैसे 2">
-   </div>
-
-   <label>पासवर्ड बनाएँ</label>
-   <input id="password" type="password" minlength="6" placeholder="कम से कम 6 अक्षर" required>
-
-   <button type="submit" class="mainbtn">Register</button>
-  </form>
-
-  <p style="margin-top:16px;text-align:center">
-   पहले से Account है?
-   <span class="link" onclick="showLogin()">Login करें</span>
-  </p>
- </section>
-
- <section class="formbox" id="loginBox">
-  <h2>Login to KaamConnect</h2>
-  <form id="loginForm">
-   <label>मोबाइल नंबर</label>
-   <input type="tel" placeholder="मोबाइल नंबर" required>
-   <label>पासवर्ड</label>
-   <input type="password" placeholder="पासवर्ड" required>
-   <button class="mainbtn" type="submit">Login</button>
-  </form>
-  <p style="margin-top:15px;text-align:center">
-   नया Account?
-   <span class="link" onclick="showForm()">Registration करें</span>
-  </p>
- </section>
-
- <h2 class="section">Popular Services</h2>
-
- <div class="services">
-  <div class="service"><span>🔧</span><h3>Plumber</h3></div>
-  <div class="service"><span>⚡</span><h3>Electrician</h3></div>
-  <div class="service"><span>🪚</span><h3>Carpenter</h3></div>
-  <div class="service"><span>🎨</span><h3>Painter</h3></div>
-  <div class="service"><span>❄️</span><h3>AC Repair</h3></div>
-  <div class="service"><span>🏠</span><h3>Architect</h3></div>
-  <div class="service"><span>🧹</span><h3>Cleaning</h3></div>
-  <div class="service"><span>🔨</span><h3>Other Services</h3></div>
- </div>
-
+<div class="card hidden" id="dashboard">
+<h2>KaamConnect Dashboard</h2>
+<p id="welcome"></p>
+<div class="services">
+<div class="service">🔧 Plumber</div>
+<div class="service">⚡ Electrician</div>
+<div class="service">🪚 Carpenter</div>
+<div class="service">🎨 Painter</div>
+<div class="service">❄️ AC Repair</div>
+<div class="service">🏠 Architect</div>
+</div>
+<button onclick="logout()">Logout</button>
+</div>
 </main>
 
-<footer>© 2026 KaamConnect | All Rights Reserved</footer>
-
 <script>
-let selectedRole = "";
+const SUPABASE_URL = "https://ibeoyucnidcieagsggbl.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_RDZ0h2f4m0DEgmk7qRnj_g_qflNp_Hy";
 
-function chooseRole(role){
- selectedRole = role;
-
- document.getElementById("customerRole").classList.toggle("selected",role==="customer");
- document.getElementById("providerRole").classList.toggle("selected",role==="provider");
-}
-
-function showForm(){
- if(!selectedRole){
-  alert("पहले Customer या Service Provider चुनें।");
-  return;
- }
-
- document.getElementById("registerBox").style.display="block";
- document.getElementById("loginBox").style.display="none";
-
- document.getElementById("providerFields").classList.toggle("hidden",selectedRole!=="provider");
-
- document.getElementById("formTitle").innerText =
- selectedRole==="customer" ? "Customer Registration" : "Provider Registration";
-
- document.getElementById("registerBox").scrollIntoView({behavior:"smooth"});
-}
-
-function showLogin(){
- document.getElementById("registerBox").style.display="none";
- document.getElementById("loginBox").style.display="block";
- document.getElementById("loginBox").scrollIntoView({behavior:"smooth"});
-}
-
-document.getElementById("registerForm").addEventListener("submit",function(e){
- e.preventDefault();
- alert("Registration का Demo सफल! असली Account बनाने के लिए Database जोड़ना बाकी है।");
-});
-
-document.getElementById("loginForm").addEventListener("submit",function(e){
- e.preventDefault();
- alert("Login Demo है। असली Login अभी Database से जोड़ना बाकी है।");
-});
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const SUPABASE_URL = "https://ibeoyucnidcieagsggbl.supabase.co/rest/v1/"
-const SUPABASE_KEY = "sb_publishable_RDZ0h2f4m0DEgmk7qRnj_g_qflNp_Hy"
-
-const supabaseClient = window.supabase.createClient(
+const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+
+function msg(text){
+  document.getElementById("message").textContent=text;
+}
+
+function showLogin(){
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+  msg("");
+}
+
+function showRegister(){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("registerBox").classList.remove("hidden");
+  msg("");
+}
+
+async function register(){
+  const name=document.getElementById("name").value.trim();
+  const phone=document.getElementById("phone").value.trim();
+  const city=document.getElementById("city").value.trim();
+  const role=document.getElementById("role").value;
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  if(!name||!phone||!city||!email||!password){
+    msg("कृपया सभी जानकारी भरें।");
+    return;
+  }
+
+  if(password.length<6){
+    msg("Password कम से कम 6 अक्षर का होना चाहिए।");
+    return;
+  }
+
+  msg("अकाउंट बनाया जा रहा है...");
+
+  const {data,error}=await db.auth.signUp({
+    email,
+    password,
+    options:{
+      data:{full_name:name,phone,city,role}
+    }
+  });
+
+  if(error){
+    msg("Registration Error: "+error.message);
+    return;
+  }
+
+  if(data.session){
+    await saveProfile(data.user,{name,phone,city,role});
+  }else{
+    msg("अकाउंट बन गया! Email पर confirmation link आया हो तो उसे खोलें। फिर Login करें।");
+  }
+}
+
+async function saveProfile(user,details){
+  const {error}=await db.from("profiles").upsert({
+    id:user.id,
+    full_name:details.name,
+    phone:details.phone,
+    city:details.city,
+    role:details.role
+  });
+
+  if(error){
+    msg("Account बना, लेकिन Profile सेव नहीं हुई: "+error.message);
+    return;
+  }
+
+  showDashboard(details.name,details.role);
+}
+
+async function login(){
+  const email=document.getElementById("loginEmail").value.trim();
+  const password=document.getElementById("loginPassword").value;
+
+  msg("Login हो रहा है...");
+
+  const {data,error}=await db.auth.signInWithPassword({
+    email,password
+  });
+
+  if(error){
+    msg("Login Error: "+error.message);
+    return;
+  }
+
+  const user=data.user;
+
+  const {data:profile,error:profileError}=await db
+    .from("profiles")
+    .select("*")
+    .eq("id",user.id)
+    .maybeSingle();
+
+  if(profileError){
+    msg("Profile Error: "+profileError.message);
+    return;
+  }
+
+  if(!profile){
+    const details={
+      name:user.user_metadata.full_name || "User",
+      phone:user.user_metadata.phone || "",
+      city:user.user_metadata.city || "",
+      role:user.user_metadata.role || "customer"
+    };
+    await saveProfile(user,details);
+    return;
+  }
+
+  showDashboard(profile.full_name,profile.role);
+}
+
+function showDashboard(name,role){
+  document.getElementById("authBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  document.getElementById("welcome").textContent=
+    "स्वागत है "+name+"! आपकी भूमिका: "+
+    (role==="provider"?"Service Provider":"Customer");
+}
+
+async function logout(){
+  await db.auth.signOut();
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("authBox").classList.remove("hidden");
+  showLogin();
+}
+
+db.auth.getSession().then(({data})=>{
+  if(data.session){
+    loginExisting(data.session.user);
+  }
+});
+
+async function loginExisting(user){
+  const {data:profile}=await db.from("profiles")
+    .select("*").eq("id",user.id).maybeSingle();
+
+  if(profile) showDashboard(profile.full_name,profile.role);
+}
 </script>
+
 </body>
 </html>
