@@ -104,6 +104,7 @@ button{
 <input id="loginPassword" type="password" placeholder="Password">
 
 <button onclick="login()">Login</button>
+ <button type="button" onclick="resetPassword()">Forgot Password?</button>
 </div>
 
 </div>
@@ -313,6 +314,24 @@ async function checkSession(){
 }
 
 checkSession();
+async function resetPassword() {
+  const email = document.getElementById("loginEmail").value.trim();
+
+  if (!email) {
+    alert("Please enter your registered email first.");
+    return;
+  }
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname
+  });
+
+  if (error) {
+    alert("Error: " + error.message);
+  } else {
+    alert("Password reset link sent! Please check your email.");
+  }
+}
 </script>
 
 </body>
