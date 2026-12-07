@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KaamConnect</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#172033}
@@ -16,16 +17,18 @@ input,select,textarea{width:100%;padding:12px;margin:7px 0 13px;border:1px solid
 button{background:#1459c7;color:white;border:0;padding:12px 17px;border-radius:8px;font-size:15px;cursor:pointer;margin:5px 3px 5px 0}
 button.secondary{background:#e8effb;color:#1459c7}
 button.danger{background:#b83232}
+button:disabled{opacity:.6;cursor:not-allowed}
 .small{color:#68758a;font-size:13px}
 .item{border:1px solid #e1e7f0;padding:14px;border-radius:10px;margin:10px 0}
 .hidden{display:none}
 h3{margin-top:0}
-#message{padding:12px;border-radius:8px;margin:12px 0;display:none}
+#message{padding:12px;border-radius:8px;margin:12px 0;display:none;overflow-wrap:anywhere}
 .good{background:#e2f8e9;color:#176b32}
 .bad{background:#ffe8e8;color:#a52222}
 @media(max-width:600px){header{padding:15px}main{margin:15px auto}.card{padding:15px}}
 </style>
 </head>
+
 <body>
 <header>
   <h2>KaamConnect</h2>
@@ -39,6 +42,7 @@ h3{margin-top:0}
   <div class="card">
     <h2>KaamConnect में आपका स्वागत है</h2>
     <p class="small">अपने आसपास भरोसेमंद Service Providers खोजें।</p>
+
     <div id="loginBox">
       <h3>Login</h3>
       <input id="loginEmail" type="email" placeholder="Email address">
@@ -65,7 +69,9 @@ h3{margin-top:0}
 
     <div id="resetBox" class="hidden">
       <h3>नया Password बनाएँ</h3>
+      <p class="small">अपना नया Password दो बार भरें।</p>
       <input id="newPassword" type="password" placeholder="नया Password">
+      <input id="confirmPassword" type="password" placeholder="नया Password दोबारा लिखें">
       <button onclick="saveNewPassword()">Password बदलें</button>
     </div>
   </div>
@@ -75,15 +81,20 @@ h3{margin-top:0}
   <div class="card">
     <h2>Customer Dashboard</h2>
     <p id="customerWelcome"></p>
+
     <h3>सेवा बुक करें</h3>
     <label>कौन-सी सेवा चाहिए?</label>
     <select id="serviceSelect"></select>
+
     <label>Service Provider चुनें</label>
     <select id="providerSelect"></select>
+
     <label>बुकिंग की तारीख</label>
     <input id="bookingDate" type="date">
+
     <label>पूरा पता</label>
     <textarea id="bookingAddress" placeholder="अपना पता लिखें"></textarea>
+
     <button onclick="createBooking()">Booking करें</button>
   </div>
 
@@ -109,7 +120,9 @@ h3{margin-top:0}
   <div class="card">
     <h2>Provider Dashboard</h2>
     <p id="providerWelcome"></p>
+
     <h3>अपनी Service Profile बनाएँ</h3>
+
     <label>सेवा का प्रकार</label>
     <select id="providerCategory">
       <option>Plumber</option>
@@ -121,14 +134,19 @@ h3{margin-top:0}
       <option>Cleaning</option>
       <option>Other</option>
     </select>
+
     <label>कितने साल का अनुभव है?</label>
     <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
+
     <label>शुल्क (₹)</label>
     <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
+
     <label>आपका क्षेत्र / गाँव</label>
     <input id="providerLocation" placeholder="जैसे Rajgarh">
+
     <label>अपने काम के बारे में बताएँ</label>
     <textarea id="providerDescription" placeholder="अपने अनुभव और सेवाओं की जानकारी"></textarea>
+
     <button onclick="saveProviderProfile()">Profile Save करें</button>
   </div>
 
@@ -143,12 +161,27 @@ h3{margin-top:0}
 <script>
 const SUPABASE_URL = "https://ibeoyucnidcieagsggbl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_RDZ0h2f4m0DEgmk7qRnj_g_qflNp_Hy";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  }
+);
 
 let currentUser = null;
 let currentProfile = null;
 let services = [];
 let providers = [];
+
+// Reset link की पहचान
+let recoveryMode =
+  new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
 
 function msg(text, bad=false){
   const box=document.getElementById("message");
@@ -157,25 +190,55 @@ function msg(text, bad=false){
   box.style.display="block";
   window.scrollTo(0,0);
 }
-function clearMsg(){document.getElementById("message").style.display="none";}
+
+function clearMsg(){
+  document.getElementById("message").style.display="none";
+}
+
 function esc(value){
-  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
 }
+
+function localDate(){
+  const d=new Date();
+  const year=d.getFullYear();
+  const month=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  return `${year}-${month}-${day}`;
+}
+
 function showOnly(id){
-  ["auth","customerDashboard","providerDashboard"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+  ["auth","customerDashboard","providerDashboard"].forEach(x=>{
+    document.getElementById(x).classList.add("hidden");
+  });
+
   document.getElementById(id).classList.remove("hidden");
-  document.getElementById("logoutBtn").classList.toggle("hidden",id==="auth");
+
+  document.getElementById("logoutBtn").classList.toggle(
+    "hidden",
+    id==="auth"
+  );
 }
+
 function showRegister(){
   document.getElementById("loginBox").classList.add("hidden");
   document.getElementById("resetBox").classList.add("hidden");
   document.getElementById("registerBox").classList.remove("hidden");
 }
+
 function showLogin(){
   document.getElementById("registerBox").classList.add("hidden");
   document.getElementById("resetBox").classList.add("hidden");
   document.getElementById("loginBox").classList.remove("hidden");
+  showOnly("auth");
 }
+
 function showReset(){
   showOnly("auth");
   document.getElementById("loginBox").classList.add("hidden");
@@ -183,21 +246,45 @@ function showReset(){
   document.getElementById("resetBox").classList.remove("hidden");
 }
 
+// Registration
 async function register(){
   clearMsg();
+
   const name=document.getElementById("regName").value.trim();
   const phone=document.getElementById("regPhone").value.trim();
   const city=document.getElementById("regCity").value.trim();
   const role=document.getElementById("regRole").value;
   const email=document.getElementById("regEmail").value.trim();
   const password=document.getElementById("regPassword").value;
-  if(!name||!email||!password){msg("नाम, Email और Password भरें।",true);return;}
-  if(password.length<6){msg("Password कम से कम 6 अक्षर का होना चाहिए।",true);return;}
+
+  if(!name||!email||!password){
+    msg("नाम, Email और Password भरें।",true);
+    return;
+  }
+
+  if(password.length<6){
+    msg("Password कम से कम 6 अक्षर का होना चाहिए।",true);
+    return;
+  }
+
   const {data,error}=await db.auth.signUp({
-    email,password,
-    options:{data:{full_name:name,phone,city,role}}
+    email,
+    password,
+    options:{
+      data:{
+        full_name:name,
+        phone,
+        city,
+        role
+      }
+    }
   });
-  if(error){msg(error.message,true);return;}
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
   if(data.session){
     await loadApp(data.user);
   }else{
@@ -206,48 +293,128 @@ async function register(){
   }
 }
 
+// Login
 async function login(){
   clearMsg();
+
   const email=document.getElementById("loginEmail").value.trim();
   const password=document.getElementById("loginPassword").value;
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error){msg(error.message,true);return;}
+
+  if(!email||!password){
+    msg("Email और Password भरें।",true);
+    return;
+  }
+
+  const {data,error}=await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  recoveryMode=false;
   await loadApp(data.user);
 }
 
+// Forgot Password
 async function forgotPassword(){
+  clearMsg();
+
   const email=document.getElementById("loginEmail").value.trim();
-  if(!email){msg("पहले Login वाले बॉक्स में अपना Email लिखें।",true);return;}
+
+  if(!email){
+    msg("पहले Login वाले बॉक्स में अपना Email लिखें।",true);
+    return;
+  }
+
   const {error}=await db.auth.resetPasswordForEmail(email,{
     redirectTo:window.location.origin+window.location.pathname
   });
-  if(error){msg(error.message,true);return;}
-  msg("Password reset लिंक आपके Email पर भेज दिया गया है।");
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  msg("Password reset लिंक आपके Gmail पर भेज दिया गया है।");
 }
 
+// Save New Password
 async function saveNewPassword(){
-  const password=document.getElementById("newPassword").value;
-  if(password.length<6){msg("नया Password कम से कम 6 अक्षर का रखें।",true);return;}
-  const {error}=await db.auth.updateUser({password});
-  if(error){msg(error.message,true);return;}
-  await db.auth.signOut();
-  showLogin();
-  msg("Password बदल गया। अब नए Password से Login करें।");
-}
+  clearMsg();
 
-async function logout(){
-  const {error}=await db.auth.signOut();
-  if(error){msg(error.message,true);return;}
+  const password=document.getElementById("newPassword").value;
+  const confirm=document.getElementById("confirmPassword").value;
+
+  if(password.length<6){
+    msg("नया Password कम से कम 6 अक्षर का रखें।",true);
+    return;
+  }
+
+  if(password!==confirm){
+    msg("दोनों Password एक जैसे नहीं हैं।",true);
+    return;
+  }
+
+  const {data:sessionData}=await db.auth.getSession();
+
+  if(!sessionData.session){
+    msg("Reset link का Session नहीं मिला। Gmail से नया Reset Link मँगाएँ।",true);
+    return;
+  }
+
+  const {error}=await db.auth.updateUser({password});
+
+  if(error){
+    msg("Password बदलने में समस्या: "+error.message,true);
+    return;
+  }
+
+  recoveryMode=false;
+
+  await db.auth.signOut();
+
   currentUser=null;
   currentProfile=null;
-  showOnly("auth");
+
+  document.getElementById("newPassword").value="";
+  document.getElementById("confirmPassword").value="";
+  document.getElementById("loginPassword").value="";
+
+  showLogin();
+  msg("Password सफलतापूर्वक बदल गया। अब नए Password से Login करें।");
+}
+
+// Logout
+async function logout(){
+  const {error}=await db.auth.signOut();
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  currentUser=null;
+  currentProfile=null;
+  recoveryMode=false;
+
   showLogin();
   msg("आप Logout हो गए हैं।");
 }
 
+// Load App
 async function loadApp(user){
+  if(recoveryMode){
+    showReset();
+    return;
+  }
+
   clearMsg();
   currentUser=user;
+
   const meta=user.user_metadata||{};
 
   const {data:existing,error:findError}=await db
@@ -276,6 +443,7 @@ async function loadApp(user){
       msg("Profile बनाने में समस्या: "+error.message,true);
       return;
     }
+
     profile=data;
   }
 
@@ -283,40 +451,69 @@ async function loadApp(user){
 
   if(profile.role==="provider"){
     showOnly("providerDashboard");
+
     document.getElementById("providerWelcome").textContent=
       "स्वागत है, "+(profile.full_name||"Provider");
+
     await loadProviderProfile();
     await loadBookings();
+
   }else{
     showOnly("customerDashboard");
+
     document.getElementById("customerWelcome").textContent=
       "स्वागत है, "+(profile.full_name||"Customer");
+
     await loadServices();
     await loadProviders();
     await loadBookings();
   }
 }
 
+// Services
 async function loadServices(){
-  const {data,error}=await db.from("services").select("id,service_name").order("service_name");
-  if(error){msg("Services लोड नहीं हुईं: "+error.message,true);return;}
+  const {data,error}=await db
+    .from("services")
+    .select("id,service_name")
+    .order("service_name");
+
+  if(error){
+    msg("Services लोड नहीं हुईं: "+error.message,true);
+    return;
+  }
+
   services=data||[];
+
   const select=document.getElementById("serviceSelect");
+
   select.innerHTML=services.length
-    ?services.map(s=>`<option value="${esc(s.id)}">${esc(s.service_name)}</option>`).join("")
+    ?services.map(s=>
+      `<option value="${esc(s.id)}">${esc(s.service_name)}</option>`
+    ).join("")
     :'<option value="">अभी कोई Service उपलब्ध नहीं है</option>';
 }
 
+// Providers
 async function loadProviders(){
   const {data,error}=await db.rpc("get_public_providers");
-  if(error){msg("Providers लोड नहीं हुए: "+error.message,true);return;}
+
+  if(error){
+    msg("Providers लोड नहीं हुए: "+error.message,true);
+    return;
+  }
+
   providers=data||[];
+
   const select=document.getElementById("providerSelect");
+
   select.innerHTML=providers.length
-    ?providers.map(p=>`<option value="${esc(p.id)}">${esc(p.full_name)} - ${esc(p.service_category||"Service")}</option>`).join("")
+    ?providers.map(p=>
+      `<option value="${esc(p.id)}">${esc(p.full_name)} - ${esc(p.service_category||"Service")}</option>`
+    ).join("")
     :'<option value="">अभी कोई Provider उपलब्ध नहीं है</option>';
 
   const list=document.getElementById("providerList");
+
   list.innerHTML=providers.length?providers.map(p=>`
     <div class="item">
       <b>${esc(p.full_name)}</b>
@@ -324,17 +521,29 @@ async function loadProviders(){
       <p class="small">स्थान: ${esc(p.location||p.city||"उपलब्ध नहीं")}</p>
       <p class="small">अनुभव: ${esc(p.experience??0)} साल | शुल्क: ₹${esc(p.price??"बताया नहीं")}</p>
       <p>${esc(p.description||"")}</p>
-    </div>`).join(""):"अभी कोई Provider उपलब्ध नहीं है।";
+    </div>
+  `).join(""):"अभी कोई Provider उपलब्ध नहीं है।";
 }
 
+// Create Booking
 async function createBooking(){
   clearMsg();
+
   const providerId=document.getElementById("providerSelect").value;
   const serviceId=document.getElementById("serviceSelect").value;
   const date=document.getElementById("bookingDate").value;
   const address=document.getElementById("bookingAddress").value.trim();
-  if(!providerId||!serviceId||!date||!address){msg("सभी Booking जानकारी भरें।",true);return;}
-  if(date<new Date().toISOString().slice(0,10)){msg("पुरानी तारीख नहीं चुन सकते।",true);return;}
+
+  if(!providerId||!serviceId||!date||!address){
+    msg("सभी Booking जानकारी भरें।",true);
+    return;
+  }
+
+  if(date<localDate()){
+    msg("पुरानी तारीख नहीं चुन सकते।",true);
+    return;
+  }
+
   const {error}=await db.from("bookings").insert({
     id:crypto.randomUUID(),
     customer_id:currentUser.id,
@@ -344,14 +553,23 @@ async function createBooking(){
     address,
     status:"pending"
   });
-  if(error){msg("Booking नहीं हुई: "+error.message,true);return;}
+
+  if(error){
+    msg("Booking नहीं हुई: "+error.message,true);
+    return;
+  }
+
   msg("आपकी Booking भेज दी गई है!");
+
   document.getElementById("bookingAddress").value="";
+
   await loadBookings();
 }
 
+// Become Provider
 async function becomeProvider(){
   const yes=confirm("इस अकाउंट का Role Provider में बदल जाएगा। क्या आगे बढ़ना है?");
+
   if(!yes)return;
 
   const {error}=await db.from("profiles")
@@ -367,9 +585,18 @@ async function becomeProvider(){
   msg("आपका Provider अकाउंट तैयार है!");
 }
 
+// Provider Profile
 async function loadProviderProfile(){
-  const {data,error}=await db.from("profiles").select("*").eq("id",currentUser.id).single();
-  if(error){msg(error.message,true);return;}
+  const {data,error}=await db.from("profiles")
+    .select("*")
+    .eq("id",currentUser.id)
+    .single();
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
   document.getElementById("providerCategory").value=data.service_category||"Plumber";
   document.getElementById("providerExperience").value=data.experience??0;
   document.getElementById("providerPrice").value=data.price??"";
@@ -377,14 +604,21 @@ async function loadProviderProfile(){
   document.getElementById("providerDescription").value=data.description||"";
 }
 
+// Save Provider Profile
 async function saveProviderProfile(){
   clearMsg();
+
   const category=document.getElementById("providerCategory").value;
   const experience=Number(document.getElementById("providerExperience").value||0);
   const price=document.getElementById("providerPrice").value;
   const location=document.getElementById("providerLocation").value.trim();
   const description=document.getElementById("providerDescription").value.trim();
-  if(experience<0||Number(price)<0){msg("अनुभव और शुल्क सही भरें।",true);return;}
+
+  if(experience<0||Number(price)<0){
+    msg("अनुभव और शुल्क सही भरें।",true);
+    return;
+  }
+
   const {error}=await db.from("profiles").update({
     role:"provider",
     service_category:category,
@@ -393,64 +627,130 @@ async function saveProviderProfile(){
     location,
     description
   }).eq("id",currentUser.id);
-  if(error){msg("Profile Save नहीं हुई: "+error.message,true);return;}
+
+  if(error){
+    msg("Profile Save नहीं हुई: "+error.message,true);
+    return;
+  }
+
   msg("Provider Profile Save हो गई!");
 }
 
+// Load Bookings
 async function loadBookings(){
-  if(!currentUser)return;
+  if(!currentUser||!currentProfile)return;
+
   const {data,error}=await db.rpc("get_my_bookings");
-  if(error){msg("Bookings लोड नहीं हुईं: "+error.message,true);return;}
+
+  if(error){
+    msg("Bookings लोड नहीं हुई: "+error.message,true);
+    return;
+  }
+
   const rows=data||[];
+
   if(currentProfile.role==="provider"){
     const target=document.getElementById("providerBookings");
+
     target.innerHTML=rows.length?rows.map(b=>`
       <div class="item">
         <b>${esc(b.service_name||"Service")}</b>
         <p>ग्राहक: ${esc(b.customer_name||"Customer")}</p>
         <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>पता: ${esc(b.address)}</p>
+
         ${b.status==="pending"?`
           <button onclick="updateBooking('${esc(b.booking_id)}','accepted')">Accept</button>
-          <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>`:""}
-        ${b.status==="accepted"?`<button onclick="updateBooking('${esc(b.booking_id)}','completed')">Completed</button>`:""}
-      </div>`).join(""):"अभी कोई Booking नहीं आई है।";
+          <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>
+        `:""}
+
+        ${b.status==="accepted"?`
+          <button onclick="updateBooking('${esc(b.booking_id)}','completed')">Completed</button>
+        `:""}
+      </div>
+    `).join(""):"अभी कोई Booking नहीं आई है।";
+
   }else{
     const target=document.getElementById("customerBookings");
+
     target.innerHTML=rows.length?rows.map(b=>`
       <div class="item">
         <b>${esc(b.service_name||"Service")}</b>
         <p>Provider: ${esc(b.provider_name||"Provider")}</p>
         <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>पता: ${esc(b.address)}</p>
-      </div>`).join(""):"आपने अभी कोई Booking नहीं की है।";
+      </div>
+    `).join(""):"आपने अभी कोई Booking नहीं की है।";
   }
 }
 
+// Update Booking
 async function updateBooking(id,status){
   const {error}=await db.from("bookings").update({
     status,
     updated_at:new Date().toISOString()
   }).eq("id",id);
-  if(error){msg("Booking Update नहीं हुई: "+error.message,true);return;}
+
+  if(error){
+    msg("Booking Update नहीं हुई: "+error.message,true);
+    return;
+  }
+
   msg("Booking की स्थिति बदल गई।");
   await loadBookings();
 }
 
-db.auth.onAuthStateChange(async(event,session)=>{
+// Authentication Events
+db.auth.onAuthStateChange((event,session)=>{
+
   if(event==="PASSWORD_RECOVERY"){
+    recoveryMode=true;
     showReset();
-  }else if(event==="SIGNED_OUT"){
-    showOnly("auth");
-    showLogin();
+    return;
+  }
+
+  if(event==="SIGNED_OUT"){
+    if(!recoveryMode){
+      currentUser=null;
+      currentProfile=null;
+      showLogin();
+    }
   }
 });
 
-(async()=>{
+// App Start
+(async function startApp(){
+
+  // Reset link आया है तो Dashboard बिल्कुल नहीं खोलना
+  if(recoveryMode){
+    showReset();
+  }
+
   const {data,error}=await db.auth.getSession();
-  if(error){msg(error.message,true);return;}
-  if(data.session)await loadApp(data.session.user);
-  else showOnly("auth");
+
+  if(error){
+    msg("Session की समस्या: "+error.message,true);
+    return;
+  }
+
+  // सबसे जरूरी सुरक्षा: Recovery के समय loadApp नहीं चलाना
+  if(recoveryMode){
+    if(data.session){
+      showReset();
+    }else{
+      showLogin();
+      msg("Reset link का Session नहीं मिला या लिंक Expire हो गया। नया Reset Link मँगाएँ।",true);
+    }
+    return;
+  }
+
+  if(data.session){
+    await loadApp(data.session.user);
+  }else{
+    showOnly("auth");
+    showLogin();
+  }
+
 })();
 </script>
 </body>
