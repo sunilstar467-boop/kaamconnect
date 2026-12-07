@@ -1,119 +1,72 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KaamConnect</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f1f5f9;
- color:#172554;
-}
-header{
- background:#155eef;
- color:white;
- padding:22px;
- text-align:center;
-}
-header h1{margin:0}
-.container{
- max-width:480px;
- margin:25px auto;
- padding:20px;
-}
-.card{
- background:white;
- padding:22px;
- border-radius:14px;
- box-shadow:0 3px 15px #0001;
- margin-bottom:18px;
-}
-input,select{
- width:100%;
- padding:13px;
- margin:8px 0;
- border:1px solid #cbd5e1;
- border-radius:8px;
- font-size:16px;
-}
-button{
- width:100%;
- padding:13px;
- background:#155eef;
- color:white;
- border:0;
- border-radius:8px;
- font-size:16px;
- margin-top:10px;
- cursor:pointer;
-}
-.secondary{background:#475569}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172554}
+header{background:#155eef;color:white;padding:20px;text-align:center}
+main{max-width:480px;margin:25px auto;padding:20px}
+.card{background:white;padding:22px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 14px #0001}
+h2{text-align:center;margin-top:0}
+input,select,button{width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #cbd5e1;font-size:15px}
+button{background:#155eef;color:white;border:0;font-weight:bold;cursor:pointer}
+.secondary{background:#e8efff;color:#155eef}
 .hidden{display:none}
-#message{
- padding:10px;
- margin:10px 0;
- border-radius:8px;
- overflow-wrap:anywhere;
-}
-.service{
- padding:13px;
- background:#eff6ff;
- border-radius:8px;
- margin:8px 0;
-}
+#message{padding:10px;line-height:1.5;overflow-wrap:anywhere}
+.services{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.service{background:#eff6ff;padding:15px;text-align:center;border-radius:9px}
 </style>
 </head>
-
 <body>
 
 <header>
 <h1>KaamConnect</h1>
-<p>आपका काम, आपके पास</p>
+<p>Find Services. Connect. Get Work.</p>
 </header>
 
-<div class="container">
-
+<main>
 <div id="authArea">
 
 <div class="card">
-<h2>नया अकाउंट बनाएँ</h2>
-
-<input id="name" placeholder="पूरा नाम">
-<input id="phone" placeholder="मोबाइल नंबर" type="tel">
-<input id="city" placeholder="शहर / गाँव">
-
-<select id="role">
-<option value="customer">Customer - ग्राहक</option>
-<option value="provider">Service Provider - सेवा देने वाला</option>
+<h2>Create Account</h2>
+<input id="regName" placeholder="Full Name">
+<input id="regPhone" type="tel" placeholder="Mobile Number">
+<input id="regCity" placeholder="City">
+<select id="regRole">
+<option value="customer">Customer</option>
+<option value="provider">Service Provider</option>
 </select>
-
-<input id="regEmail" type="email" placeholder="Email">
-<input id="regPassword" type="password" placeholder="Password (कम से कम 6 अक्षर)">
-
+<input id="regEmail" type="email" placeholder="Email Address">
+<input id="regPassword" type="password" placeholder="Create Password">
 <button onclick="register()">Register</button>
 </div>
 
 <div class="card">
-<h2>पहले से अकाउंट है?</h2>
-
-<input id="loginEmail" type="email" placeholder="Email">
+<h2>Login</h2>
+<input id="loginEmail" type="email" placeholder="Email Address">
 <input id="loginPassword" type="password" placeholder="Password">
-
 <button onclick="login()">Login</button>
- <button type="button" onclick="resetPassword()">Forgot Password?</button>
+<button class="secondary" type="button" onclick="resetPassword()">Forgot Password?</button>
 </div>
 
+</div>
+
+<div id="resetArea" class="card hidden">
+<h2>Set New Password</h2>
+<input id="newPassword" type="password" placeholder="Enter New Password">
+<input id="confirmPassword" type="password" placeholder="Confirm New Password">
+<button onclick="saveNewPassword()">Update Password</button>
 </div>
 
 <div id="dashboard" class="card hidden">
-<h2 id="welcome">Welcome!</h2>
-<p id="userRole"></p>
-
-<h3>हमारी Services</h3>
+<h2 id="welcome"></h2>
+<p id="roleInfo"></p>
+<h3>Available Services</h3>
+<div class="services">
 <div class="service">🔧 Plumber</div>
 <div class="service">⚡ Electrician</div>
 <div class="service">🪚 Carpenter</div>
@@ -121,15 +74,13 @@ button{
 <div class="service">❄️ AC Repair</div>
 <div class="service">🏠 Architect</div>
 <div class="service">🧹 Cleaning</div>
-
-<button class="secondary" onclick="logout()">Logout</button>
+<div class="service">Other Services</div>
+</div>
+<button onclick="logout()">Logout</button>
 </div>
 
-<div id="message" role="status" aria-live="polite"></div>
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div id="message" role="status"></div>
+</main>
 
 <script>
 const SUPABASE_URL = "https://ibeoyucnidcieagsggbl.supabase.co";
@@ -140,199 +91,216 @@ const db = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-function msg(text){
+function msg(text) {
   document.getElementById("message").textContent = text;
 }
 
-async function register(){
-
-  try {
-    const name = document.getElementById("name").value.trim();
-    const phone = document.getElementById("phone").value.trim();
-    const city = document.getElementById("city").value.trim();
-    const role = document.getElementById("role").value;
-    const email = document.getElementById("regEmail").value.trim();
-    const password = document.getElementById("regPassword").value;
-
-    if(!name || !phone || !city || !email || !password){
-      msg("कृपया सभी जानकारी भरें।");
-      return;
-    }
-
-    if(password.length < 6){
-      msg("Password कम से कम 6 अक्षर का होना चाहिए।");
-      return;
-    }
-
-    msg("अकाउंट बनाया जा रहा है...");
-
-    const {data, error} = await db.auth.signUp({
-      email: email,
-      password: password,
-      options: {
-        data: {
-          full_name: name,
-          phone: phone,
-          city: city,
-          role: role
-        }
-      }
-    });
-
-    if(error) throw error;
-
-    if(data.session && data.user){
-
-      await saveProfile(data.user, {
-        full_name:name,
-        phone:phone,
-        city:city,
-        role:role
-      });
-
-      msg("Registration सफल हुआ!");
-      showDashboard(data.user);
-
-    } else {
-      msg("अकाउंट बन गया! अपने Email में Confirmation Link खोलें। फिर Login करें।");
-    }
-
-  } catch(error) {
-    msg("Registration Error: " + error.message);
-  }
+function showAuth() {
+  document.getElementById("authArea").classList.remove("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("resetArea").classList.add("hidden");
 }
 
-async function saveProfile(user, details){
-
-  const {error} = await db.from("profiles").upsert({
-    id:user.id,
-    full_name:details.full_name,
-    phone:details.phone,
-    city:details.city,
-    role:details.role
-  }, {
-    onConflict:"id"
-  });
-
-  if(error) throw error;
+function showReset() {
+  document.getElementById("authArea").classList.add("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("resetArea").classList.remove("hidden");
+  msg("Enter your new password.");
 }
 
-async function login(){
-
-  try {
-    const email = document.getElementById("loginEmail").value.trim();
-    const password = document.getElementById("loginPassword").value;
-
-    if(!email || !password){
-      msg("Email और Password भरें।");
-      return;
-    }
-
-    msg("Login हो रहा है...");
-
-    const {data, error} = await db.auth.signInWithPassword({
-      email:email,
-      password:password
-    });
-
-    if(error) throw error;
-
-    const user = data.user;
-
-    const {data:profile, error:profileError} = await db
-      .from("profiles")
-      .select("*")
-      .eq("id",user.id)
-      .maybeSingle();
-
-    if(profileError) throw profileError;
-
-    if(!profile){
-      const meta = user.user_metadata || {};
-
-      await saveProfile(user, {
-        full_name:meta.full_name || "User",
-        phone:meta.phone || "",
-        city:meta.city || "",
-        role:meta.role || "customer"
-      });
-    }
-
-    msg("Login सफल हुआ!");
-    showDashboard(user);
-
-  } catch(error) {
-    msg("Login Error: " + error.message);
-  }
-}
-
-function showDashboard(user){
-
+async function saveProfile(user) {
   const meta = user.user_metadata || {};
 
-  document.getElementById("authArea").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
+  const profile = {
+    id: user.id,
+    full_name: meta.full_name || "",
+    phone: meta.phone || "",
+    city: meta.city || "",
+    role: meta.role || "customer"
+  };
 
-  document.getElementById("welcome").textContent =
-    "नमस्ते, " + (meta.full_name || user.email);
+  const { error } = await db
+    .from("profiles")
+    .upsert(profile, { onConflict: "id" });
 
-  document.getElementById("userRole").textContent =
-    meta.role === "provider"
-    ? "आप Service Provider के रूप में Login हैं।"
-    : "आप Customer के रूप में Login हैं।";
+  if (error) throw error;
+  return profile;
 }
 
-async function logout(){
+async function showDashboard(user) {
+  try {
+    const profile = await saveProfile(user);
+    document.getElementById("authArea").classList.add("hidden");
+    document.getElementById("resetArea").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
 
-  const {error} = await db.auth.signOut();
+    document.getElementById("welcome").textContent =
+      "Namaste, " + (profile.full_name || "User");
 
-  if(error){
-    msg("Logout Error: " + error.message);
+    document.getElementById("roleInfo").textContent =
+      profile.role === "provider"
+      ? "You are logged in as Service Provider."
+      : "You are logged in as Customer.";
+
+    msg("");
+  } catch (error) {
+    msg("Profile Error: " + error.message);
+  }
+}
+
+async function register() {
+  const name = document.getElementById("regName").value.trim();
+  const phone = document.getElementById("regPhone").value.trim();
+  const city = document.getElementById("regCity").value.trim();
+  const role = document.getElementById("regRole").value;
+  const email = document.getElementById("regEmail").value.trim();
+  const password = document.getElementById("regPassword").value;
+
+  if (!name || !phone || !city || !email || !password) {
+    msg("Please fill all registration fields.");
     return;
   }
 
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("authArea").classList.remove("hidden");
+  if (password.length < 6) {
+    msg("Password must be at least 6 characters.");
+    return;
+  }
 
-  msg("आप Logout हो गए हैं।");
-}
+  msg("Creating your account...");
 
-async function checkSession(){
-
-  try {
-    const {data, error} = await db.auth.getSession();
-
-    if(error) throw error;
-
-    if(data.session){
-      showDashboard(data.session.user);
+  const { data, error } = await db.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: window.location.origin + window.location.pathname,
+      data: {
+        full_name: name,
+        phone: phone,
+        city: city,
+        role: role
+      }
     }
+  });
 
-  } catch(error) {
-    msg("Connection Error: " + error.message);
+  if (error) {
+    msg("Registration Error: " + error.message);
+    return;
+  }
+
+  if (data.session && data.user) {
+    await showDashboard(data.user);
+  } else {
+    msg("Account created! Please confirm your email, then login.");
   }
 }
 
-checkSession();
+async function login() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+
+  if (!email || !password) {
+    msg("Enter your email and password.");
+    return;
+  }
+
+  msg("Logging in...");
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    msg("Login Error: " + error.message);
+    return;
+  }
+
+  await showDashboard(data.user);
+}
+
 async function resetPassword() {
   const email = document.getElementById("loginEmail").value.trim();
 
   if (!email) {
-    alert("Please enter your registered email first.");
+    msg("Enter your registered email first.");
     return;
   }
+
+  msg("Sending password reset link...");
 
   const { error } = await db.auth.resetPasswordForEmail(email, {
     redirectTo: window.location.origin + window.location.pathname
   });
 
   if (error) {
-    alert("Error: " + error.message);
+    msg("Reset Error: " + error.message);
   } else {
-    alert("Password reset link sent! Please check your email.");
+    msg("Password reset link sent. Check your email and Spam folder.");
   }
 }
-</script>
 
+async function saveNewPassword() {
+  const password = document.getElementById("newPassword").value;
+  const confirm = document.getElementById("confirmPassword").value;
+
+  if (password.length < 6) {
+    msg("Password must be at least 6 characters.");
+    return;
+  }
+
+  if (password !== confirm) {
+    msg("Passwords do not match.");
+    return;
+  }
+
+  const { error } = await db.auth.updateUser({
+    password: password
+  });
+
+  if (error) {
+    msg("Password Update Error: " + error.message);
+    return;
+  }
+
+  await db.auth.signOut();
+  showAuth();
+  msg("Password updated successfully! Please login.");
+}
+
+async function logout() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    msg("Logout Error: " + error.message);
+    return;
+  }
+
+  showAuth();
+  msg("You have logged out successfully.");
+}
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    showReset();
+  } else if (event === "SIGNED_OUT") {
+    showAuth();
+  } else if (event === "SIGNED_IN" && session) {
+    showDashboard(session.user);
+  }
+});
+
+(async function checkSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    msg("Session Error: " + error.message);
+    return;
+  }
+
+  if (data.session) {
+    await showDashboard(data.session.user);
+  }
+})();
+</script>
 </body>
 </html>
