@@ -1024,6 +1024,279 @@ db.auth.onAuthStateChange((event,session)=>{
   }
 
 })();
+  
+/* =====================================
+   KAAMCONNECT - ACCOUNT PROFILE SYSTEM
+   Customer + Provider
+===================================== */
+
+// 1. PROFILE PANEL और BUTTONS अपने आप जोड़ना
+(function addAccountProfileUI() {
+  const customerWelcome = document.getElementById("customerWelcome");
+  const providerWelcome = document.getElementById("providerWelcome");
+
+  if (customerWelcome && !document.getElementById("customerProfileBtn")) {
+    const btn = document.createElement("button");
+    btn.id = "customerProfileBtn";
+    btn.textContent = "👤 मेरी Profile";
+    btn.onclick = openProfile;
+    customerWelcome.insertAdjacentElement("afterend", btn);
+  }
+
+  if (providerWelcome && !document.getElementById("providerProfileBtn")) {
+    const btn = document.createElement("button");
+    btn.id = "providerProfileBtn";
+    btn.textContent = "👤 मेरी Profile";
+    btn.onclick = openProfile;
+    providerWelcome.insertAdjacentElement("afterend", btn);
+  }
+
+  const chatPanel = document.getElementById("chatPanel");
+
+  if (chatPanel && !document.getElementById("profilePanel")) {
+    chatPanel.insertAdjacentHTML("beforebegin", `
+      <section id="profilePanel" class="card hidden">
+        <h2>👤 मेरी Profile</h2>
+        <p class="small">अपनी व्यक्तिगत जानकारी अपडेट करें।</p>
+
+        <label>Profile Photo</label>
+        <input
+          id="profilePhoto"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onchange="previewProfilePhoto()"
+        >
+
+        <img
+          id="profilePreview"
+          class="hidden"
+          alt="Profile Photo"
+          style="width:110px;height:110px;object-fit:cover;border-radius:50%;margin:10px 0;"
+        >
+
+        <label>पूरा नाम</label>
+        <input id="profileName" placeholder="अपना पूरा नाम">
+
+        <label>मोबाइल नंबर</label>
+        <input id="profilePhone" type="tel" maxlength="15" placeholder="मोबाइल नंबर">
+
+        <label>शहर / गाँव</label>
+        <input id="profileCity" placeholder="शहर या गाँव">
+
+        <label>पूरा पता</label>
+        <textarea id="profileAddress" placeholder="अपना पूरा पता"></textarea>
+
+        <div id="profileSkillsBox" class="hidden">
+          <label>आपकी Skills</label>
+          <textarea
+            id="profileSkills"
+            placeholder="जैसे: Plumbing, Wiring, Repairing"
+          ></textarea>
+        </div>
+
+        <button id="profileSaveBtn" onclick="saveAccountProfile()">
+          Profile Save करें
+        </button>
+
+        <button class="secondary" onclick="closeProfile()">
+          बंद करें
+        </button>
+      </section>
+    `);
+  }
+})();
+
+
+// 2. PROFILE OPEN करना
+function openProfile() {
+  if (!currentUser || !currentProfile) {
+    msg("पहले Login करें।", true);
+    return;
+  }
+
+  const p = currentProfile;
+
+  document.getElementById("profileName").value = p.full_name || "";
+  document.getElementById("profilePhone").value = p.phone || "";
+  document.getElementById("profileCity").value = p.city || "";
+  document.getElementById("profileAddress").value = p.address || "";
+  document.getElementById("profileSkills").value = p.skills || "";
+
+  document.getElementById("profileSkillsBox")
+    .classList.toggle("hidden", p.role !== "provider");
+
+  document.getElementById("profilePhoto").value = "";
+
+  const preview = document.getElementById("profilePreview");
+
+  if (p.avatar_url) {
+    preview.src = p.avatar_url;
+    preview.classList.remove("hidden");
+  } else {
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+  }
+
+  document.getElementById("profilePanel").classList.remove("hidden");
+
+  document.getElementById("profilePanel").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+
+// 3. PROFILE CLOSE करना
+function closeProfile() {
+  document.getElementById("profilePanel").classList.add("hidden");
+}
+
+
+// 4. PHOTO PREVIEW
+function previewProfilePhoto() {
+  const file = document.getElementById("profilePhoto").files[0];
+  const preview = document.getElementById("profilePreview");
+
+  if (!file) return;
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    msg("केवल JPG, PNG या WEBP फोटो चुनें।", true);
+    document.getElementById("profilePhoto").value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    msg("फोटो का आकार 5 MB से कम रखें।", true);
+    document.getElementById("profilePhoto").value = "";
+    return;
+  }
+
+  preview.src = URL.createObjectURL(file);
+  preview.classList.remove("hidden");
+}
+
+
+// 5. PROFILE SUPABASE में SAVE करना
+async function saveAccountProfile() {
+  clearMsg();
+
+  if (!currentUser || !currentProfile) {
+    msg("पहले Login करें।", true);
+    return;
+  }
+
+  const name = document.getElementById("profileName").value.trim();
+  const phone = document.getElementById("profilePhone").value.trim();
+  const city = document.getElementById("profileCity").value.trim();
+  const address = document.getElementById("profileAddress").value.trim();
+  const skills = document.getElementById("profileSkills").value.trim();
+  const file = document.getElementById("profilePhoto").files[0];
+
+  if (!name) {
+    msg("अपना पूरा नाम भरें।", true);
+    return;
+  }
+
+  if (file && file.size > 5 * 1024 * 1024) {
+    msg("फोटो का आकार 5 MB से कम रखें।", true);
+    return;
+  }
+
+  const saveButton = document.getElementById("profileSaveBtn");
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Save हो रहा है...";
+
+  try {
+    let avatarUrl = currentProfile.avatar_url || null;
+
+    // फोटो Storage में Upload करना
+    if (file) {
+      const extension = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp"
+      }[file.type];
+
+      const filePath =
+        currentUser.id + "/" + Date.now() + "." + extension;
+
+      const { error: uploadError } = await db.storage
+        .from("profile-photos")
+        .upload(filePath, file, {
+          contentType: file.type,
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = db.storage
+        .from("profile-photos")
+        .getPublicUrl(filePath);
+
+      avatarUrl = publicData.publicUrl;
+    }
+
+    // Profile की जानकारी Update करना
+    const updateData = {
+      full_name: name,
+      phone: phone,
+      city: city,
+      address: address,
+      avatar_url: avatarUrl
+    };
+
+    // Skills केवल Provider के लिए
+    if (currentProfile.role === "provider") {
+      updateData.skills = skills;
+    }
+
+    const { data, error } = await db
+      .from("profiles")
+      .update(updateData)
+      .eq("id", currentUser.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    currentProfile = data;
+
+    // Dashboard पर नया नाम दिखाना
+    const customerWelcome = document.getElementById("customerWelcome");
+    const providerWelcome = document.getElementById("providerWelcome");
+
+    if (customerWelcome) {
+      customerWelcome.textContent =
+        "स्वागत है, " + (data.full_name || "Customer");
+    }
+
+    if (providerWelcome) {
+      providerWelcome.textContent =
+        "स्वागत है, " + (data.full_name || "Provider");
+    }
+
+    document.getElementById("profilePhoto").value = "";
+
+    closeProfile();
+    msg("आपकी Profile सफलतापूर्वक Update हो गई!");
+
+  } catch (error) {
+    console.error("Profile Save Error:", error);
+    msg("Profile Save नहीं हुई: " + error.message, true);
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Profile Save करें";
+  }
+}
+
 </script>
 <script>
 if ("serviceWorker" in navigator) {
