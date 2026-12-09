@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
+  <link rel="manifest" href="./manifest.json">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KaamConnect</title>
@@ -875,6 +876,15 @@ db.auth.onAuthStateChange((event,session)=>{
   }
 
 })();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("KaamConnect Service Worker Ready"))
+      .catch((error) => console.error(error));
+  });
+}
 </script>
 </body>
 </html>
