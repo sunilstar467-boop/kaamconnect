@@ -197,7 +197,57 @@ const db = window.supabase.createClient(
     }
   }
 );
+// Firebase Notification Setup
+const firebaseConfig = {
+  apiKey: "AIzaSyBW1Kwg9NcLI0-SktQ7zabNvSS39MsGuP0",
+  authDomain: "kaamconnect-1e376.firebaseapp.com",
+  projectId: "kaamconnect-1e376",
+  storageBucket: "kaamconnect-1e376.firebasestorage.app",
+  messagingSenderId: "439599170063",
+  appId: "1:439599170063:web:d268b5750eb89ec37c597a"
+};
 
+firebase.initializeApp(firebaseConfig);
+const messaging = firebase.messaging();
+
+const VAPID_KEY = "BPsoRuEu5qvHkLYsywiWNtjFFYVbqk7QJOli24Ek10KMFdGOSp5PDMiMZijJfRieA4hAzVkNZDAFlVM4kEMw_ZQ";
+
+async function enableNotifications() {
+  try {
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      alert("Notification की अनुमति नहीं मिली।");
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+
+    const token = await messaging.getToken({
+      vapidKey: VAPID_KEY,
+      serviceWorkerRegistration: registration
+    });
+
+    if (!token) {
+      alert("Notification Token नहीं मिला।");
+      return;
+    }
+
+    const { error } = await db
+      .from("push_subscriptions")
+      .upsert({
+        user_id: currentUser.id,
+        subscription: { token: token }
+      }, { onConflict: "user_id" });
+
+    if (error) throw error;
+
+    alert("Notifications सफलतापूर्वक चालू हो गए!");
+  } catch (error) {
+    console.error(error);
+    alert("समस्या: " + error.message);
+  }
+}
 let currentUser = null;
 let currentProfile = null;
 let services = [];
