@@ -880,7 +880,7 @@ db.auth.onAuthStateChange((event,session)=>{
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
+    navigator.serviceWorker.register("./firebase-messaging-sw.js")
       .then(() => console.log("KaamConnect Service Worker Ready"))
       .catch((error) => console.error(error));
   });
