@@ -31,6 +31,9 @@ h3{margin-top:0}
 .chat-message.theirs{background:#edf2fa;margin-right:12%}
 .chat-meta{font-size:12px;color:#68758a;margin-bottom:5px}
 #chatMessages{max-height:350px;overflow-y:auto;padding:8px;background:#f7f9fc;border-radius:10px;margin:12px 0}
+.skill-chip{display:inline-flex;align-items:center;gap:7px;background:#e8effb;color:#1459c7;border-radius:20px;padding:7px 11px;margin:5px 5px 5px 0;font-size:14px}
+.skill-chip button{margin:0;padding:3px 7px;background:#b83232;font-size:12px}
+.search-hint{font-size:13px;color:#68758a;margin-top:-6px;margin-bottom:10px}
 @media(max-width:600px){header{padding:15px}main{margin:15px auto}.card{padding:15px}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -110,7 +113,28 @@ h3{margin-top:0}
   </div>
 
   <div class="card">
-    <h3>Service Providers</h3>
+    <h3>🔍 कामगार खोजें</h3>
+    <input
+      id="providerSearchInput"
+      type="search"
+      placeholder="जैसे Plumber, नल ठीक करना, bijli mistri..."
+      list="providerSearchSuggestions"
+      oninput="renderProviderSearchResults(this.value)"
+    >
+    <p class="search-hint">Hindi, English और Hinglish में खोजें। Provider की Skills और गाँव के नाम से भी खोज सकते हैं।</p>
+    <datalist id="providerSearchSuggestions">
+      <option value="Plumber"></option>
+      <option value="नल ठीक करने वाला"></option>
+      <option value="Nal repair"></option>
+      <option value="Electrician"></option>
+      <option value="बिजली मिस्त्री"></option>
+      <option value="Carpenter"></option>
+      <option value="बढ़ई"></option>
+      <option value="AC repair"></option>
+      <option value="Tractor repair"></option>
+      <option value="CCTV installation"></option>
+      <option value="Solar panel installation"></option>
+    </datalist>
     <div id="providerList">Providers लोड हो रहे हैं...</div>
   </div>
 
@@ -162,6 +186,15 @@ h3{margin-top:0}
     <textarea id="providerDescription" placeholder="अपने अनुभव और सेवाओं की जानकारी"></textarea>
 
     <button onclick="saveProviderProfile()">Profile Save करें</button>
+  </div>
+
+  <div class="card" id="providerSkillsManager">
+    <h3>🛠️ मेरी Custom Skills</h3>
+    <p class="small">अपनी सभी सेवाएँ जोड़ें। ग्राहक इन्हीं Skills से आपको खोज पाएँगे।</p>
+    <label>नई Skill लिखें</label>
+    <input id="newProviderSkill" maxlength="60" placeholder="जैसे Solar Repair, नल सुधारना, CCTV fitting">
+    <button onclick="addProviderSkill()">+ Skill जोड़ें</button>
+    <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
   </div>
 
   <div class="card">
@@ -527,6 +560,7 @@ async function loadApp(user){
       "स्वागत है, "+(profile.full_name||"Provider");
 
     await loadProviderProfile();
+    await loadProviderSkills();
     await loadBookings();
 
   }else{
@@ -575,6 +609,30 @@ async function loadProviders(){
 
   providers=data||[];
 
+  // Custom Skills को Providers के साथ जोड़ना
+  const providerIds=providers.map(p=>p.id).filter(Boolean);
+  if(providerIds.length){
+    const {data:skillRows,error:skillError}=await db
+      .from("provider_skills")
+      .select("provider_id,skill_name")
+      .in("provider_id",providerIds);
+
+    if(skillError){
+      console.error("Provider skills load error:",skillError);
+    }else{
+      const skillsByProvider={};
+      (skillRows||[]).forEach(row=>{
+        if(!skillsByProvider[row.provider_id]) skillsByProvider[row.provider_id]=[];
+        skillsByProvider[row.provider_id].push(row.skill_name);
+      });
+
+      providers=providers.map(p=>({
+        ...p,
+        custom_skills:skillsByProvider[p.id]||[]
+      }));
+    }
+  }
+
   const select=document.getElementById("providerSelect");
 
   select.innerHTML=providers.length
@@ -583,18 +641,254 @@ async function loadProviders(){
     ).join("")
     :'<option value="">अभी कोई Provider उपलब्ध नहीं है</option>';
 
-  const list=document.getElementById("providerList");
+  renderProviderSearchResults(
+    document.getElementById("providerSearchInput")?.value||""
+  );
+}
 
-  list.innerHTML=providers.length?providers.map(p=>`
+
+// Search text को एक समान बनाना
+function normalizeSearchText(value){
+  return String(value||"")
+    .toLocaleLowerCase()
+    .normalize("NFKC")
+    .replace(/[.,!?;:'"()[\]{}]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+
+// आम सेवाओं के Hindi, English और Hinglish नाम
+const serviceSearchSynonyms=[
+  ["plumber","plumbing","pipe repair","tap repair","nal","nal repair","nal thik","nal theek","nalasaz","नल","नल ठीक","नलसाज","पाइप","पाइप ठीक","पानी की टंकी"],
+  ["electrician","electrical","wiring","bijli","bijli mistri","bijli wala","बिजली","बिजली मिस्त्री","इलेक्ट्रीशियन","तार जोड़ना","वायरिंग"],
+  ["carpenter","wood work","furniture repair","badhai","badhई","बढ़ई","बढ़ई मिस्त्री","लकड़ी का काम","फर्नीचर"],
+  ["painter","painting","rangai","rangai putai","पेंटर","रंगाई","पुताई","दीवार रंगना"],
+  ["ac repair","air conditioner","ac mechanic","ac service","एसी","एसी रिपेयर","कूलर","कूलर रिपेयर"],
+  ["tractor repair","tractor mechanic","ट्रैक्टर","ट्रैक्टर मैकेनिक","ट्रैक्टर सुधारना"],
+  ["cctv","camera installation","सीसीटीवी","कैमरा लगाना","सिक्योरिटी कैमरा"],
+  ["solar","solar panel","solar installation","सोलर","सोलर पैनल","सौर ऊर्जा"],
+  ["cleaning","house cleaning","सफाई","घर की सफाई","सफाई कामगार"],
+  ["architect","building design","नक्शा","मकान का नक्शा","आर्किटेक्ट","घर डिजाइन"],
+  ["welder","welding","वेल्डिंग","वेल्डर","लोहे का काम"],
+  ["mobile repair","phone repair","मोबाइल रिपेयर","फोन ठीक करना","मोबाइल सुधारना"]
+];
+
+function levenshteinDistance(a,b){
+  if(a===b) return 0;
+  if(!a.length) return b.length;
+  if(!b.length) return a.length;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const curr=[i];
+    for(let j=1;j<=b.length;j++){
+      curr[j]=Math.min(
+        curr[j-1]+1,
+        prev[j]+1,
+        prev[j-1]+(a[i-1]===b[j-1]?0:1)
+      );
+    }
+    prev=curr;
+  }
+  return prev[b.length];
+}
+
+function getExpandedSearchTerms(query){
+  const q=normalizeSearchText(query);
+  const terms=new Set([q,...q.split(" ").filter(Boolean)]);
+
+  serviceSearchSynonyms.forEach(group=>{
+    const matches=group.some(term=>{
+      const t=normalizeSearchText(term);
+      return q===t || q.includes(t) || t.includes(q) ||
+        q.split(" ").some(word=>word.length>=3 && t.split(" ").includes(word));
+    });
+    if(matches) group.forEach(term=>terms.add(normalizeSearchText(term)));
+  });
+
+  return [...terms].filter(Boolean);
+}
+
+function providerMatchesSearch(provider,query){
+  const q=normalizeSearchText(query);
+  if(!q) return true;
+
+  const fields=[
+    provider.full_name,
+    provider.service_category,
+    provider.location,
+    provider.city,
+    provider.description,
+    ...(provider.custom_skills||[])
+  ].map(normalizeSearchText);
+
+  const combined=fields.join(" ");
+  const expanded=getExpandedSearchTerms(q);
+
+  // सीधा match या synonym match
+  if(expanded.some(term=>term.length>1 && combined.includes(term))) return true;
+
+  // शब्द-दर-शब्द approximate spelling match
+  const queryWords=q.split(" ").filter(word=>word.length>=3);
+  const fieldWords=combined.split(" ").filter(word=>word.length>=3);
+
+  return queryWords.some(word=>
+    fieldWords.some(candidate=>{
+      if(candidate.includes(word)||word.includes(candidate)) return true;
+      const allowed=word.length>=7?2:1;
+      return Math.abs(candidate.length-word.length)<=allowed &&
+        levenshteinDistance(word,candidate)<=allowed;
+    })
+  );
+}
+
+function renderProviderSearchResults(query=""){
+  const list=document.getElementById("providerList");
+  if(!list) return;
+
+  const filtered=(providers||[]).filter(p=>providerMatchesSearch(p,query));
+
+  list.innerHTML=filtered.length?filtered.map(p=>`
     <div class="item">
-      <b>${esc(p.full_name)}</b>
+      <b>${esc(p.full_name||"Provider")}</b>
       <p>${esc(p.service_category||"Service")}</p>
       <p class="small">स्थान: ${esc(p.location||p.city||"उपलब्ध नहीं")}</p>
       <p class="small">अनुभव: ${esc(p.experience??0)} साल | शुल्क: ₹${esc(p.price??"बताया नहीं")}</p>
+      ${p.custom_skills&&p.custom_skills.length?`
+        <p><b>Skills:</b> ${p.custom_skills.map(skill=>`<span class="skill-chip">${esc(skill)}</span>`).join(" ")}</p>
+      `:""}
       <p>${esc(p.description||"")}</p>
+      <button onclick="selectProviderForBooking('${esc(p.id)}')">इस Provider को चुनें</button>
     </div>
-  `).join(""):"अभी कोई Provider उपलब्ध नहीं है।";
+  `).join(""):(query
+    ?"इस खोज से कोई Provider नहीं मिला। दूसरी spelling या शब्द से खोजें।"
+    :"अभी कोई Provider उपलब्ध नहीं है।");
 }
+
+function selectProviderForBooking(providerId){
+  const select=document.getElementById("providerSelect");
+  if(select){
+    select.value=providerId;
+    document.getElementById("bookingDate").scrollIntoView({
+      behavior:"smooth",
+      block:"center"
+    });
+    msg("Provider चुन लिया गया है। अब तारीख और पता भरकर Booking करें।");
+  }
+}
+
+
+// Provider की Custom Skills लोड करना
+let providerCustomSkills=[];
+
+async function loadProviderSkills(){
+  if(!currentUser||!currentProfile||currentProfile.role!=="provider") return;
+
+  const {data,error}=await db
+    .from("provider_skills")
+    .select("id,skill_name")
+    .eq("provider_id",currentUser.id)
+    .order("created_at",{ascending:true});
+
+  if(error){
+    console.error("Skills load error:",error);
+    msg("Custom Skills लोड नहीं हुईं: "+error.message,true);
+    return;
+  }
+
+  providerCustomSkills=data||[];
+  renderProviderSkills();
+}
+
+function renderProviderSkills(){
+  const box=document.getElementById("providerSkillsList");
+  if(!box) return;
+
+  box.innerHTML=providerCustomSkills.length
+    ?providerCustomSkills.map(skill=>`
+      <span class="skill-chip">
+        ${esc(skill.skill_name)}
+        <button type="button" onclick="removeProviderSkill('${esc(skill.id)}')">हटाएँ</button>
+      </span>
+    `).join("")
+    :"अभी कोई Custom Skill नहीं जोड़ी गई है।";
+}
+
+async function syncProviderSkillsToOldProfile(){
+  const skillsText=providerCustomSkills.map(item=>item.skill_name).join(", ");
+  const {error}=await db.from("profiles")
+    .update({skills:skillsText})
+    .eq("id",currentUser.id);
+
+  if(error) console.error("Legacy skills sync error:",error);
+  else if(currentProfile) currentProfile.skills=skillsText;
+}
+
+async function addProviderSkill(){
+  if(!currentUser||!currentProfile||currentProfile.role!=="provider"){
+    msg("यह सुविधा केवल Provider के लिए है।",true);
+    return;
+  }
+
+  const input=document.getElementById("newProviderSkill");
+  const skillName=input.value.trim();
+
+  if(skillName.length<2||skillName.length>60){
+    msg("Skill का नाम 2 से 60 अक्षरों के बीच लिखें।",true);
+    return;
+  }
+
+  if(providerCustomSkills.some(item=>
+    normalizeSearchText(item.skill_name)===normalizeSearchText(skillName)
+  )){
+    msg("यह Skill पहले से जुड़ी हुई है।",true);
+    return;
+  }
+
+  const {data,error}=await db.from("provider_skills")
+    .insert({
+      provider_id:currentUser.id,
+      skill_name:skillName
+    })
+    .select("id,skill_name")
+    .single();
+
+  if(error){
+    msg("Skill नहीं जुड़ी: "+error.message,true);
+    return;
+  }
+
+  providerCustomSkills.push(data);
+  input.value="";
+  renderProviderSkills();
+  await syncProviderSkillsToOldProfile();
+  msg("नई Skill सफलतापूर्वक जोड़ दी गई!");
+
+  // Customer Search के लिए public list refresh
+  if(currentProfile.role==="provider"){
+    console.log("Custom skill saved for provider search.");
+  }
+}
+
+async function removeProviderSkill(skillId){
+  if(!currentUser) return;
+
+  const {error}=await db.from("provider_skills")
+    .delete()
+    .eq("id",skillId)
+    .eq("provider_id",currentUser.id);
+
+  if(error){
+    msg("Skill हटाई नहीं गई: "+error.message,true);
+    return;
+  }
+
+  providerCustomSkills=providerCustomSkills.filter(item=>item.id!==skillId);
+  renderProviderSkills();
+  await syncProviderSkillsToOldProfile();
+  msg("Skill हटा दी गई।");
+}
+
 
 // Create Booking
 async function createBooking(){
