@@ -1306,6 +1306,92 @@ if ("serviceWorker" in navigator) {
       .catch((error) => console.error(error));
   });
 }
+  
+/* =====================================
+   KAAMCONNECT - DASHBOARD PROFILE CARD
+===================================== */
+
+function updateDashboardProfileCard() {
+  if (!currentUser || !currentProfile) return;
+
+  const dashboards = [
+    {
+      welcomeId: "customerWelcome",
+      cardId: "customerProfileCard"
+    },
+    {
+      welcomeId: "providerWelcome",
+      cardId: "providerProfileCard"
+    }
+  ];
+
+  dashboards.forEach(item => {
+    const welcome = document.getElementById(item.welcomeId);
+    if (!welcome) return;
+
+    let card = document.getElementById(item.cardId);
+
+    if (!card) {
+      card = document.createElement("div");
+      card.id = item.cardId;
+      card.className = "card";
+
+      welcome.insertAdjacentElement("afterend", card);
+    }
+
+    const name = currentProfile.full_name || "KaamConnect User";
+    const photo = currentProfile.avatar_url;
+
+    card.innerHTML = `
+      <div style="
+        display:flex;
+        align-items:center;
+        gap:15px;
+        padding:10px;
+      ">
+        <img
+          src="${photo || 'https://ui-avatars.com/api/?name=User&background=2563eb&color=ffffff'}"
+          alt="Profile Photo"
+          style="
+            width:75px;
+            height:75px;
+            border-radius:50%;
+            object-fit:cover;
+            border:3px solid #2563eb;
+          "
+        >
+
+        <div>
+          <h3 style="margin:0 0 5px 0;">
+            ${name.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
+          </h3>
+          <p style="margin:0;color:gray;">
+            ${currentProfile.role === "provider" ? "Service Provider" : "Customer"}
+          </p>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// Login और Profile Update के बाद कार्ड अपडेट करना
+const oldOpenProfileForCard = openProfile;
+
+openProfile = function() {
+  oldOpenProfileForCard();
+};
+
+// Profile Save होने के बाद अपडेट
+const oldSaveAccountProfile = saveAccountProfile;
+
+saveAccountProfile = async function() {
+  await oldSaveAccountProfile();
+  updateDashboardProfileCard();
+};
+
+// थोड़ी देर बाद Dashboard Profile दिखाना
+setTimeout(updateDashboardProfileCard, 1000);
+
 </script>
 </body>
 </html>
