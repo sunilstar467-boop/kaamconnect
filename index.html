@@ -772,131 +772,206 @@ async function updateBooking(id,status){
 }
 
 // ==========================
-// CHAT SYSTEM
-// ==========================
 
-async function openChat(bookingId){
-  if(!currentUser){
-    msg("पहले Login करें।",true);
+/* ==========================
+   CHAT SYSTEM - REALTIME
+========================== */
+
+let chatChannel = null;
+
+async function openChat(bookingId) {
+  if (!currentUser) {
+    msg("पहले Login करें।", true);
     return;
   }
 
-  activeBookingId=bookingId;
+  if (chatChannel) {
+    await db.removeChannel(chatChannel);
+    chatChannel = null;
+  }
 
-  const panel=document.getElementById("chatPanel");
+  activeBookingId = bookingId;
+
+  const panel = document.getElementById("chatPanel");
   panel.classList.remove("hidden");
 
-  document.getElementById("chatTitle").textContent="KaamConnect Chat";
-  document.getElementById("chatInput").value="";
+  document.getElementById("chatTitle").textContent =
+    "KaamConnect Chat";
 
-  document.getElementById("chatMessages").innerHTML="मैसेज लोड हो रहे हैं...";
+  document.getElementById("chatInput").value = "";
+  document.getElementById("chatMessages").textContent =
+    "मैसेज लोड हो रहे हैं...";
 
-  panel.scrollIntoView({behavior:"smooth",block:"start"});
+  panel.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+  const currentBookingId = bookingId;
+
+  chatChannel = db
+    .channel("chat-" + currentBookingId)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+        filter: "booking_id=eq." + currentBookingId
+      },
+      (payload) => {
+        if (activeBookingId === currentBookingId) {
+          loadChatMessages(false);
+        }
+      }
+    )
+    .subscribe((status) => {
+      console.log("Chat Realtime:", status);
+    });
 
   await loadChatMessages();
 }
 
-async function loadChatMessages(){
-  if(!activeBookingId||!currentUser)return;
+async function loadChatMessages(showLoading = true) {
+  if (!activeBookingId || !currentUser) return;
 
-  const target=document.getElementById("chatMessages");
-  target.textContent="मैसेज लोड हो रहे हैं...";
+  const bookingId = activeBookingId;
+  const target = document.getElementById("chatMessages");
 
-  const {data,error}=await db
+  if (showLoading) {
+    target.textContent = "मैसेज लोड हो रहे हैं...";
+  }
+
+  const { data, error } = await db
     .from("messages")
     .select("id,booking_id,sender_id,message,created_at")
-    .eq("booking_id",activeBookingId)
-    .order("created_at",{ascending:true});
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: true });
 
-  if(error){
-    target.textContent="मैसेज लोड नहीं हुए: "+error.message;
+  if (activeBookingId !== bookingId) return;
+
+  if (error) {
+    target.textContent =
+      "मैसेज लोड नहीं हुए: " + error.message;
     return;
   }
 
-  if(!data||data.length===0){
-    target.innerHTML="अभी कोई मैसेज नहीं है। बातचीत शुरू करें।";
+  if (!data || data.length === 0) {
+    target.textContent =
+      "अभी कोई मैसेज नहीं है। बातचीत शुरू करें।";
     return;
   }
 
-  target.innerHTML=data.map(m=>{
-    const mine=m.sender_id===currentUser.id;
-    const time=new Date(m.created_at).toLocaleString("hi-IN");
+  target.innerHTML = data.map((m) => {
+    const mine = m.sender_id === currentUser.id;
+    const time = new Date(m.created_at).toLocaleString("hi-IN");
 
     return `
-      <div class="chat-message ${mine?"mine":"theirs"}">
-        <div class="chat-meta">${mine?"आप":"दूसरा सदस्य"} • ${esc(time)}</div>
+      <div class="chat-message ${mine ? "mine" : "theirs"}">
+        <div class="chat-meta">
+          ${mine ? "आप" : "दूसरा सदस्य"} • ${esc(time)}
+        </div>
         <div>${esc(m.message)}</div>
       </div>
     `;
   }).join("");
 
-  target.scrollTop=target.scrollHeight;
+  target.scrollTop = target.scrollHeight;
 }
 
-async function sendChatMessage(){
-  if(!activeBookingId||!currentUser){
-    msg("पहले कोई Booking Chat खोलें।",true);
+async function sendChatMessage() {
+  if (!activeBookingId || !currentUser) {
+    msg("पहले कोई Booking Chat खोलें।", true);
     return;
   }
 
-  const input=document.getElementById("chatInput");
-  const button=document.getElementById("sendChatBtn");
-  const message=input.value.trim();
+  const input = document.getElementById("chatInput");
+  const button = document.getElementById("sendChatBtn");
+  const message = input.value.trim();
+  const bookingId = activeBookingId;
 
-  if(!message){
-    msg("पहले मैसेज लिखें।",true);
+  if (!message) {
+    msg("पहले मैसेज लिखें।", true);
     return;
   }
 
-  if(message.length>2000){
-    msg("मैसेज 2000 अक्षरों से छोटा रखें।",true);
+  if (message.length > 2000) {
+    msg("मैसेज 2000 अक्षरों से छोटा रखें।", true);
     return;
   }
 
-  button.disabled=true;
+  button.disabled = true;
 
-  const {error}=await db.from("messages").insert({
-    booking_id:activeBookingId,
-    sender_id:currentUser.id,
-    message:message
-  });
+  try {
+    const { error } = await db
+      .from("messages")
+      .insert({
+        booking_id: bookingId,
+        sender_id: currentUser.id,
+        message: message
+      });
 
-  button.disabled=false;
-
-  if(error){
-    msg("मैसेज नहीं भेजा गया: "+error.message,true);
-    return;
-  }
-  
-const { error: pushError } = await db.functions.invoke(
-  "send-push",
-  {
-    body: {
-      booking_id: activeBookingId,
-      message: message
+    if (error) {
+      msg("मैसेज नहीं भेजा गया: " + error.message, true);
+      return;
     }
+
+    input.value = "";
+    clearMsg();
+
+    if (activeBookingId === bookingId) {
+      await loadChatMessages(false);
+    }
+
+    // Push notification
+    try {
+      const { error: pushError } =
+        await db.functions.invoke("send-push", {
+          body: {
+            booking_id: bookingId,
+            message: message
+          }
+        });
+
+      if (pushError) {
+        console.error("Notification error:", pushError);
+      }
+    } catch (pushError) {
+      console.error("Notification error:", pushError);
+    }
+
+  } catch (error) {
+    msg("समस्या: " + error.message, true);
+  } finally {
+    button.disabled = false;
   }
-);
-
-if (pushError) {
-  console.error("Notification error:", pushError);
 }
 
+function closeChat() {
+  activeBookingId = null;
 
-  input.value="";
-  clearMsg();
-  await loadChatMessages();
+  if (chatChannel) {
+    const oldChannel = chatChannel;
+    chatChannel = null;
+
+    db.removeChannel(oldChannel).catch((error) => {
+      console.error("Chat cleanup error:", error);
+    });
+  }
+
+  const panel = document.getElementById("chatPanel");
+
+  if (panel) {
+    panel.classList.add("hidden");
+  }
+
+  const input = document.getElementById("chatInput");
+
+  if (input) {
+    input.value = "";
+  }
 }
 
-function closeChat(){
-  activeBookingId=null;
-
-  const panel=document.getElementById("chatPanel");
-  if(panel)panel.classList.add("hidden");
-
-  const input=document.getElementById("chatInput");
-  if(input)input.value="";
-}
 
 // Authentication Events
 db.auth.onAuthStateChange((event,session)=>{
