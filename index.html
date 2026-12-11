@@ -935,8 +935,22 @@ async function createBooking(){
 }
 
 // Become Provider
+// Become Provider - Same Account
 async function becomeProvider(){
-  const yes=confirm("इस अकाउंट का Role Provider में बदल जाएगा। क्या आगे बढ़ना है?");
+  if(!currentUser)return;
+
+  if(currentProfile.role==="provider"){
+    document.getElementById("providerDashboard").scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+    });
+    return;
+  }
+
+  const yes=confirm(
+    "क्या आप इसी अकाउंट से Customer और Provider दोनों बनना चाहते हैं?"
+  );
+
   if(!yes)return;
 
   const {error}=await db.from("profiles")
@@ -944,14 +958,14 @@ async function becomeProvider(){
     .eq("id",currentUser.id);
 
   if(error){
-    msg("Role बदलने में समस्या: "+error.message,true);
+    msg("Provider Registration में समस्या: "+error.message,true);
     return;
   }
 
   await loadApp(currentUser);
-  msg("आपका Provider अकाउंट तैयार है!");
-}
 
+  msg("अब आपका अकाउंट Customer और Provider दोनों के रूप में तैयार है!");
+}
 // Provider Profile
 async function loadProviderProfile(){
   const {data,error}=await db.from("profiles")
