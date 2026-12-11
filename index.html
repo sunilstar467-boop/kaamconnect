@@ -1004,6 +1004,7 @@ async function saveProviderProfile(){
 }
 
 // Load Bookings
+// Load Bookings - Customer + Provider Both
 async function loadBookings(){
   if(!currentUser||!currentProfile)return;
 
@@ -1016,44 +1017,60 @@ async function loadBookings(){
 
   const rows=data||[];
 
-  if(currentProfile.role==="provider"){
-    const target=document.getElementById("providerBookings");
+  // Customer Bookings
+  const customerRows=rows.filter(
+    b=>b.customer_id===currentUser.id
+  );
 
-    target.innerHTML=rows.length?rows.map(b=>`
-      <div class="item">
-        <b>${esc(b.service_name||"Service")}</b>
-        <p>ग्राहक: ${esc(b.customer_name||"Customer")}</p>
-        <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
-        <p>पता: ${esc(b.address)}</p>
+  const customerTarget=document.getElementById("customerBookings");
 
-        <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">Customer से Chat करें</button>
-
-        ${b.status==="pending"?`
-          <button onclick="updateBooking('${esc(b.booking_id)}','accepted')">Accept</button>
-          <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>
-        `:""}
-
-        ${b.status==="accepted"?`
-          <button onclick="updateBooking('${esc(b.booking_id)}','completed')">Completed</button>
-        `:""}
-      </div>
-    `).join(""):"अभी कोई Booking नहीं आई है।";
-
-  }else{
-    const target=document.getElementById("customerBookings");
-
-    target.innerHTML=rows.length?rows.map(b=>`
+  customerTarget.innerHTML=customerRows.length
+    ?customerRows.map(b=>`
       <div class="item">
         <b>${esc(b.service_name||"Service")}</b>
         <p>Provider: ${esc(b.provider_name||"Provider")}</p>
         <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>पता: ${esc(b.address)}</p>
-        <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">Provider से Chat करें</button>
+        <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
+          Provider से Chat करें
+        </button>
       </div>
-    `).join(""):"आपने अभी कोई Booking नहीं की है।";
+    `).join("")
+    :"आपने अभी कोई Booking नहीं की है।";
+
+  // Provider Bookings
+  const providerTarget=document.getElementById("providerBookings");
+
+  if(currentProfile.role==="provider"){
+    const providerRows=rows.filter(
+      b=>b.provider_id===currentUser.id
+    );
+
+    providerTarget.innerHTML=providerRows.length
+      ?providerRows.map(b=>`
+        <div class="item">
+          <b>${esc(b.service_name||"Service")}</b>
+          <p>ग्राहक: ${esc(b.customer_name||"Customer")}</p>
+          <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
+          <p>पता: ${esc(b.address)}</p>
+
+          <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
+            Customer से Chat करें
+          </button>
+
+          ${b.status==="pending"?`
+            <button onclick="updateBooking('${esc(b.booking_id)}','accepted')">Accept</button>
+            <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>
+          `:""}
+
+          ${b.status==="accepted"?`
+            <button onclick="updateBooking('${esc(b.booking_id)}','completed')">Completed</button>
+          `:""}
+        </div>
+      `).join("")
+      :"अभी कोई Booking नहीं आई है।";
   }
 }
-
 // Update Booking
 async function updateBooking(id,status){
   const {error}=await db.from("bookings").update({
