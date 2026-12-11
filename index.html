@@ -510,6 +510,7 @@ async function logout(){
 }
 
 // Load App
+// Load App - Customer + Provider Both
 async function loadApp(user){
   if(recoveryMode){
     showReset();
@@ -553,28 +554,32 @@ async function loadApp(user){
 
   currentProfile=profile;
 
+  // Customer Dashboard
+  showOnly("customerDashboard");
+
+  document.getElementById("customerWelcome").textContent=
+    "स्वागत है, "+(profile.full_name||"Customer");
+
+  await loadServices();
+  await loadProviders();
+
+  // Provider Dashboard
+  const providerDashboard=document.getElementById("providerDashboard");
+
   if(profile.role==="provider"){
-    showOnly("providerDashboard");
+    providerDashboard.classList.remove("hidden");
 
     document.getElementById("providerWelcome").textContent=
       "स्वागत है, "+(profile.full_name||"Provider");
 
     await loadProviderProfile();
     await loadProviderSkills();
-    await loadBookings();
-
   }else{
-    showOnly("customerDashboard");
-
-    document.getElementById("customerWelcome").textContent=
-      "स्वागत है, "+(profile.full_name||"Customer");
-
-    await loadServices();
-    await loadProviders();
-    await loadBookings();
+    providerDashboard.classList.add("hidden");
   }
-}
 
+  await loadBookings();
+}
 // Services
 async function loadServices(){
   const {data,error}=await db
