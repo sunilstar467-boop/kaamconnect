@@ -98,7 +98,30 @@ body.dashboard-active main{
 
 <main>
 <div id="message"></div>
+<!-- Bottom Navigation -->
+<nav id="bottomNav">
 
+  <button class="active" onclick="showPage('homePage',this)">
+    <span>🏠</span>
+    Home
+  </button>
+
+  <button onclick="showPage('explorePage',this)">
+    <span>🔍</span>
+    Explore
+  </button>
+
+  <button onclick="showPage('bookingsPage',this)">
+    <span>📅</span>
+    Bookings
+  </button>
+
+  <button onclick="showPage('profilePage',this)">
+    <span>👤</span>
+    Profile
+  </button>
+
+</nav>
 <section id="auth">
   <div class="card">
     <h2>KaamConnect में आपका स्वागत है</h2>
