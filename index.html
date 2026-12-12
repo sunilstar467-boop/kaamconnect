@@ -96,6 +96,133 @@ body.dashboard-active main{
   #bottomNav button span{font-size:20px}
 }
 
+
+.kc-home-hero{
+  background:linear-gradient(135deg,#123c80,#2878d8);
+  color:white;
+  padding:25px 20px;
+  border-radius:18px;
+  margin-bottom:16px;
+  box-shadow:0 5px 18px rgba(25,85,160,.16);
+}
+.kc-tag{
+  font-size:11px;
+  letter-spacing:1.5px;
+  opacity:.85;
+  font-weight:700;
+}
+.kc-home-hero h2{
+  font-size:24px;
+  margin:12px 0 8px;
+}
+.kc-home-hero p{
+  font-size:14px;
+  line-height:1.6;
+}
+.kc-notify-btn{
+  background:white;
+  color:#1459c7;
+  border:0;
+  border-radius:10px;
+  padding:11px 16px;
+  font-weight:700;
+  margin-top:10px;
+}
+.kc-home-search,
+.kc-home-section{
+  background:white;
+  border:1px solid #e5eaf2;
+  border-radius:16px;
+  padding:18px;
+  margin-bottom:16px;
+  box-shadow:0 3px 12px rgba(20,40,80,.05);
+}
+.kc-home-search h3,
+.kc-home-section h3{
+  margin:0 0 7px;
+  color:#172b4d;
+}
+.kc-home-search p{
+  color:#718096;
+  font-size:13px;
+}
+.kc-home-search input{
+  width:100%;
+  box-sizing:border-box;
+  padding:14px;
+  border:1px solid #cbd5e1;
+  border-radius:11px;
+  font-size:15px;
+  margin-top:10px;
+  outline:none;
+}
+.kc-home-search input:focus{
+  border-color:#2878d8;
+  box-shadow:0 0 0 3px rgba(40,120,216,.12);
+}
+.kc-home-search .search-hint{
+  font-size:12px;
+  margin-top:10px;
+}
+.kc-home-section h3{
+  color:#172b4d;
+}
+.kc-feature-card{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  border:1px solid #e5eaf2;
+  border-radius:13px;
+  padding:13px;
+  margin-bottom:11px;
+  background:#fbfdff;
+  flex-wrap:wrap;
+}
+.kc-feature-avatar{
+  width:45px;
+  height:45px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:#e8f1ff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:22px;
+}
+.kc-feature-info{
+  flex:1;
+  min-width:120px;
+}
+.kc-feature-info h4{
+  margin:0 0 5px;
+  color:#172b4d;
+}
+.kc-feature-info p{
+  margin:3px 0;
+  font-size:12px;
+  color:#64748b;
+}
+.kc-feature-info .kc-feature-category{
+  color:#1764c0;
+  font-weight:700;
+}
+.kc-feature-card button{
+  border:0;
+  border-radius:9px;
+  background:#1764c0;
+  color:white;
+  padding:10px 14px;
+  font-weight:600;
+}
+.kc-subscription-note{
+  background:#f2f7ff;
+  color:#42658e;
+  border-radius:9px;
+  padding:10px;
+  font-size:12px;
+  margin-bottom:0;
+}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -170,47 +297,55 @@ body.dashboard-active main{
 
 <section id="mainDashboard" class="hidden">
   <!-- HOME -->
-  <section id="homePage" class="dashboard-page active">
-    <div class="card">
-      <h2 id="dashboardWelcome">KaamConnect में आपका स्वागत है</h2>
-      <p class="small">एक ही अकाउंट से सेवा खोजें और अपनी सेवाएँ भी दें।</p>
-      <button onclick="enableNotifications()">🔔 Notifications चालू करें</button>
+  
+<section id="homePage" class="dashboard-page active">
 
-      <h3>🔍 काम या कामगार खोजें</h3>
-      <input
-        id="providerSearchInput"
-        type="search"
-        placeholder="जैसे Plumber, नल ठीक करना, bijli mistri..."
-        list="providerSearchSuggestions"
-        oninput="renderProviderSearchResults(this.value)"
-      >
-      <p class="search-hint">Hindi, English और Hinglish में खोजें। Skill और गाँव के नाम से भी खोज सकते हैं।</p>
-      <datalist id="providerSearchSuggestions">
-        <option value="Plumber"></option>
-        <option value="नल ठीक करने वाला"></option>
-        <option value="Nal repair"></option>
-        <option value="Electrician"></option>
-        <option value="बिजली मिस्त्री"></option>
-        <option value="Carpenter"></option>
-        <option value="बढ़ई"></option>
-        <option value="AC repair"></option>
-        <option value="Tractor repair"></option>
-        <option value="CCTV installation"></option>
-        <option value="Solar panel installation"></option>
-      </datalist>
-    </div>
+  <div class="kc-home-hero">
+    <span class="kc-tag">WELCOME TO KAAMCONNECT</span>
+    <h2 id="dashboardWelcome">KaamConnect में आपका स्वागत है 👋</h2>
+    <p>काम खोजें, कामगार खोजें और अपने हुनर से कमाई करें।</p>
+    <button class="kc-notify-btn" onclick="enableNotifications()">🔔 Notifications चालू करें</button>
+  </div>
 
-    <div class="card">
-      <h3>⭐ Top Users</h3>
-      <p class="small">यहाँ सक्रिय Service Providers दिखेंगे। Subscription से Profile Promotion की सुविधा जल्द जोड़ी जाएगी।</p>
-      <div id="featuredUsers">Top Users लोड हो रहे हैं...</div>
-    </div>
+  <div class="kc-home-search">
+    <h3>🔍 आपको क्या काम करवाना है?</h3>
+    <p>अपनी जरूरत या कामगार का नाम लिखें।</p>
+    <input
+      id="providerSearchInput"
+      type="search"
+      placeholder="जैसे Plumber, Electrician, नल ठीक करना..."
+      list="providerSearchSuggestions"
+      oninput="renderProviderSearchResults(this.value)"
+    >
+    <p class="search-hint">Hindi, English और Hinglish में खोजें।</p>
+    <datalist id="providerSearchSuggestions">
+      <option value="Plumber"></option>
+      <option value="नल ठीक करने वाला"></option>
+      <option value="Nal repair"></option>
+      <option value="Electrician"></option>
+      <option value="बिजली मिस्त्री"></option>
+      <option value="Carpenter"></option>
+      <option value="बढ़ई"></option>
+      <option value="AC repair"></option>
+      <option value="Tractor repair"></option>
+      <option value="CCTV installation"></option>
+      <option value="Solar panel installation"></option>
+    </datalist>
+  </div>
 
-    <div class="card">
-      <h3>सभी उपलब्ध कामगार</h3>
-      <div id="providerList">Providers लोड हो रहे हैं...</div>
-    </div>
-  </section>
+  <div class="kc-home-section">
+    <h3>⭐ Top Users</h3>
+    <p class="small">हमारे बेहतरीन Service Providers</p>
+    <div id="featuredUsers">Top Users लोड हो रहे हैं...</div>
+    <p class="kc-subscription-note">✨ जल्द ही Subscription से Profile Promotion की सुविधा मिलेगी।</p>
+  </div>
+
+  <div class="kc-home-section">
+    <h3>👷 सभी उपलब्ध कामगार</h3>
+    <div id="providerList">Providers लोड हो रहे हैं...</div>
+  </div>
+
+</section>
 
   <!-- EXPLORE -->
   <section id="explorePage" class="dashboard-page">
@@ -742,19 +877,30 @@ async function loadProviders(){
 }
 
 
+
 function renderFeaturedUsers(){
   const box=document.getElementById("featuredUsers");
   if(!box) return;
-  const top=(providers||[]).filter(p=>p.service_category||p.description||p.custom_skills?.length).slice(0,6);
+
+  const top=(providers||[])
+    .filter(p=>p.service_category||p.description||p.custom_skills?.length)
+    .slice(0,6);
+
   box.innerHTML=top.length?top.map(p=>`
-    <div class="item">
-      <b>${esc(p.full_name||"KaamConnect User")}</b>
-      <p>${esc(p.service_category||"Service Provider")}</p>
-      <p class="small">${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
-      <button onclick="selectProviderForBooking('${esc(p.id)}');showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">Book करें</button>
+    <div class="kc-feature-card">
+      <div class="kc-feature-avatar">👤</div>
+      <div class="kc-feature-info">
+        <h4>${esc(p.full_name||"KaamConnect User")}</h4>
+        <p class="kc-feature-category">${esc(p.service_category||"Service Provider")}</p>
+        <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+      </div>
+      <button onclick="selectProviderForBooking('${esc(p.id)}');showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">
+        Book करें →
+      </button>
     </div>
-  `).join(""):"अभी Top Users में दिखाने के लिए कोई Service Profile उपलब्ध नहीं है।";
+  `).join(""):"अभी कोई Service Profile उपलब्ध नहीं है।";
 }
+
 
 // Search text को एक समान बनाना
 function normalizeSearchText(value){
