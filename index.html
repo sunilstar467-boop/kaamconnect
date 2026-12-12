@@ -522,6 +522,33 @@ body.dashboard-active main{
 .kc-settings-action{width:100%;background:linear-gradient(135deg,#1459c7,#6938d3);font-weight:700}
 .kc-settings-note{line-height:1.5;margin:12px 0 0}
 @media(max-width:600px){#bottomNav button{font-size:11px;padding:7px 2px}.kc-settings-card{padding:16px}}
+
+/* EXPANDED SETTINGS */
+.kc-settings-section-title{margin:0 0 16px;color:#172b4d;font-size:17px}
+.kc-settings-label{display:block;font-size:13px;font-weight:700;margin:8px 0;color:#344563}
+.kc-settings-select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce4f0;border-radius:11px;background:#f8faff;font-size:14px}
+.kc-settings-preference-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kc-settings-preference-row strong{color:#243858;font-size:14px}
+.kc-settings-preference-row p{margin:5px 0 0;line-height:1.45}
+.kc-settings-small-btn{width:auto;min-width:88px;white-space:nowrap;padding:9px 12px}
+.kc-settings-wide-btn{width:100%;margin-top:8px}
+.kc-settings-divider{height:1px;background:#e9eef6;margin:16px 0}
+.kc-settings-info-row p{margin:5px 0 0}
+.kc-switch{position:relative;display:inline-flex;width:48px;height:27px;flex:0 0 48px}
+.kc-switch input{opacity:0;width:0;height:0}
+.kc-switch-track{position:absolute;inset:0;border-radius:30px;background:#cbd5e1;cursor:pointer;transition:.2s}
+.kc-switch-track:before{content:"";position:absolute;width:21px;height:21px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #64748b}
+.kc-switch input:checked+.kc-switch-track{background:#2563eb}
+.kc-switch input:checked+.kc-switch-track:before{transform:translateX(21px)}
+body.kc-dark{background:#111827!important;color:#e5e7eb}
+body.kc-dark header,body.kc-dark .card,body.kc-dark .kc-settings-card,body.kc-dark #profilePanel,body.kc-dark .kc-profile-main-card{background:#1f2937!important;color:#e5e7eb!important;border-color:#374151!important}
+body.kc-dark h1,body.kc-dark h2,body.kc-dark h3,body.kc-dark strong,body.kc-dark .kc-settings-section-title,body.kc-dark .kc-settings-copy h3,body.kc-dark .kc-settings-preference-row strong{color:#f3f4f6!important}
+body.kc-dark p,body.kc-dark .small,body.kc-dark label{color:#cbd5e1!important}
+body.kc-dark input,body.kc-dark select,body.kc-dark textarea{background:#111827!important;color:#f9fafb!important;border-color:#4b5563!important}
+body.kc-dark #bottomNav{background:#1f2937!important;border-color:#374151!important}
+body.kc-dark .kc-settings-divider{background:#374151}
+@media(max-width:480px){.kc-settings-preference-row{align-items:flex-start}.kc-settings-small-btn{min-width:76px;padding:8px}.kc-settings-section-title{font-size:16px}}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -712,10 +739,31 @@ body.dashboard-active main{
   </div>
 
   <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">🌐 App Preferences</h3>
+    <label class="kc-settings-label" for="appLanguage">App Language / ऐप की भाषा</label>
+    <select id="appLanguage" class="kc-settings-select" onchange="saveAppLanguage(this.value)">
+      <option value="hi">हिंदी</option>
+      <option value="en">English</option>
+    </select>
+    <p class="small kc-settings-note" id="languageSaveNote">अपनी पसंद की भाषा चुनें।</p>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-preference-row">
+      <div><strong>🌙 Dark Mode</strong><p class="small">ऐप को Dark Theme में इस्तेमाल करें।</p></div>
+      <button id="themeToggleBtn" class="secondary kc-settings-small-btn" onclick="toggleAppTheme()">Dark Mode चालू करें</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-preference-row">
+      <div><strong>📳 Vibration</strong><p class="small">जहाँ समर्थित हो, वहाँ हल्का vibration feedback।</p></div>
+      <label class="kc-switch"><input id="vibrationToggle" type="checkbox" onchange="saveVibrationSetting(this.checked)"><span class="kc-switch-track"></span></label>
+    </div>
+  </div>
+
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">🔔 Notifications</h3>
     <div class="kc-settings-row">
       <div class="kc-settings-icon">🔔</div>
       <div class="kc-settings-copy">
-        <h3>Notifications</h3>
+        <h3>Push Notifications</h3>
         <p>नई Booking और जरूरी अपडेट की सूचना पाएँ।</p>
         <span id="notificationStatus" class="kc-settings-status">स्थिति जाँची जा रही है...</span>
       </div>
@@ -725,14 +773,44 @@ body.dashboard-active main{
   </div>
 
   <div class="kc-settings-card">
-    <div class="kc-settings-row">
-      <div class="kc-settings-icon">👤</div>
-      <div class="kc-settings-copy">
-        <h3>Account Profile</h3>
-        <p>नाम, फोटो, मोबाइल नंबर, पता और Skills अपडेट करें।</p>
-      </div>
+    <h3 class="kc-settings-section-title">👤 Account & Security</h3>
+    <div class="kc-settings-preference-row">
+      <div><strong>Profile Edit</strong><p class="small">नाम, फोटो, मोबाइल नंबर, पता और Skills अपडेट करें।</p></div>
+      <button class="secondary kc-settings-small-btn" onclick="openProfile()">Edit</button>
     </div>
-    <button class="secondary" onclick="openProfile()">✏️ Profile Edit करें</button>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-preference-row">
+      <div><strong>🔐 Password / सुरक्षा</strong><p class="small">Password बदलने के लिए Login पेज पर Forgot Password इस्तेमाल करें।</p></div>
+      <button class="secondary kc-settings-small-btn" onclick="sendPasswordResetFromSettings()">Reset</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <button class="danger kc-settings-wide-btn" onclick="logout()">↪ Logout</button>
+    <p class="small kc-settings-note">Account Delete और Login History जैसी सुविधाएँ सुरक्षित backend तैयार होने के बाद जोड़ी जाएँगी।</p>
+  </div>
+
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">🛟 Help & Support</h3>
+    <div class="kc-settings-info-row"><strong>❓ Help Center</strong><p class="small">Booking, Profile और Chat इस्तेमाल करने के लिए सहायता।</p></div>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-info-row"><strong>🐞 Report a Problem</strong><p class="small">किसी समस्या का विवरण नीचे दिए Feedback विकल्प से भेज सकते हैं।</p></div>
+    <button class="secondary kc-settings-wide-btn" onclick="sendAppFeedback()">Feedback लिखें</button>
+  </div>
+
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">⭐ About KaamConnect</h3>
+    <div class="kc-settings-preference-row">
+      <div><strong>Rate KaamConnect</strong><p class="small">ऐप के बारे में अपनी राय दें।</p></div>
+      <button class="secondary kc-settings-small-btn" onclick="rateApp()">Rate</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-preference-row">
+      <div><strong>📤 Share App</strong><p class="small">दोस्तों और परिवार के साथ KaamConnect साझा करें।</p></div>
+      <button class="secondary kc-settings-small-btn" onclick="shareApp()">Share</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <p class="small">App Version: 1.0.0</p>
+    <p class="small">KaamConnect — काम खोजें, कामगार खोजें।</p>
+    <p class="small kc-settings-note">Privacy Policy और Terms & Conditions के आधिकारिक पेज प्रकाशित होने पर यहाँ जोड़े जाएँगे।</p>
   </div>
 </section>
 
@@ -935,7 +1013,73 @@ function showOnly(id){
   }
 }
 
+
+// Settings: local preferences
+function loadAppPreferences(){
+  const language=document.getElementById("appLanguage");
+  const vibration=document.getElementById("vibrationToggle");
+  if(language) language.value=localStorage.getItem("kc_app_language")||"hi";
+  if(vibration) vibration.checked=localStorage.getItem("kc_vibration_enabled")==="yes";
+  document.body.classList.toggle("kc-dark",localStorage.getItem("kc_theme")==="dark");
+  refreshThemeButton();
+}
+
+function saveAppLanguage(value){
+  localStorage.setItem("kc_app_language",value);
+  const note=document.getElementById("languageSaveNote");
+  if(note) note.textContent=value==="en" ? "English preference saved. Full app translation is being added." : "हिंदी भाषा की पसंद सेव हो गई।";
+}
+
+function refreshThemeButton(){
+  const button=document.getElementById("themeToggleBtn");
+  if(button) button.textContent=document.body.classList.contains("kc-dark") ? "☀️ Light Mode करें" : "🌙 Dark Mode चालू करें";
+}
+
+function toggleAppTheme(){
+  const dark=document.body.classList.toggle("kc-dark");
+  localStorage.setItem("kc_theme",dark?"dark":"light");
+  refreshThemeButton();
+}
+
+function saveVibrationSetting(enabled){
+  localStorage.setItem("kc_vibration_enabled",enabled?"yes":"no");
+}
+
+function kcFeedback(){
+  if(localStorage.getItem("kc_vibration_enabled")==="yes" && navigator.vibrate) navigator.vibrate(25);
+}
+
+async function sendPasswordResetFromSettings(){
+  if(!currentUser || !currentUser.email){alert("पहले Login करें।");return;}
+  const {error}=await db.auth.resetPasswordForEmail(currentUser.email,{redirectTo:window.location.origin+window.location.pathname});
+  if(error){alert("Password reset link नहीं भेजा जा सका: "+error.message);return;}
+  alert("Password बदलने का लिंक आपके Email पर भेज दिया गया है।");
+}
+
+async function shareApp(){
+  const shareData={title:"KaamConnect",text:"KaamConnect पर कामगार खोजें और अपने हुनर से काम पाएँ।",url:window.location.href};
+  try{
+    if(navigator.share) await navigator.share(shareData);
+    else if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(shareData.url);alert("App का लिंक कॉपी हो गया।");}
+    else alert("इस लिंक को कॉपी करके शेयर करें: "+shareData.url);
+  }catch(error){if(error.name!=="AbortError") alert("Share नहीं हो पाया। लिंक: "+shareData.url);}
+}
+
+function rateApp(){
+  alert("आपकी राय हमारे लिए महत्वपूर्ण है। Feedback विकल्प से अपना सुझाव भेजें। Play Store पर प्रकाशित होने के बाद यहाँ Rating Link जोड़ा जाएगा।");
+}
+
+function sendAppFeedback(){
+  const feedback=prompt("KaamConnect के बारे में अपनी समस्या या सुझाव लिखें:");
+  if(feedback===null) return;
+  if(!feedback.trim()){alert("कृपया Feedback लिखें।");return;}
+  const subject=encodeURIComponent("KaamConnect Feedback");
+  const body=encodeURIComponent(feedback.trim()+"\n\nApp URL: "+window.location.href);
+  window.location.href="mailto:?subject="+subject+"&body="+body;
+}
+
 function showPage(pageId,button){
+  kcFeedback();
   document.querySelectorAll(".dashboard-page").forEach(page=>{
     page.classList.toggle("active",page.id===pageId);
   });
@@ -943,7 +1087,7 @@ function showPage(pageId,button){
   if(button) button.classList.add("active");
   if(pageId==="bookingsPage") loadBookings();
   if(pageId==="profilePage") updateDashboardProfileCard();
-  if(pageId==="settingsPage") refreshNotificationSettings();
+  if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
