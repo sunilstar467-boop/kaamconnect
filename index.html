@@ -594,7 +594,7 @@ body.kc-dark .kc-settings-divider{background:#374151}
 <section id="auth">
   <div class="card">
     <h2>KaamConnect में आपका स्वागत है</h2>
-    <p class="small">अपने आसपास भरोसेमंद Service Providers खोजें।</p>
+    
 
     <div id="loginBox">
       <h3>Login</h3>
@@ -632,14 +632,14 @@ body.kc-dark .kc-settings-divider{background:#374151}
 <section id="homePage" class="dashboard-page active">
 
   <div class="kc-home-hero">
-    <span class="kc-tag">WELCOME TO KAAMCONNECT</span>
-    <h2 id="dashboardWelcome">KaamConnect में आपका स्वागत है 👋</h2>
-    <p>काम खोजें, कामगार खोजें और अपने हुनर से कमाई करें।</p>
+    
+    <h2 id="dashboardWelcome">KaamConnect</h2>
+    
   </div>
 
   <div class="kc-home-search">
-    <h3>🔍 आपको क्या काम करवाना है?</h3>
-    <p>अपनी जरूरत या कामगार का नाम लिखें।</p>
+    <h3>🔍 काम खोजें</h3>
+    
     <input
       id="providerSearchInput"
       type="search"
@@ -647,7 +647,7 @@ body.kc-dark .kc-settings-divider{background:#374151}
       list="providerSearchSuggestions"
       oninput="renderProviderSearchResults(this.value)"
     >
-    <p class="search-hint">Hindi, English और Hinglish में खोजें।</p>
+    
     <datalist id="providerSearchSuggestions">
       <option value="Plumber"></option>
       <option value="नल ठीक करने वाला"></option>
@@ -664,10 +664,10 @@ body.kc-dark .kc-settings-divider{background:#374151}
   </div>
 
   <div class="kc-home-section">
-    <h3>⭐ Top Users</h3>
-    <p class="small">हमारे बेहतरीन Service Providers</p>
+    <h3>⭐ Top Providers</h3>
+    
     <div id="featuredUsers">Top Users लोड हो रहे हैं...</div>
-    <p class="kc-subscription-note">✨ जल्द ही Subscription से Profile Promotion की सुविधा मिलेगी।</p>
+    
   </div>
 
   <div class="kc-home-section">
@@ -680,9 +680,9 @@ body.kc-dark .kc-settings-divider{background:#374151}
   <!-- EXPLORE -->
   <section id="explorePage" class="dashboard-page">
     <div class="card">
-      <h2>Explore Services</h2>
-      <p class="small">अपनी जरूरत की सेवा चुनें और Provider को Booking भेजें।</p>
-      <label>कौन-सी सेवा चाहिए?</label>
+      <h2>सेवा चुनें</h2>
+      
+      <label>सेवा</label>
       <select id="serviceSelect"></select>
       <label>Service Provider चुनें</label>
       <select id="providerSelect"></select>
@@ -699,12 +699,12 @@ body.kc-dark .kc-settings-divider{background:#374151}
   <section id="bookingsPage" class="dashboard-page">
     <div class="card">
       <h2>मेरी भेजी हुई Bookings</h2>
-      <button class="secondary" onclick="loadBookings()">Refresh</button>
+      <button class="secondary" onclick="loadBookings()">↻</button>
       <div id="customerBookings"></div>
     </div>
     <div class="card">
       <h2>मुझे मिली हुई Bookings</h2>
-      <button class="secondary" onclick="loadBookings()">Refresh</button>
+      <button class="secondary" onclick="loadBookings()">↻</button>
       <div id="providerBookings"></div>
     </div>
   </section>
@@ -715,9 +715,9 @@ body.kc-dark .kc-settings-divider{background:#374151}
   <div class="kc-profile-hero">
     <div class="kc-profile-hero-icon">👤</div>
     <div>
-      <span class="kc-profile-tag">MY ACCOUNT</span>
+      
       <h2>मेरी Profile</h2>
-      <p>आपकी पूरी जानकारी एक ही जगह।</p>
+      
     </div>
   </div>
 
@@ -732,28 +732,28 @@ body.kc-dark .kc-settings-divider{background:#374151}
   <div class="kc-profile-hero kc-settings-hero">
     <div class="kc-profile-hero-icon">⚙️</div>
     <div>
-      <span class="kc-profile-tag">APP PREFERENCES</span>
+      
       <h2>Settings</h2>
-      <p>अपने KaamConnect ऐप की सेटिंग बदलें।</p>
+      
     </div>
   </div>
 
   <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">🌐 App Preferences</h3>
-    <label class="kc-settings-label" for="appLanguage">App Language / ऐप की भाषा</label>
+    <h3 class="kc-settings-section-title">🌐 सामान्य</h3>
+    <label class="kc-settings-label" for="appLanguage">भाषा</label>
     <select id="appLanguage" class="kc-settings-select" onchange="saveAppLanguage(this.value)">
       <option value="hi">हिंदी</option>
       <option value="en">English</option>
     </select>
-    <p class="small kc-settings-note" id="languageSaveNote">अपनी पसंद की भाषा चुनें।</p>
+    
     <div class="kc-settings-divider"></div>
     <div class="kc-settings-preference-row">
-      <div><strong>🌙 Dark Mode</strong><p class="small">ऐप को Dark Theme में इस्तेमाल करें।</p></div>
+      <div><strong>🌙 Dark Mode</strong></div>
       <button id="themeToggleBtn" class="secondary kc-settings-small-btn" onclick="toggleAppTheme()">Dark Mode चालू करें</button>
     </div>
     <div class="kc-settings-divider"></div>
     <div class="kc-settings-preference-row">
-      <div><strong>📳 Vibration</strong><p class="small">जहाँ समर्थित हो, वहाँ हल्का vibration feedback।</p></div>
+      <div><strong>📳 Vibration</strong></div>
       <label class="kc-switch"><input id="vibrationToggle" type="checkbox" onchange="saveVibrationSetting(this.checked)"><span class="kc-switch-track"></span></label>
     </div>
   </div>
@@ -763,54 +763,54 @@ body.kc-dark .kc-settings-divider{background:#374151}
     <div class="kc-settings-row">
       <div class="kc-settings-icon">🔔</div>
       <div class="kc-settings-copy">
-        <h3>Push Notifications</h3>
-        <p>नई Booking और जरूरी अपडेट की सूचना पाएँ।</p>
+        <h3>Notifications</h3>
+        
         <span id="notificationStatus" class="kc-settings-status">स्थिति जाँची जा रही है...</span>
       </div>
     </div>
     <button id="notificationActionBtn" class="kc-settings-action" onclick="toggleNotifications()">Notifications चालू करें</button>
-    <p class="small kc-settings-note">सूचनाएँ चालू करने के लिए ब्राउज़र में Allow चुनें। बंद करने पर इस डिवाइस की KaamConnect Push Subscription हट जाएगी।</p>
+    
   </div>
 
   <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">👤 Account & Security</h3>
+    <h3 class="kc-settings-section-title">👤 Account</h3>
     <div class="kc-settings-preference-row">
-      <div><strong>Profile Edit</strong><p class="small">नाम, फोटो, मोबाइल नंबर, पता और Skills अपडेट करें।</p></div>
+      <div><strong>Profile</strong></div>
       <button class="secondary kc-settings-small-btn" onclick="openProfile()">Edit</button>
     </div>
     <div class="kc-settings-divider"></div>
     <div class="kc-settings-preference-row">
-      <div><strong>🔐 Password / सुरक्षा</strong><p class="small">Password बदलने के लिए Login पेज पर Forgot Password इस्तेमाल करें।</p></div>
+      <div><strong>🔐 Password</strong></div>
       <button class="secondary kc-settings-small-btn" onclick="sendPasswordResetFromSettings()">Reset</button>
     </div>
     <div class="kc-settings-divider"></div>
     <button class="danger kc-settings-wide-btn" onclick="logout()">↪ Logout</button>
-    <p class="small kc-settings-note">Account Delete और Login History जैसी सुविधाएँ सुरक्षित backend तैयार होने के बाद जोड़ी जाएँगी।</p>
+    
   </div>
 
   <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">🛟 Help & Support</h3>
-    <div class="kc-settings-info-row"><strong>❓ Help Center</strong><p class="small">Booking, Profile और Chat इस्तेमाल करने के लिए सहायता।</p></div>
+    <h3 class="kc-settings-section-title">🛟 सहायता</h3>
+    <div class="kc-settings-info-row"><strong>❓ Help Center</strong></div>
     <div class="kc-settings-divider"></div>
-    <div class="kc-settings-info-row"><strong>🐞 Report a Problem</strong><p class="small">किसी समस्या का विवरण नीचे दिए Feedback विकल्प से भेज सकते हैं।</p></div>
+    <div class="kc-settings-info-row"><strong>🐞 समस्या बताएँ</strong></div>
     <button class="secondary kc-settings-wide-btn" onclick="sendAppFeedback()">Feedback लिखें</button>
   </div>
 
   <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">⭐ About KaamConnect</h3>
+    <h3 class="kc-settings-section-title">⭐ KaamConnect</h3>
     <div class="kc-settings-preference-row">
-      <div><strong>Rate KaamConnect</strong><p class="small">ऐप के बारे में अपनी राय दें।</p></div>
+      <div><strong>Rate App</strong></div>
       <button class="secondary kc-settings-small-btn" onclick="rateApp()">Rate</button>
     </div>
     <div class="kc-settings-divider"></div>
     <div class="kc-settings-preference-row">
-      <div><strong>📤 Share App</strong><p class="small">दोस्तों और परिवार के साथ KaamConnect साझा करें।</p></div>
+      <div><strong>📤 Share App</strong></div>
       <button class="secondary kc-settings-small-btn" onclick="shareApp()">Share</button>
     </div>
     <div class="kc-settings-divider"></div>
     <p class="small">App Version: 1.0.0</p>
-    <p class="small">KaamConnect — काम खोजें, कामगार खोजें।</p>
-    <p class="small kc-settings-note">Privacy Policy और Terms & Conditions के आधिकारिक पेज प्रकाशित होने पर यहाँ जोड़े जाएँगे।</p>
+    
+    
   </div>
 </section>
 
@@ -818,7 +818,7 @@ body.kc-dark .kc-settings-divider{background:#374151}
 <!-- CHAT PANEL -->
 <div id="chatPanel" class="card hidden">
   <h3 id="chatTitle">KaamConnect Chat</h3>
-  <p class="small">यह बातचीत केवल इस Booking के Customer और Provider के लिए है।</p>
+  
 
   <div id="chatMessages">मैसेज लोड हो रहे हैं...</div>
 
@@ -826,7 +826,7 @@ body.kc-dark .kc-settings-divider{background:#374151}
   <textarea id="chatInput" maxlength="2000" placeholder="अपना मैसेज लिखें..."></textarea>
 
   <button id="sendChatBtn" onclick="sendChatMessage()">मैसेज भेजें</button>
-  <button class="secondary" onclick="loadChatMessages()">Refresh Messages</button>
+  <button class="secondary" onclick="loadChatMessages()">↻</button>
   <button class="danger" onclick="closeChat()">Chat बंद करें</button>
 </div>
 
