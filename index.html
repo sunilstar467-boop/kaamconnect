@@ -326,6 +326,170 @@ body.dashboard-active main{
   min-width:45px;
 }
 
+
+
+/* KAAMCONNECT COLORFUL PROFILE */
+
+.kc-profile-hero{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:24px 20px;
+  margin-bottom:18px;
+  border-radius:22px;
+  color:white;
+  background:linear-gradient(135deg,#1459c7,#6938d3,#a43bd2);
+  box-shadow:0 8px 22px rgba(70,65,180,.2);
+}
+
+.kc-profile-hero h2{
+  color:white;
+  margin:5px 0;
+  font-size:25px;
+}
+
+.kc-profile-hero p{
+  color:#eeeaff;
+  margin:0;
+  font-size:13px;
+}
+
+.kc-profile-hero-icon{
+  width:65px;
+  height:65px;
+  min-width:65px;
+  display:grid;
+  place-items:center;
+  border-radius:20px;
+  background:#ffffff25;
+  font-size:34px;
+}
+
+.kc-profile-tag{
+  font-size:10px;
+  letter-spacing:2px;
+  font-weight:800;
+  color:#e2d8ff;
+}
+
+.kc-profile-main-card{
+  background:#fff;
+  border:1px solid #e7ecf5;
+  border-radius:19px;
+  padding:19px;
+  margin-bottom:17px;
+  box-shadow:0 5px 18px rgba(30,55,100,.07);
+}
+
+.kc-profile-card-heading{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:18px;
+}
+
+.kc-profile-card-heading h3{
+  margin:0 0 4px;
+  color:#172b4d;
+  font-size:17px;
+}
+
+.kc-profile-card-heading p{
+  margin:0;
+  color:#718096;
+  font-size:12px;
+}
+
+.kc-profile-icon{
+  width:46px;
+  height:46px;
+  min-width:46px;
+  display:grid;
+  place-items:center;
+  border-radius:14px;
+  font-size:23px;
+}
+
+.kc-profile-icon.blue{background:#e5efff}
+.kc-profile-icon.purple{background:#f0e8ff}
+.kc-profile-icon.orange{background:#fff0df}
+.kc-profile-icon.green{background:#e2f8ed}
+
+.kc-profile-main-card label{
+  display:block;
+  margin:14px 0 7px;
+  color:#344563;
+  font-size:13px;
+  font-weight:700;
+}
+
+.kc-profile-main-card input,
+.kc-profile-main-card select,
+.kc-profile-main-card textarea{
+  width:100%;
+  box-sizing:border-box;
+  padding:12px 13px;
+  border:1px solid #dce4f0;
+  border-radius:11px;
+  background:#f8faff;
+  color:#24344d;
+  outline:none;
+  font-size:14px;
+}
+
+.kc-profile-main-card input:focus,
+.kc-profile-main-card select:focus,
+.kc-profile-main-card textarea:focus{
+  border-color:#477de0;
+  background:#fff;
+  box-shadow:0 0 0 3px #477de01a;
+}
+
+.kc-profile-main-card textarea{
+  min-height:100px;
+  resize:vertical;
+}
+
+.kc-profile-primary-btn,
+.kc-profile-secondary-btn,
+.kc-profile-skill-btn{
+  width:100%;
+  margin-top:16px;
+  padding:13px;
+  border:0;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.kc-profile-primary-btn{
+  color:white;
+  background:linear-gradient(120deg,#1764d5,#6844d9);
+}
+
+.kc-profile-secondary-btn{
+  color:#5637b7;
+  background:#f0eaff;
+}
+
+.kc-profile-skill-btn{
+  color:white;
+  background:linear-gradient(120deg,#0caa75,#078d9c);
+}
+
+.kc-profile-primary-btn:hover,
+.kc-profile-secondary-btn:hover,
+.kc-profile-skill-btn:hover{
+  filter:brightness(.96);
+}
+
+@media(max-width:480px){
+  .kc-profile-hero{padding:19px 15px}
+  .kc-profile-hero h2{font-size:22px}
+  .kc-profile-main-card{padding:15px}
+}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -585,171 +749,7 @@ body.dashboard-active main{
   </div>
 
 </section>
-</escape>
 
-/* KAAMCONNECT COLORFUL PROFILE */
-
-.kc-profile-hero{
-  display:flex;
-  align-items:center;
-  gap:16px;
-  padding:24px 20px;
-  margin-bottom:18px;
-  border-radius:22px;
-  color:white;
-  background:linear-gradient(135deg,#1459c7,#6938d3,#a43bd2);
-  box-shadow:0 8px 22px rgba(70,65,180,.2);
-}
-
-.kc-profile-hero h2{
-  color:white;
-  margin:5px 0;
-  font-size:25px;
-}
-
-.kc-profile-hero p{
-  color:#eeeaff;
-  margin:0;
-  font-size:13px;
-}
-
-.kc-profile-hero-icon{
-  width:65px;
-  height:65px;
-  min-width:65px;
-  display:grid;
-  place-items:center;
-  border-radius:20px;
-  background:#ffffff25;
-  font-size:34px;
-}
-
-.kc-profile-tag{
-  font-size:10px;
-  letter-spacing:2px;
-  font-weight:800;
-  color:#e2d8ff;
-}
-
-.kc-profile-main-card{
-  background:#fff;
-  border:1px solid #e7ecf5;
-  border-radius:19px;
-  padding:19px;
-  margin-bottom:17px;
-  box-shadow:0 5px 18px rgba(30,55,100,.07);
-}
-
-.kc-profile-card-heading{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  margin-bottom:18px;
-}
-
-.kc-profile-card-heading h3{
-  margin:0 0 4px;
-  color:#172b4d;
-  font-size:17px;
-}
-
-.kc-profile-card-heading p{
-  margin:0;
-  color:#718096;
-  font-size:12px;
-}
-
-.kc-profile-icon{
-  width:46px;
-  height:46px;
-  min-width:46px;
-  display:grid;
-  place-items:center;
-  border-radius:14px;
-  font-size:23px;
-}
-
-.kc-profile-icon.blue{background:#e5efff}
-.kc-profile-icon.purple{background:#f0e8ff}
-.kc-profile-icon.orange{background:#fff0df}
-.kc-profile-icon.green{background:#e2f8ed}
-
-.kc-profile-main-card label{
-  display:block;
-  margin:14px 0 7px;
-  color:#344563;
-  font-size:13px;
-  font-weight:700;
-}
-
-.kc-profile-main-card input,
-.kc-profile-main-card select,
-.kc-profile-main-card textarea{
-  width:100%;
-  box-sizing:border-box;
-  padding:12px 13px;
-  border:1px solid #dce4f0;
-  border-radius:11px;
-  background:#f8faff;
-  color:#24344d;
-  outline:none;
-  font-size:14px;
-}
-
-.kc-profile-main-card input:focus,
-.kc-profile-main-card select:focus,
-.kc-profile-main-card textarea:focus{
-  border-color:#477de0;
-  background:#fff;
-  box-shadow:0 0 0 3px #477de01a;
-}
-
-.kc-profile-main-card textarea{
-  min-height:100px;
-  resize:vertical;
-}
-
-.kc-profile-primary-btn,
-.kc-profile-secondary-btn,
-.kc-profile-skill-btn{
-  width:100%;
-  margin-top:16px;
-  padding:13px;
-  border:0;
-  border-radius:12px;
-  font-size:14px;
-  font-weight:700;
-  cursor:pointer;
-}
-
-.kc-profile-primary-btn{
-  color:white;
-  background:linear-gradient(120deg,#1764d5,#6844d9);
-}
-
-.kc-profile-secondary-btn{
-  color:#5637b7;
-  background:#f0eaff;
-}
-
-.kc-profile-skill-btn{
-  color:white;
-  background:linear-gradient(120deg,#0caa75,#078d9c);
-}
-
-.kc-profile-primary-btn:hover,
-.kc-profile-secondary-btn:hover,
-.kc-profile-skill-btn:hover{
-  filter:brightness(.96);
-}
-
-@media(max-width:480px){
-  .kc-profile-hero{padding:19px 15px}
-  .kc-profile-hero h2{font-size:22px}
-  .kc-profile-main-card{padding:15px}
-}
-
-</section>
 
 <!-- CHAT PANEL -->
 <div id="chatPanel" class="card hidden">
