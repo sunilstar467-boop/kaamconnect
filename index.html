@@ -1019,15 +1019,185 @@ function loadAppPreferences(){
   const language=document.getElementById("appLanguage");
   const vibration=document.getElementById("vibrationToggle");
   if(language) language.value=localStorage.getItem("kc_app_language")||"hi";
+  applyAppLanguage();
   if(vibration) vibration.checked=localStorage.getItem("kc_vibration_enabled")==="yes";
   document.body.classList.toggle("kc-dark",localStorage.getItem("kc_theme")==="dark");
   refreshThemeButton();
 }
 
+const KC_TRANSLATIONS = {
+  "Home":"होम","Explore":"खोजें","Bookings":"बुकिंग","Profile":"प्रोफ़ाइल","Settings":"सेटिंग्स",
+  "Logout":"लॉगआउट","Login":"लॉगिन","Login करें":"लॉगिन करें","नया अकाउंट बनाएँ":"Create Account",
+  "पहले से अकाउंट है? Login":"Already have an account? Login","Registration":"रजिस्ट्रेशन",
+  "Email address":"ईमेल पता","Password":"पासवर्ड","Password भूल गए?":"Forgot Password?",
+  "Password (कम से कम 6 अक्षर)":"Password (at least 6 characters)","पूरा नाम":"Full Name",
+  "मोबाइल नंबर":"Mobile Number","शहर / गाँव":"City / Village","शहर या गाँव":"City or Village",
+  "नया Password बनाएँ":"Create New Password","अपना नया Password दो बार भरें।":"Enter your new password twice.",
+  "नया Password":"New Password","नया Password दोबारा लिखें":"Confirm New Password",
+  "Password बदलें":"Change Password","काम खोजें":"Find a Service",
+  "जैसे Plumber, Electrician, नल ठीक करना...":"e.g. Plumber, Electrician, tap repair...",
+  "⭐ Top Providers":"⭐ Top Providers","👷 सभी उपलब्ध कामगार":"👷 Available Service Providers",
+  "Top Users लोड हो रहे हैं...":"Loading top users...","Providers लोड हो रहे हैं...":"Loading providers...",
+  "सेवा चुनें":"Choose a Service","सेवा":"Service","Service Provider चुनें":"Choose Service Provider",
+  "बुकिंग की तारीख":"Booking Date","पूरा पता":"Full Address","अपना पता लिखें":"Enter your address",
+  "Booking करें":"Book Now","मेरी भेजी हुई Bookings":"Bookings Sent","मुझे मिली हुई Bookings":"Bookings Received",
+  "मेरी Profile":"My Profile","✏️ Profile Edit करें":"✏️ Edit Profile","Profile Edit करें":"Edit Profile",
+  "Settings":"Settings","🌐 सामान्य":"🌐 General","भाषा":"Language","हिंदी":"Hindi","English":"English",
+  "🌙 Dark Mode":"🌙 Dark Mode","Dark Mode चालू करें":"Enable Dark Mode","☀️ Light Mode करें":"Enable Light Mode",
+  "📳 Vibration":"📳 Vibration","🔔 Notifications":"🔔 Notifications","Notifications":"Notifications",
+  "स्थिति जाँची जा रही है...":"Checking status...","Notifications चालू करें":"Enable Notifications",
+  "👤 Account":"👤 Account","Edit":"Edit","🔐 Password":"🔐 Password","Reset":"Reset",
+  "↪ Logout":"↪ Log out","🛟 सहायता":"🛟 Help & Support","❓ Help Center":"❓ Help Center",
+  "🐞 समस्या बताएँ":"🐞 Report a Problem","Feedback लिखें":"Send Feedback","⭐ KaamConnect":"⭐ KaamConnect",
+  "Rate App":"Rate App","Rate":"Rate","📤 Share App":"📤 Share App","Share":"Share",
+  "अपना मैसेज लिखें":"Write a message","अपना मैसेज लिखें...":"Write your message...",
+  "मैसेज भेजें":"Send Message","Chat बंद करें":"Close Chat","मैसेज लोड हो रहे हैं...":"Loading messages...",
+  "बंद करें":"Close","Profile Photo":"Profile Photo","अपनी व्यक्तिगत जानकारी अपडेट करें।":"Update your personal information.",
+  "सेवा का प्रकार":"Service Category","अनुभव (साल)":"Experience (years)","सेवा शुल्क (₹)":"Service Fee (₹)",
+  "काम का क्षेत्र / गाँव":"Service Area / Village","काम का विवरण":"Service Description",
+  "अपने काम और सेवाओं के बारे में लिखें":"Describe your work and services",
+  "💡 मेरी अतिरिक्त Skills":"💡 Additional Skills","नई Skill जोड़ें":"Add a New Skill",
+  "＋ Skill जोड़ें":"＋ Add Skill","Skills लोड हो रही हैं...":"Loading skills...",
+  "Profile Save करें":"Save Profile","बंद करें":"Close","अपना पूरा नाम":"Enter your full name",
+  "अपना पूरा पता":"Enter your full address","जैसे: Plumbing, Wiring, Repairing":"e.g. Plumbing, Wiring, Repairing",
+  "अपनी शुरुआती कीमत":"Starting price","अपने काम और सेवाओं के बारे में लिखें":"Describe your work and services",
+  "जैसे Solar Repair, CCTV fitting":"e.g. Solar Repair, CCTV fitting",
+  "अभी कोई Service उपलब्ध नहीं है":"No services available yet",
+  "अभी कोई Provider उपलब्ध नहीं है":"No providers available yet",
+  "अभी कोई Service Profile उपलब्ध नहीं है।":"No service profiles available yet.",
+  "अभी कोई Booking नहीं आई है।":"No bookings received yet.",
+  "अभी कोई मैसेज नहीं है। बातचीत शुरू करें।":"No messages yet. Start a conversation.",
+  "आप":"You","दूसरा सदस्य":"Other member",
+  "स्वागत है":"Welcome","स्थान उपलब्ध नहीं":"Location unavailable",
+  "मोबाइल नंबर जोड़ें":"Add mobile number","शहर / गाँव जोड़ें":"Add city / village",
+  "कामगार खोजें":"Find workers","काम पाएँ":"Find work",
+  "पहले Login करें।":"Please log in first.","पहले कोई Booking Chat खोलें।":"Open a booking chat first.",
+  "पहले मैसेज लिखें।":"Please write a message first.","मैसेज 2000 अक्षरों से छोटा रखें।":"Keep the message under 2000 characters.",
+  "अपना पूरा नाम भरें।":"Please enter your full name.","कृपया Feedback लिखें।":"Please enter your feedback.",
+  "केवल JPG, PNG या WEBP फोटो चुनें।":"Choose a JPG, PNG, or WEBP image only.",
+  "फोटो का आकार 5 MB से कम रखें।":"Keep the photo size under 5 MB.",
+  "Save हो रहा है...":"Saving...","आपकी Profile सफलतापूर्वक Update हो गई!":"Your profile was updated successfully!",
+  "Booking की स्थिति बदल गई।":"Booking status updated.","आप Logout हो गए हैं।":"You have logged out.",
+  "आपकी राय हमारे लिए महत्वपूर्ण है। Feedback विकल्प से अपना सुझाव भेजें। Play Store पर प्रकाशित होने के बाद यहाँ Rating Link जोड़ा जाएगा।":"Your feedback matters. Send us a suggestion using Feedback. A rating link will be added after the app is published on the Play Store.",
+  "यह ब्राउज़र Push Notifications सपोर्ट नहीं करता।":"This browser does not support push notifications.",
+  "चालू हैं · इस डिवाइस पर अनुमति मिली हुई है":"Enabled · Permission granted on this device",
+  "ब्राउज़र में Notifications Block हैं। Browser Settings से Allow करें।":"Notifications are blocked in your browser. Allow them in browser settings.",
+  "बंद हैं":"Disabled","Browser Settings में Allow करें":"Allow in browser settings",
+  "🔕 Notifications बंद करें":"🔕 Disable Notifications","🔔 Notifications चालू करें":"🔔 Enable Notifications",
+  "पहले कोई मैसेज लिखें।":"Please write a message first.",
+  'अनुभव':'Experience',
+  'साल':'years',
+  'सेवा शुल्क':'Service Fee',
+  'बताया नहीं':'Not specified',
+  'Skills:':'Skills:',
+  'अपनी सेवाओं के लिए उपलब्ध हैं।':'Available for your services.',
+  'Book करें →':'Book →',
+  'इस खोज से कोई Provider नहीं मिला। दूसरी spelling या शब्द से खोजें।':'No provider found. Try another spelling or search term.',
+  'अभी कोई Provider उपलब्ध नहीं है।':'No providers available yet.',
+  'Provider चुन लिया गया है। अब तारीख और पता भरकर Booking करें।':'Provider selected. Enter the date and address to book.',
+  'Custom Skills लोड नहीं हुईं:':'Could not load custom skills:',
+  'हटाएँ':'Remove',
+  'अभी कोई Custom Skill नहीं जोड़ी गई है।':'No custom skills added yet.',
+  'Skill का नाम 2 से 60 अक्षरों के बीच लिखें।':'Skill name must be between 2 and 60 characters.',
+  'यह Skill पहले से जुड़ी हुई है।':'This skill has already been added.',
+  'Skill नहीं जुड़ी:':'Could not add skill:',
+  'नई Skill सफलतापूर्वक जोड़ दी गई!':'New skill added successfully!',
+  'Skill हटाई नहीं गई:':'Could not remove skill:',
+  'Skill हटा दी गई।':'Skill removed.',
+  'सभी Booking जानकारी भरें।':'Please fill in all booking details.',
+  'पुरानी तारीख नहीं चुन सकते।':'You cannot select a past date.',
+  'Booking नहीं हुई:':'Booking failed:',
+  'आपकी Booking भेज दी गई है!':'Your booking has been sent!',
+  'अनुभव और शुल्क सही भरें।':'Enter valid experience and service fee.',
+  'Profile Save नहीं हुई:':'Profile could not be saved:',
+  'आपकी Service Profile Save हो गई! अब दूसरे लोग आपको खोज सकेंगे।':'Your service profile has been saved. Others can now find you.',
+  'Bookings लोड नहीं हुई:':'Could not load bookings:',
+  'Provider:':'Provider:',
+  'तारीख:':'Date:',
+  'स्थिति:':'Status:',
+  'पता:':'Address:',
+  'ग्राहक:':'Customer:',
+  'आपने अभी कोई Booking नहीं की है।':'You have not made any bookings yet.',
+  'Chat खोलें':'Open Chat',
+  'Accept':'Accept',
+  'Reject':'Reject',
+  'Completed':'Completed',
+  'Booking Update नहीं हुई:':'Booking could not be updated:',
+  'स्थान उपलब्ध नहीं':'Location unavailable',
+  'सभी उपलब्ध कामगार':'All Available Workers',
+  'नमस्ते':'Hello',
+  'Service Provider':'Service Provider',
+  'अभी कोई मैसेज नहीं है। बातचीत शुरू करें।':'No messages yet. Start a conversation.',
+  'मेरी अतिरिक्त Skills':'My Additional Skills',
+  'मेरी Service जानकारी':'My Service Information',
+  'अनुभव (साल)':'Experience (years)',
+  'सेवा का प्रकार':'Service Category',
+  'मोबाइल नंबर':'Mobile Number',
+  'शहर / गाँव':'City / Village'
+};
+const KC_REVERSE_TRANSLATIONS = Object.fromEntries(
+  Object.entries(KC_TRANSLATIONS).map(([hi,en])=>[en,hi])
+);
+const KC_DEVANAGARI_RE=/[\u0900-\u097F]/;
+const KC_HI_TO_EN=Object.fromEntries(
+  Object.entries(KC_TRANSLATIONS).filter(([key])=>KC_DEVANAGARI_RE.test(key))
+);
+const KC_EN_TO_HI={
+  ...Object.fromEntries(Object.entries(KC_HI_TO_EN).map(([hi,en])=>[en,hi])),
+  ...Object.fromEntries(Object.entries(KC_TRANSLATIONS).filter(([key,val])=>!KC_DEVANAGARI_RE.test(key)&&KC_DEVANAGARI_RE.test(val)))
+};
+function kcTranslateText(value,language){
+  const trimmed=value.trim();
+  if(!trimmed) return value;
+  const map=language==="en"?KC_HI_TO_EN:KC_EN_TO_HI;
+  if(map[trimmed]) return value.replace(trimmed,map[trimmed]);
+  const dynamicRules=language==="en"
+    ? [[/^नमस्ते,\s*/,"Hello, "],[/^स्वागत है,\s*/,"Welcome, "],[/^मैसेज लोड नहीं हुए:\s*/,"Could not load messages: "],[/^मैसेज नहीं भेजा गया:\s*/,"Message was not sent: "]]
+    : [[/^Hello,\s*/,"नमस्ते, "],[/^Welcome,\s*/,"स्वागत है, "],[/^Could not load messages:\s*/,"मैसेज लोड नहीं हुए: "],[/^Message was not sent:\s*/,"मैसेज नहीं भेजा गया: "]];
+  for(const [pattern,replacement] of dynamicRules){
+    if(pattern.test(trimmed)) return value.replace(trimmed,trimmed.replace(pattern,replacement));
+  }
+  return value;
+}
+function kcTranslateElement(root,language){
+  if(!root) return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const textNodes=[];
+  while(walker.nextNode()) textNodes.push(walker.currentNode);
+  textNodes.forEach(node=>{node.nodeValue=kcTranslateText(node.nodeValue,language);});
+  const attrs=["placeholder","title","aria-label"];
+  const elements=root.nodeType===1?[root,...root.querySelectorAll("*")]:root.querySelectorAll?.("*")||[];
+  elements.forEach(el=>attrs.forEach(attr=>{
+    if(el.hasAttribute(attr)) el.setAttribute(attr,kcTranslateText(el.getAttribute(attr),language));
+  }));
+}
+function applyAppLanguage(){
+  const language=localStorage.getItem("kc_app_language")||"hi";
+  document.documentElement.lang=language;
+  kcTranslateElement(document.body,language);
+  const selector=document.getElementById("appLanguage");
+  if(selector) selector.value=language;
+}
+let kcLanguageObserverStarted=false;
+function startLanguageObserver(){
+  if(kcLanguageObserverStarted || !document.body) return;
+  kcLanguageObserverStarted=true;
+  const observer=new MutationObserver(records=>{
+    const language=localStorage.getItem("kc_app_language")||"hi";
+    records.forEach(record=>{
+      record.addedNodes.forEach(node=>{
+        if(node.nodeType===Node.ELEMENT_NODE || node.nodeType===Node.TEXT_NODE){
+          if(node.nodeType===Node.TEXT_NODE) node.nodeValue=kcTranslateText(node.nodeValue,language);
+          else kcTranslateElement(node,language);
+        }
+      });
+    });
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+}
 function saveAppLanguage(value){
   localStorage.setItem("kc_app_language",value);
-  const note=document.getElementById("languageSaveNote");
-  if(note) note.textContent=value==="en" ? "English preference saved. Full app translation is being added." : "हिंदी भाषा की पसंद सेव हो गई।";
+  applyAppLanguage();
 }
 
 function refreshThemeButton(){
@@ -1044,6 +1214,9 @@ function toggleAppTheme(){
 function saveVibrationSetting(enabled){
   localStorage.setItem("kc_vibration_enabled",enabled?"yes":"no");
 }
+
+applyAppLanguage();
+startLanguageObserver();
 
 function kcFeedback(){
   if(localStorage.getItem("kc_vibration_enabled")==="yes" && navigator.vibrate) navigator.vibrate(25);
