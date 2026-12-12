@@ -482,53 +482,278 @@ body.dashboard-active main{
     </div>
   </section>
 
-  <!-- PROFILE -->
-  <section id="profilePage" class="dashboard-page">
-    <div class="card">
+ 
+<!-- PROFILE -->
+<section id="profilePage" class="dashboard-page">
+
+  <div class="kc-profile-hero">
+    <div class="kc-profile-hero-icon">👤</div>
+    <div>
+      <span class="kc-profile-tag">MY ACCOUNT</span>
       <h2>मेरी Profile</h2>
-      <p class="small">अपनी व्यक्तिगत जानकारी, फोटो और संपर्क विवरण अपडेट करें।</p>
-      <div id="dashboardProfileCard"></div>
-      <button onclick="openProfile()">👤 अपनी जानकारी Edit करें</button>
+      <p>अपनी पहचान और हुनर को दुनिया के सामने दिखाएँ।</p>
     </div>
-    <div class="card">
-      <h3>मेरी Service जानकारी</h3>
-      <p class="small">यह जानकारी भरने पर दूसरे लोग आपको काम के लिए खोज सकेंगे।</p>
-      <button class="secondary" onclick="showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">Skills और Service Profile Edit करें</button>
-    </div>
-    <div class="card">
-      <h3>अपनी Service Profile बनाएँ</h3>
-      <p class="small">दूसरे लोग आपकी सेवाएँ खोज सकें, इसके लिए अपनी जानकारी भरें।</p>
-      <label>सेवा का प्रकार</label>
-      <select id="providerCategory">
-        <option>Plumber</option>
-        <option>Electrician</option>
-        <option>Carpenter</option>
-        <option>Painter</option>
-        <option>AC Repair</option>
-        <option>Architect</option>
-        <option>Cleaning</option>
-        <option>Other</option>
-      </select>
-      <label>कितने साल का अनुभव है?</label>
-      <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
-      <label>शुल्क (₹)</label>
-      <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
-      <label>आपका क्षेत्र / गाँव</label>
-      <input id="providerLocation" placeholder="जैसे Rajgarh">
-      <label>अपने काम के बारे में बताएँ</label>
-      <textarea id="providerDescription" placeholder="अपने अनुभव और सेवाओं की जानकारी"></textarea>
-      <button onclick="saveProviderProfile()">अपनी Service Profile Save करें</button>
+  </div>
+
+  <div class="kc-profile-main-card">
+    <div class="kc-profile-card-heading">
+      <span class="kc-profile-icon blue">👤</span>
+      <div>
+        <h3>Personal Information</h3>
+        <p>आपकी व्यक्तिगत जानकारी</p>
+      </div>
     </div>
 
-    <div class="card" id="providerSkillsManager">
-      <h3>🛠️ मेरी Skills</h3>
-      <p class="small">अपनी सभी सेवाएँ जोड़ें। ग्राहक इन्हीं Skills से आपको खोज पाएँगे।</p>
-      <label>नई Skill लिखें</label>
-      <input id="newProviderSkill" maxlength="60" placeholder="जैसे Solar Repair, नल सुधारना, CCTV fitting">
-      <button onclick="addProviderSkill()">+ Skill जोड़ें</button>
-      <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
+    <div id="dashboardProfileCard"></div>
+
+    <button class="kc-profile-primary-btn" onclick="openProfile()">
+      ✏️ अपनी जानकारी Edit करें
+    </button>
+  </div>
+
+  <div class="kc-profile-main-card">
+    <div class="kc-profile-card-heading">
+      <span class="kc-profile-icon purple">🛠️</span>
+      <div>
+        <h3>My Service Profile</h3>
+        <p>अपनी सेवाओं की जानकारी अपडेट करें।</p>
+      </div>
     </div>
-  </section>
+
+    <button class="kc-profile-secondary-btn"
+      onclick="showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">
+      ⚙️ Skills और Service Profile Edit करें
+    </button>
+  </div>
+
+  <div class="kc-profile-main-card kc-service-form">
+    <div class="kc-profile-card-heading">
+      <span class="kc-profile-icon orange">🚀</span>
+      <div>
+        <h3>अपनी Service Profile बनाएँ</h3>
+        <p>ग्राहकों को अपनी सेवाएँ खोजने में मदद करें।</p>
+      </div>
+    </div>
+
+    <label>🔧 सेवा का प्रकार</label>
+    <select id="providerCategory">
+      <option>Plumber</option>
+      <option>Electrician</option>
+      <option>Carpenter</option>
+      <option>Painter</option>
+      <option>AC Repair</option>
+      <option>Architect</option>
+      <option>Cleaning</option>
+      <option>Other</option>
+    </select>
+
+    <label>⭐ कितने साल का अनुभव है?</label>
+    <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
+
+    <label>💰 सेवा शुल्क (₹)</label>
+    <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
+
+    <label>📍 आपका क्षेत्र / गाँव</label>
+    <input id="providerLocation" placeholder="जैसे Rajgarh">
+
+    <label>📝 अपने काम के बारे में बताएँ</label>
+    <textarea id="providerDescription" placeholder="अपने अनुभव और सेवाओं की जानकारी"></textarea>
+
+    <button class="kc-profile-primary-btn" onclick="saveProviderProfile()">
+      💾 अपनी Service Profile Save करें
+    </button>
+  </div>
+
+  <div class="kc-profile-main-card" id="providerSkillsManager">
+    <div class="kc-profile-card-heading">
+      <span class="kc-profile-icon green">💡</span>
+      <div>
+        <h3>मेरी Skills</h3>
+        <p>अपने सभी हुनर और सेवाएँ जोड़ें।</p>
+      </div>
+    </div>
+
+    <label>नई Skill लिखें</label>
+    <input id="newProviderSkill" maxlength="60"
+      placeholder="जैसे Solar Repair, नल सुधारना, CCTV fitting">
+
+    <button class="kc-profile-skill-btn" onclick="addProviderSkill()">
+      ➕ नई Skill जोड़ें
+    </button>
+
+    <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
+  </div>
+
+</section>
+</escape>
+
+### Step 2 — CSS Design जोड़ो
+
+अब अपनी `index.html` में `<style>` खोजो। उसके अंदर सबसे आखिर में, `</style>` से ठीक पहले यह CSS जोड़ो:
+
+<CodeBlock language="css" editable>
+/* KAAMCONNECT COLORFUL PROFILE */
+
+.kc-profile-hero{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:24px 20px;
+  margin-bottom:18px;
+  border-radius:22px;
+  color:white;
+  background:linear-gradient(135deg,#1459c7,#6938d3,#a43bd2);
+  box-shadow:0 8px 22px rgba(70,65,180,.2);
+}
+
+.kc-profile-hero h2{
+  color:white;
+  margin:5px 0;
+  font-size:25px;
+}
+
+.kc-profile-hero p{
+  color:#eeeaff;
+  margin:0;
+  font-size:13px;
+}
+
+.kc-profile-hero-icon{
+  width:65px;
+  height:65px;
+  min-width:65px;
+  display:grid;
+  place-items:center;
+  border-radius:20px;
+  background:#ffffff25;
+  font-size:34px;
+}
+
+.kc-profile-tag{
+  font-size:10px;
+  letter-spacing:2px;
+  font-weight:800;
+  color:#e2d8ff;
+}
+
+.kc-profile-main-card{
+  background:#fff;
+  border:1px solid #e7ecf5;
+  border-radius:19px;
+  padding:19px;
+  margin-bottom:17px;
+  box-shadow:0 5px 18px rgba(30,55,100,.07);
+}
+
+.kc-profile-card-heading{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:18px;
+}
+
+.kc-profile-card-heading h3{
+  margin:0 0 4px;
+  color:#172b4d;
+  font-size:17px;
+}
+
+.kc-profile-card-heading p{
+  margin:0;
+  color:#718096;
+  font-size:12px;
+}
+
+.kc-profile-icon{
+  width:46px;
+  height:46px;
+  min-width:46px;
+  display:grid;
+  place-items:center;
+  border-radius:14px;
+  font-size:23px;
+}
+
+.kc-profile-icon.blue{background:#e5efff}
+.kc-profile-icon.purple{background:#f0e8ff}
+.kc-profile-icon.orange{background:#fff0df}
+.kc-profile-icon.green{background:#e2f8ed}
+
+.kc-profile-main-card label{
+  display:block;
+  margin:14px 0 7px;
+  color:#344563;
+  font-size:13px;
+  font-weight:700;
+}
+
+.kc-profile-main-card input,
+.kc-profile-main-card select,
+.kc-profile-main-card textarea{
+  width:100%;
+  box-sizing:border-box;
+  padding:12px 13px;
+  border:1px solid #dce4f0;
+  border-radius:11px;
+  background:#f8faff;
+  color:#24344d;
+  outline:none;
+  font-size:14px;
+}
+
+.kc-profile-main-card input:focus,
+.kc-profile-main-card select:focus,
+.kc-profile-main-card textarea:focus{
+  border-color:#477de0;
+  background:#fff;
+  box-shadow:0 0 0 3px #477de01a;
+}
+
+.kc-profile-main-card textarea{
+  min-height:100px;
+  resize:vertical;
+}
+
+.kc-profile-primary-btn,
+.kc-profile-secondary-btn,
+.kc-profile-skill-btn{
+  width:100%;
+  margin-top:16px;
+  padding:13px;
+  border:0;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.kc-profile-primary-btn{
+  color:white;
+  background:linear-gradient(120deg,#1764d5,#6844d9);
+}
+
+.kc-profile-secondary-btn{
+  color:#5637b7;
+  background:#f0eaff;
+}
+
+.kc-profile-skill-btn{
+  color:white;
+  background:linear-gradient(120deg,#0caa75,#078d9c);
+}
+
+.kc-profile-primary-btn:hover,
+.kc-profile-secondary-btn:hover,
+.kc-profile-skill-btn:hover{
+  filter:brightness(.96);
+}
+
+@media(max-width:480px){
+  .kc-profile-hero{padding:19px 15px}
+  .kc-profile-hero h2{font-size:22px}
+  .kc-profile-main-card{padding:15px}
+}
+
 </section>
 
 <!-- CHAT PANEL -->
