@@ -490,6 +490,25 @@ body.dashboard-active main{
   .kc-profile-main-card{padding:15px}
 }
 
+
+/* CLEAN SINGLE PROFILE VIEW + EDIT */
+.kc-profile-view-card{max-width:620px;margin:0 auto;background:#fff}
+.kc-profile-summary{display:flex;align-items:center;gap:16px;padding:8px 2px 18px}
+.kc-profile-summary-photo{width:88px;height:88px;min-width:88px;border-radius:50%;object-fit:cover;border:3px solid #e2eaff;background:#eef3ff}
+.kc-profile-summary-text{min-width:0;overflow-wrap:anywhere}
+.kc-profile-summary-text h3{margin:0 0 8px;color:#172b4d;font-size:20px}
+.kc-profile-detail{margin:5px 0;color:#64748b;font-size:13px;line-height:1.5}
+#profilePanel{max-width:620px;margin:0 auto 18px;padding:20px;border:1px solid #e4eaf5;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(30,55,100,.09)}
+#profilePanel>h2{margin:0 0 5px;color:#172b4d}
+#profilePanel>label{display:block;margin:14px 0 7px;color:#344563;font-size:13px;font-weight:700}
+#profilePanel>input:not([type=file]),#profilePanel>textarea,#profilePanel>select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce4f0;border-radius:11px;background:#f8faff;font-size:14px}
+#profilePanel>textarea{min-height:75px}
+#profilePanel #profilePreview{display:block;width:100px;height:100px;object-fit:cover;border-radius:50%;margin:12px auto;border:3px solid #e2eaff}
+.kc-edit-divider{height:1px;background:#e9eef6;margin:22px 0}
+.kc-edit-heading{margin:0 0 10px;color:#253b61;font-size:16px}
+#providerSkillsList{margin-top:12px}
+@media(max-width:480px){#profilePanel{padding:15px}.kc-profile-summary-photo{width:72px;height:72px;min-width:72px}.kc-profile-summary-text h3{font-size:17px}}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -649,105 +668,19 @@ body.dashboard-active main{
  
 <!-- PROFILE -->
 <section id="profilePage" class="dashboard-page">
-
   <div class="kc-profile-hero">
     <div class="kc-profile-hero-icon">👤</div>
     <div>
       <span class="kc-profile-tag">MY ACCOUNT</span>
       <h2>मेरी Profile</h2>
-      <p>अपनी पहचान और हुनर को दुनिया के सामने दिखाएँ।</p>
+      <p>आपकी पूरी जानकारी एक ही जगह।</p>
     </div>
   </div>
 
-  <div class="kc-profile-main-card">
-    <div class="kc-profile-card-heading">
-      <span class="kc-profile-icon blue">👤</span>
-      <div>
-        <h3>Personal Information</h3>
-        <p>आपकी व्यक्तिगत जानकारी</p>
-      </div>
-    </div>
-
+  <div class="kc-profile-main-card kc-profile-view-card">
     <div id="dashboardProfileCard"></div>
-
-    <button class="kc-profile-primary-btn" onclick="openProfile()">
-      ✏️ अपनी जानकारी Edit करें
-    </button>
+    <button class="kc-profile-primary-btn" onclick="openProfile()">✏️ Profile Edit करें</button>
   </div>
-
-  <div class="kc-profile-main-card">
-    <div class="kc-profile-card-heading">
-      <span class="kc-profile-icon purple">🛠️</span>
-      <div>
-        <h3>My Service Profile</h3>
-        <p>अपनी सेवाओं की जानकारी अपडेट करें।</p>
-      </div>
-    </div>
-
-    <button class="kc-profile-secondary-btn"
-      onclick="showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">
-      ⚙️ Skills और Service Profile Edit करें
-    </button>
-  </div>
-
-  <div class="kc-profile-main-card kc-service-form">
-    <div class="kc-profile-card-heading">
-      <span class="kc-profile-icon orange">🚀</span>
-      <div>
-        <h3>अपनी Service Profile बनाएँ</h3>
-        <p>ग्राहकों को अपनी सेवाएँ खोजने में मदद करें।</p>
-      </div>
-    </div>
-
-    <label>🔧 सेवा का प्रकार</label>
-    <select id="providerCategory">
-      <option>Plumber</option>
-      <option>Electrician</option>
-      <option>Carpenter</option>
-      <option>Painter</option>
-      <option>AC Repair</option>
-      <option>Architect</option>
-      <option>Cleaning</option>
-      <option>Other</option>
-    </select>
-
-    <label>⭐ कितने साल का अनुभव है?</label>
-    <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
-
-    <label>💰 सेवा शुल्क (₹)</label>
-    <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
-
-    <label>📍 आपका क्षेत्र / गाँव</label>
-    <input id="providerLocation" placeholder="जैसे Rajgarh">
-
-    <label>📝 अपने काम के बारे में बताएँ</label>
-    <textarea id="providerDescription" placeholder="अपने अनुभव और सेवाओं की जानकारी"></textarea>
-
-    <button class="kc-profile-primary-btn" onclick="saveProviderProfile()">
-      💾 अपनी Service Profile Save करें
-    </button>
-  </div>
-
-  <div class="kc-profile-main-card" id="providerSkillsManager">
-    <div class="kc-profile-card-heading">
-      <span class="kc-profile-icon green">💡</span>
-      <div>
-        <h3>मेरी Skills</h3>
-        <p>अपने सभी हुनर और सेवाएँ जोड़ें।</p>
-      </div>
-    </div>
-
-    <label>नई Skill लिखें</label>
-    <input id="newProviderSkill" maxlength="60"
-      placeholder="जैसे Solar Repair, नल सुधारना, CCTV fitting">
-
-    <button class="kc-profile-skill-btn" onclick="addProviderSkill()">
-      ➕ नई Skill जोड़ें
-    </button>
-
-    <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
-  </div>
-
 </section>
 
 
@@ -2003,6 +1936,31 @@ db.auth.onAuthStateChange((event,session)=>{
           ></textarea>
         </div>
 
+        <div class="kc-edit-divider"></div>
+        <h3 class="kc-edit-heading">🛠️ मेरी Service जानकारी</h3>
+        <label>सेवा का प्रकार</label>
+        <select id="providerCategory">
+          <option>Plumber</option><option>Electrician</option>
+          <option>Carpenter</option><option>Painter</option>
+          <option>AC Repair</option><option>Architect</option>
+          <option>Cleaning</option><option>Other</option>
+        </select>
+        <label>अनुभव (साल)</label>
+        <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
+        <label>सेवा शुल्क (₹)</label>
+        <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
+        <label>काम का क्षेत्र / गाँव</label>
+        <input id="providerLocation" placeholder="जैसे Rajgarh">
+        <label>काम का विवरण</label>
+        <textarea id="providerDescription" placeholder="अपने काम और सेवाओं के बारे में लिखें"></textarea>
+
+        <div class="kc-edit-divider"></div>
+        <h3 class="kc-edit-heading">💡 मेरी अतिरिक्त Skills</h3>
+        <label>नई Skill जोड़ें</label>
+        <input id="newProviderSkill" maxlength="60" placeholder="जैसे Solar Repair, CCTV fitting">
+        <button type="button" class="kc-profile-skill-btn" onclick="addProviderSkill()">＋ Skill जोड़ें</button>
+        <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
+
         <button id="profileSaveBtn" onclick="saveAccountProfile()">
           Profile Save करें
         </button>
@@ -2031,6 +1989,12 @@ function openProfile() {
   document.getElementById("profileCity").value = p.city || "";
   document.getElementById("profileAddress").value = p.address || "";
   document.getElementById("profileSkills").value = p.skills || "";
+  document.getElementById("providerCategory").value = p.service_category || "Plumber";
+  document.getElementById("providerExperience").value = p.experience ?? 0;
+  document.getElementById("providerPrice").value = p.price ?? "";
+  document.getElementById("providerLocation").value = p.location || "";
+  document.getElementById("providerDescription").value = p.description || "";
+  document.getElementById("newProviderSkill").value = "";
 
   document.getElementById("profileSkillsBox").classList.remove("hidden");
 
@@ -2222,13 +2186,17 @@ function updateDashboardProfileCard() {
   if(!box || !currentUser || !currentProfile) return;
   const name=esc(currentProfile.full_name||"KaamConnect User");
   const photo=currentProfile.avatar_url||"https://ui-avatars.com/api/?name=User&background=2563eb&color=ffffff";
+  const p=currentProfile;
+  const service=p.service_category ? `<p class="kc-profile-detail">🛠️ ${esc(p.service_category)}${p.experience!=null?` · ${esc(String(p.experience))} साल अनुभव`:""}</p>` : "";
+  const skills=p.skills ? `<p class="kc-profile-detail">💡 ${esc(p.skills)}</p>` : "";
   box.innerHTML=`
-    <div style="display:flex;align-items:center;gap:14px;padding:10px 0;">
-      <img src="${photo}" alt="Profile Photo" style="width:70px;height:70px;border-radius:50%;object-fit:cover;border:3px solid #2563eb;">
-      <div>
-        <h3 style="margin:0 0 5px 0;">${name}</h3>
-        <p class="small" style="margin:0;">${esc(currentProfile.city||"अपना शहर / गाँव जोड़ें")}</p>
-        <p class="small" style="margin:4px 0 0;">Customer और Service Provider – दोनों सुविधाएँ</p>
+    <div class="kc-profile-summary">
+      <img src="${photo}" alt="Profile Photo" class="kc-profile-summary-photo">
+      <div class="kc-profile-summary-text">
+        <h3>${name}</h3>
+        <p class="kc-profile-detail">📱 ${esc(p.phone||"मोबाइल नंबर जोड़ें")}</p>
+        <p class="kc-profile-detail">📍 ${esc(p.city||p.location||"शहर / गाँव जोड़ें")}</p>
+        ${service}${skills}
       </div>
     </div>`;
 }
