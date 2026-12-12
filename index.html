@@ -223,6 +223,92 @@ body.dashboard-active main{
   margin-bottom:0;
 }
 
+
+.kc-provider-card{
+  background:#fff;
+  border:1px solid #e1e8f2;
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:15px;
+  box-shadow:0 4px 14px rgba(20,40,80,.06);
+}
+.kc-provider-top{
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
+.kc-provider-avatar{
+  width:55px;
+  height:55px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:#e8f1ff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:27px;
+}
+.kc-provider-details{
+  min-width:0;
+}
+.kc-provider-details h3{
+  margin:0 0 5px;
+  color:#172b4d;
+}
+.kc-provider-details p{
+  margin:5px 0 0;
+  font-size:12px;
+  color:#64748b;
+}
+.kc-provider-category{
+  color:#1764c0;
+  font-size:13px;
+  font-weight:700;
+}
+.kc-provider-info{
+  display:flex;
+  gap:12px;
+  margin-top:15px;
+  padding:12px;
+  background:#f5f8fd;
+  border-radius:10px;
+}
+.kc-provider-info div{
+  flex:1;
+}
+.kc-provider-info span{
+  display:block;
+  color:#718096;
+  font-size:11px;
+  margin-bottom:5px;
+}
+.kc-provider-info b{
+  color:#172b4d;
+  font-size:14px;
+}
+.kc-provider-skills{
+  margin-top:13px;
+  font-size:13px;
+  line-height:2.2;
+}
+.kc-provider-description{
+  color:#64748b;
+  font-size:13px;
+  line-height:1.5;
+  margin:12px 0;
+}
+.kc-provider-book-btn{
+  width:100%;
+  background:#1764c0;
+  color:white;
+  border:0;
+  border-radius:10px;
+  padding:13px;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -997,6 +1083,7 @@ function providerMatchesSearch(provider,query){
   );
 }
 
+
 function renderProviderSearchResults(query=""){
   const list=document.getElementById("providerList");
   if(!list) return;
@@ -1004,16 +1091,48 @@ function renderProviderSearchResults(query=""){
   const filtered=(providers||[]).filter(p=>providerMatchesSearch(p,query));
 
   list.innerHTML=filtered.length?filtered.map(p=>`
-    <div class="item">
-      <b>${esc(p.full_name||"Provider")}</b>
-      <p>${esc(p.service_category||"Service")}</p>
-      <p class="small">स्थान: ${esc(p.location||p.city||"उपलब्ध नहीं")}</p>
-      <p class="small">अनुभव: ${esc(p.experience??0)} साल | शुल्क: ₹${esc(p.price??"बताया नहीं")}</p>
+    <div class="kc-provider-card">
+
+      <div class="kc-provider-top">
+        <div class="kc-provider-avatar">👤</div>
+        <div class="kc-provider-details">
+          <h3>${esc(p.full_name||"KaamConnect User")}</h3>
+          <span class="kc-provider-category">
+            ${esc(p.service_category||"Service Provider")}
+          </span>
+          <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+        </div>
+      </div>
+
+      <div class="kc-provider-info">
+        <div>
+          <span>अनुभव</span>
+          <b> ${esc(p.experience??0)} साल</b>
+        </div>
+        <div>
+          <span>सेवा शुल्क</span>
+          <b>₹${esc(p.price??"बताया नहीं")}</b>
+        </div>
+      </div>
+
       ${p.custom_skills&&p.custom_skills.length?`
-        <p><b>Skills:</b> ${p.custom_skills.map(skill=>`<span class="skill-chip">${esc(skill)}</span>`).join(" ")}</p>
+        <div class="kc-provider-skills">
+          <b>Skills:</b>
+          ${p.custom_skills.map(skill=>`
+            <span class="skill-chip">${esc(skill)}</span>
+          `).join(" ")}
+        </div>
       `:""}
-      <p>${esc(p.description||"")}</p>
-      <button onclick="selectProviderForBooking('${esc(p.id)}')">इस Provider को चुनें</button>
+
+      <p class="kc-provider-description">
+        ${esc(p.description||"अपनी सेवाओं के लिए उपलब्ध हैं।")}
+      </p>
+
+      <button class="kc-provider-book-btn"
+        onclick="selectProviderForBooking('${esc(p.id)}')">
+        Book Now →
+      </button>
+
     </div>
   `).join(""):(query
     ?"इस खोज से कोई Provider नहीं मिला। दूसरी spelling या शब्द से खोजें।"
