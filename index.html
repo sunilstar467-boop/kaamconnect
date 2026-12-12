@@ -309,6 +309,23 @@ body.dashboard-active main{
   cursor:pointer;
 }
 
+
+.kc-provider-photo,
+.kc-feature-photo{
+  width:55px;
+  height:55px;
+  min-width:55px;
+  border-radius:50%;
+  object-fit:cover;
+  border:2px solid #e5edfa;
+  background:#e8f1ff;
+}
+.kc-feature-photo{
+  width:45px;
+  height:45px;
+  min-width:45px;
+}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -974,7 +991,12 @@ function renderFeaturedUsers(){
 
   box.innerHTML=top.length?top.map(p=>`
     <div class="kc-feature-card">
-      <div class="kc-feature-avatar">👤</div>
+      
+${p.avatar_url
+  ? `<img class="kc-feature-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`
+  : `<div class="kc-feature-avatar">👤</div>`
+}
+
       <div class="kc-feature-info">
         <h4>${esc(p.full_name||"KaamConnect User")}</h4>
         <p class="kc-feature-category">${esc(p.service_category||"Service Provider")}</p>
@@ -1094,7 +1116,12 @@ function renderProviderSearchResults(query=""){
     <div class="kc-provider-card">
 
       <div class="kc-provider-top">
-        <div class="kc-provider-avatar">👤</div>
+        
+${p.avatar_url
+  ? `<img class="kc-provider-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`
+  : `<div class="kc-provider-avatar">👤</div>`
+}
+
         <div class="kc-provider-details">
           <h3>${esc(p.full_name||"KaamConnect User")}</h3>
           <span class="kc-provider-category">
