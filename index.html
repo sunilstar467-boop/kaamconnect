@@ -85,6 +85,17 @@ body.dashboard-active main{
 .dashboard-page.active{
   display:block;
 }
+
+#mainDashboard{padding-bottom:12px}
+.dashboard-page{display:none}
+.dashboard-page.active{display:block}
+#bottomNav{left:0;right:0;width:100%;}
+#featuredUsers .item{background:#fbfdff}
+@media(max-width:600px){
+  #bottomNav button{padding:8px 4px;font-size:12px}
+  #bottomNav button span{font-size:20px}
+}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -141,10 +152,6 @@ body.dashboard-active main{
       <input id="regName" placeholder="पूरा नाम">
       <input id="regPhone" placeholder="मोबाइल नंबर">
       <input id="regCity" placeholder="शहर / गाँव">
-      <select id="regRole">
-        <option value="customer">Customer - सेवा लेने वाला</option>
-        <option value="provider">Provider - सेवा देने वाला</option>
-      </select>
       <input id="regEmail" type="email" placeholder="Email address">
       <input id="regPassword" type="password" placeholder="Password (कम से कम 6 अक्षर)">
       <button onclick="register()">Register करें</button>
@@ -161,120 +168,129 @@ body.dashboard-active main{
   </div>
 </section>
 
-<section id="customerDashboard" class="hidden">
-  <div class="card">
-    <h2>Customer Dashboard</h2>
-    <p id="customerWelcome"></p>
-    <button onclick="enableNotifications()">
-  🔔 Notifications चालू करें
-</button>
+<section id="mainDashboard" class="hidden">
+  <!-- HOME -->
+  <section id="homePage" class="dashboard-page active">
+    <div class="card">
+      <h2 id="dashboardWelcome">KaamConnect में आपका स्वागत है</h2>
+      <p class="small">एक ही अकाउंट से सेवा खोजें और अपनी सेवाएँ भी दें।</p>
+      <button onclick="enableNotifications()">🔔 Notifications चालू करें</button>
 
-    <h3>सेवा बुक करें</h3>
-    <label>कौन-सी सेवा चाहिए?</label>
-    <select id="serviceSelect"></select>
+      <h3>🔍 काम या कामगार खोजें</h3>
+      <input
+        id="providerSearchInput"
+        type="search"
+        placeholder="जैसे Plumber, नल ठीक करना, bijli mistri..."
+        list="providerSearchSuggestions"
+        oninput="renderProviderSearchResults(this.value)"
+      >
+      <p class="search-hint">Hindi, English और Hinglish में खोजें। Skill और गाँव के नाम से भी खोज सकते हैं।</p>
+      <datalist id="providerSearchSuggestions">
+        <option value="Plumber"></option>
+        <option value="नल ठीक करने वाला"></option>
+        <option value="Nal repair"></option>
+        <option value="Electrician"></option>
+        <option value="बिजली मिस्त्री"></option>
+        <option value="Carpenter"></option>
+        <option value="बढ़ई"></option>
+        <option value="AC repair"></option>
+        <option value="Tractor repair"></option>
+        <option value="CCTV installation"></option>
+        <option value="Solar panel installation"></option>
+      </datalist>
+    </div>
 
-    <label>Service Provider चुनें</label>
-    <select id="providerSelect"></select>
+    <div class="card">
+      <h3>⭐ Top Users</h3>
+      <p class="small">यहाँ सक्रिय Service Providers दिखेंगे। Subscription से Profile Promotion की सुविधा जल्द जोड़ी जाएगी।</p>
+      <div id="featuredUsers">Top Users लोड हो रहे हैं...</div>
+    </div>
 
-    <label>बुकिंग की तारीख</label>
-    <input id="bookingDate" type="date">
+    <div class="card">
+      <h3>सभी उपलब्ध कामगार</h3>
+      <div id="providerList">Providers लोड हो रहे हैं...</div>
+    </div>
+  </section>
 
-    <label>पूरा पता</label>
-    <textarea id="bookingAddress" placeholder="अपना पता लिखें"></textarea>
+  <!-- EXPLORE -->
+  <section id="explorePage" class="dashboard-page">
+    <div class="card">
+      <h2>Explore Services</h2>
+      <p class="small">अपनी जरूरत की सेवा चुनें और Provider को Booking भेजें।</p>
+      <label>कौन-सी सेवा चाहिए?</label>
+      <select id="serviceSelect"></select>
+      <label>Service Provider चुनें</label>
+      <select id="providerSelect"></select>
+      <label>बुकिंग की तारीख</label>
+      <input id="bookingDate" type="date">
+      <label>पूरा पता</label>
+      <textarea id="bookingAddress" placeholder="अपना पता लिखें"></textarea>
+      <button onclick="createBooking()">Booking करें</button>
+    </div>
 
-    <button onclick="createBooking()">Booking करें</button>
-  </div>
+  </section>
 
-  <div class="card">
-    <h3>🔍 कामगार खोजें</h3>
-    <input
-      id="providerSearchInput"
-      type="search"
-      placeholder="जैसे Plumber, नल ठीक करना, bijli mistri..."
-      list="providerSearchSuggestions"
-      oninput="renderProviderSearchResults(this.value)"
-    >
-    <p class="search-hint">Hindi, English और Hinglish में खोजें। Provider की Skills और गाँव के नाम से भी खोज सकते हैं।</p>
-    <datalist id="providerSearchSuggestions">
-      <option value="Plumber"></option>
-      <option value="नल ठीक करने वाला"></option>
-      <option value="Nal repair"></option>
-      <option value="Electrician"></option>
-      <option value="बिजली मिस्त्री"></option>
-      <option value="Carpenter"></option>
-      <option value="बढ़ई"></option>
-      <option value="AC repair"></option>
-      <option value="Tractor repair"></option>
-      <option value="CCTV installation"></option>
-      <option value="Solar panel installation"></option>
-    </datalist>
-    <div id="providerList">Providers लोड हो रहे हैं...</div>
-  </div>
+  <!-- BOOKINGS -->
+  <section id="bookingsPage" class="dashboard-page">
+    <div class="card">
+      <h2>मेरी भेजी हुई Bookings</h2>
+      <button class="secondary" onclick="loadBookings()">Refresh</button>
+      <div id="customerBookings"></div>
+    </div>
+    <div class="card">
+      <h2>मुझे मिली हुई Bookings</h2>
+      <button class="secondary" onclick="loadBookings()">Refresh</button>
+      <div id="providerBookings"></div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h3>मेरी Bookings</h3>
-    <button class="secondary" onclick="loadBookings()">Refresh</button>
-    <div id="customerBookings"></div>
-  </div>
+  <!-- PROFILE -->
+  <section id="profilePage" class="dashboard-page">
+    <div class="card">
+      <h2>मेरी Profile</h2>
+      <p class="small">अपनी व्यक्तिगत जानकारी, फोटो और संपर्क विवरण अपडेट करें।</p>
+      <div id="dashboardProfileCard"></div>
+      <button onclick="openProfile()">👤 अपनी जानकारी Edit करें</button>
+    </div>
+    <div class="card">
+      <h3>मेरी Service जानकारी</h3>
+      <p class="small">यह जानकारी भरने पर दूसरे लोग आपको काम के लिए खोज सकेंगे।</p>
+      <button class="secondary" onclick="showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">Skills और Service Profile Edit करें</button>
+    </div>
+    <div class="card">
+      <h3>अपनी Service Profile बनाएँ</h3>
+      <p class="small">दूसरे लोग आपकी सेवाएँ खोज सकें, इसके लिए अपनी जानकारी भरें।</p>
+      <label>सेवा का प्रकार</label>
+      <select id="providerCategory">
+        <option>Plumber</option>
+        <option>Electrician</option>
+        <option>Carpenter</option>
+        <option>Painter</option>
+        <option>AC Repair</option>
+        <option>Architect</option>
+        <option>Cleaning</option>
+        <option>Other</option>
+      </select>
+      <label>कितने साल का अनुभव है?</label>
+      <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
+      <label>शुल्क (₹)</label>
+      <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
+      <label>आपका क्षेत्र / गाँव</label>
+      <input id="providerLocation" placeholder="जैसे Rajgarh">
+      <label>अपने काम के बारे में बताएँ</label>
+      <textarea id="providerDescription" placeholder="अपने अनुभव और सेवाओं की जानकारी"></textarea>
+      <button onclick="saveProviderProfile()">अपनी Service Profile Save करें</button>
+    </div>
 
-  <div class="card">
-    <h3>Service Provider बनना चाहते हैं?</h3>
-    <p class="small">अपनी सेवाएँ दर्ज करके KaamConnect पर ग्राहक प्राप्त कर सकते हैं।</p>
-    <button onclick="becomeProvider()">Provider Registration</button>
-  </div>
-</section>
-
-<section id="providerDashboard" class="hidden">
-  <div class="card">
-    <h2>Provider Dashboard</h2>
-    <p id="providerWelcome"></p>
-    <button onclick="enableNotifications()">
-  🔔 Notifications चालू करें
-</button>
-
-    <h3>अपनी Service Profile बनाएँ</h3>
-
-    <label>सेवा का प्रकार</label>
-    <select id="providerCategory">
-      <option>Plumber</option>
-      <option>Electrician</option>
-      <option>Carpenter</option>
-      <option>Painter</option>
-      <option>AC Repair</option>
-      <option>Architect</option>
-      <option>Cleaning</option>
-      <option>Other</option>
-    </select>
-
-    <label>कितने साल का अनुभव है?</label>
-    <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
-
-    <label>शुल्क (₹)</label>
-    <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
-
-    <label>आपका क्षेत्र / गाँव</label>
-    <input id="providerLocation" placeholder="जैसे Rajgarh">
-
-    <label>अपने काम के बारे में बताएँ</label>
-    <textarea id="providerDescription" placeholder="अपने अनुभव और सेवाओं की जानकारी"></textarea>
-
-    <button onclick="saveProviderProfile()">Profile Save करें</button>
-  </div>
-
-  <div class="card" id="providerSkillsManager">
-    <h3>🛠️ मेरी Custom Skills</h3>
-    <p class="small">अपनी सभी सेवाएँ जोड़ें। ग्राहक इन्हीं Skills से आपको खोज पाएँगे।</p>
-    <label>नई Skill लिखें</label>
-    <input id="newProviderSkill" maxlength="60" placeholder="जैसे Solar Repair, नल सुधारना, CCTV fitting">
-    <button onclick="addProviderSkill()">+ Skill जोड़ें</button>
-    <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
-  </div>
-
-  <div class="card">
-    <h3>ग्राहकों की Bookings</h3>
-    <button class="secondary" onclick="loadBookings()">Refresh</button>
-    <div id="providerBookings"></div>
-  </div>
+    <div class="card" id="providerSkillsManager">
+      <h3>🛠️ मेरी Skills</h3>
+      <p class="small">अपनी सभी सेवाएँ जोड़ें। ग्राहक इन्हीं Skills से आपको खोज पाएँगे।</p>
+      <label>नई Skill लिखें</label>
+      <input id="newProviderSkill" maxlength="60" placeholder="जैसे Solar Repair, नल सुधारना, CCTV fitting">
+      <button onclick="addProviderSkill()">+ Skill जोड़ें</button>
+      <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
+    </div>
+  </section>
 </section>
 
 <!-- CHAT PANEL -->
@@ -400,15 +416,34 @@ function localDate(){
 }
 
 function showOnly(id){
-  ["auth","customerDashboard","providerDashboard"].forEach(x=>{
-    document.getElementById(x).classList.add("hidden");
+  ["auth","mainDashboard"].forEach(x=>{
+    const el=document.getElementById(x);
+    if(el) el.classList.add("hidden");
   });
 
-  document.getElementById(id).classList.remove("hidden");
+  const target=document.getElementById(id);
+  if(target) target.classList.remove("hidden");
 
-  document.getElementById("logoutBtn").classList.toggle(
-    "hidden",id==="auth"
-  );
+  const loggedIn=id==="mainDashboard";
+  document.getElementById("logoutBtn").classList.toggle("hidden",!loggedIn);
+  document.getElementById("bottomNav").style.display=loggedIn?"flex":"none";
+  document.body.classList.toggle("dashboard-active",loggedIn);
+
+  if(loggedIn){
+    const active=document.querySelector("#bottomNav button.active");
+    showPage("homePage",active||document.querySelector("#bottomNav button"));
+  }
+}
+
+function showPage(pageId,button){
+  document.querySelectorAll(".dashboard-page").forEach(page=>{
+    page.classList.toggle("active",page.id===pageId);
+  });
+  document.querySelectorAll("#bottomNav button").forEach(btn=>btn.classList.remove("active"));
+  if(button) button.classList.add("active");
+  if(pageId==="bookingsPage") loadBookings();
+  if(pageId==="profilePage") updateDashboardProfileCard();
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function showRegister(){
@@ -438,7 +473,7 @@ async function register(){
   const name=document.getElementById("regName").value.trim();
   const phone=document.getElementById("regPhone").value.trim();
   const city=document.getElementById("regCity").value.trim();
-  const role=document.getElementById("regRole").value;
+  const role="customer"; // हर अकाउंट सेवा ले भी सकता है और दे भी सकता है
   const email=document.getElementById("regEmail").value.trim();
   const password=document.getElementById("regPassword").value;
 
@@ -592,7 +627,6 @@ async function loadApp(user){
 
   clearMsg();
   currentUser=user;
-
   const meta=user.user_metadata||{};
 
   const {data:existing,error:findError}=await db
@@ -607,7 +641,6 @@ async function loadApp(user){
   }
 
   let profile=existing;
-
   if(!profile){
     const {data,error}=await db.from("profiles").insert({
       id:user.id,
@@ -621,37 +654,20 @@ async function loadApp(user){
       msg("Profile बनाने में समस्या: "+error.message,true);
       return;
     }
-
     profile=data;
   }
 
   currentProfile=profile;
-
-  // Customer Dashboard
-  showOnly("customerDashboard");
-
-  document.getElementById("customerWelcome").textContent=
-    "स्वागत है, "+(profile.full_name||"Customer");
+  showOnly("mainDashboard");
+  document.getElementById("dashboardWelcome").textContent=
+    "नमस्ते, "+(profile.full_name||"KaamConnect User");
 
   await loadServices();
   await loadProviders();
-
-  // Provider Dashboard
-  const providerDashboard=document.getElementById("providerDashboard");
-
-  if(profile.role==="provider"){
-    providerDashboard.classList.remove("hidden");
-
-    document.getElementById("providerWelcome").textContent=
-      "स्वागत है, "+(profile.full_name||"Provider");
-
-    await loadProviderProfile();
-    await loadProviderSkills();
-  }else{
-    providerDashboard.classList.add("hidden");
-  }
-
+  await loadProviderProfile();
+  await loadProviderSkills();
   await loadBookings();
+  updateDashboardProfileCard();
 }
 // Services
 async function loadServices(){
@@ -722,8 +738,23 @@ async function loadProviders(){
   renderProviderSearchResults(
     document.getElementById("providerSearchInput")?.value||""
   );
+  renderFeaturedUsers();
 }
 
+
+function renderFeaturedUsers(){
+  const box=document.getElementById("featuredUsers");
+  if(!box) return;
+  const top=(providers||[]).filter(p=>p.service_category||p.description||p.custom_skills?.length).slice(0,6);
+  box.innerHTML=top.length?top.map(p=>`
+    <div class="item">
+      <b>${esc(p.full_name||"KaamConnect User")}</b>
+      <p>${esc(p.service_category||"Service Provider")}</p>
+      <p class="small">${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+      <button onclick="selectProviderForBooking('${esc(p.id)}');showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">Book करें</button>
+    </div>
+  `).join(""):"अभी Top Users में दिखाने के लिए कोई Service Profile उपलब्ध नहीं है।";
+}
 
 // Search text को एक समान बनाना
 function normalizeSearchText(value){
@@ -844,6 +875,7 @@ function renderProviderSearchResults(query=""){
 }
 
 function selectProviderForBooking(providerId){
+  showPage("explorePage",document.querySelector("#bottomNav button:nth-child(2)"));
   const select=document.getElementById("providerSelect");
   if(select){
     select.value=providerId;
@@ -860,7 +892,7 @@ function selectProviderForBooking(providerId){
 let providerCustomSkills=[];
 
 async function loadProviderSkills(){
-  if(!currentUser||!currentProfile||currentProfile.role!=="provider") return;
+  if(!currentUser||!currentProfile) return;
 
   const {data,error}=await db
     .from("provider_skills")
@@ -903,8 +935,8 @@ async function syncProviderSkillsToOldProfile(){
 }
 
 async function addProviderSkill(){
-  if(!currentUser||!currentProfile||currentProfile.role!=="provider"){
-    msg("यह सुविधा केवल Provider के लिए है।",true);
+  if(!currentUser||!currentProfile){
+    msg("पहले Login करें।",true);
     return;
   }
 
@@ -1010,37 +1042,12 @@ async function createBooking(){
 // Become Provider
 // Become Provider - Same Account
 async function becomeProvider(){
-  if(!currentUser)return;
-
-  if(currentProfile.role==="provider"){
-    document.getElementById("providerDashboard").scrollIntoView({
-      behavior:"smooth",
-      block:"start"
-    });
-    return;
-  }
-
-  const yes=confirm(
-    "क्या आप इसी अकाउंट से Customer और Provider दोनों बनना चाहते हैं?"
-  );
-
-  if(!yes)return;
-
-  const {error}=await db.from("profiles")
-    .update({role:"provider"})
-    .eq("id",currentUser.id);
-
-  if(error){
-    msg("Provider Registration में समस्या: "+error.message,true);
-    return;
-  }
-
-  await loadApp(currentUser);
-
-  msg("अब आपका अकाउंट Customer और Provider दोनों के रूप में तैयार है!");
+  showPage("explorePage",document.querySelector("#bottomNav button:nth-child(2)"));
+  document.getElementById("providerCategory").scrollIntoView({behavior:"smooth",block:"center"});
 }
 // Provider Profile
 async function loadProviderProfile(){
+  if(!currentUser) return;
   const {data,error}=await db.from("profiles")
     .select("*")
     .eq("id",currentUser.id)
@@ -1073,21 +1080,27 @@ async function saveProviderProfile(){
     return;
   }
 
-  const {error}=await db.from("profiles").update({
+  const updateData={
     role:"provider",
     service_category:category,
     experience,
     price:price===""?null:Number(price),
     location,
     description
-  }).eq("id",currentUser.id);
+  };
+
+  const {data,error}=await db.from("profiles").update(updateData)
+    .eq("id",currentUser.id).select().single();
 
   if(error){
     msg("Profile Save नहीं हुई: "+error.message,true);
     return;
   }
 
-  msg("Provider Profile Save हो गई!");
+  currentProfile=data;
+  await loadProviders();
+  updateDashboardProfileCard();
+  msg("आपकी Service Profile Save हो गई! अब दूसरे लोग आपको खोज सकेंगे।");
 }
 
 // Load Bookings
@@ -1128,7 +1141,7 @@ async function loadBookings(){
   // Provider Bookings
   const providerTarget=document.getElementById("providerBookings");
 
-  if(currentProfile.role==="provider"){
+  {
     const providerRows=rows.filter(
       b=>b.provider_id===currentUser.id
     );
@@ -1435,29 +1448,10 @@ db.auth.onAuthStateChange((event,session)=>{
 
 // 1. PROFILE PANEL और BUTTONS अपने आप जोड़ना
 (function addAccountProfileUI() {
-  const customerWelcome = document.getElementById("customerWelcome");
-  const providerWelcome = document.getElementById("providerWelcome");
+  const profilePage = document.getElementById("profilePage");
 
-  if (customerWelcome && !document.getElementById("customerProfileBtn")) {
-    const btn = document.createElement("button");
-    btn.id = "customerProfileBtn";
-    btn.textContent = "👤 मेरी Profile";
-    btn.onclick = openProfile;
-    customerWelcome.insertAdjacentElement("afterend", btn);
-  }
-
-  if (providerWelcome && !document.getElementById("providerProfileBtn")) {
-    const btn = document.createElement("button");
-    btn.id = "providerProfileBtn";
-    btn.textContent = "👤 मेरी Profile";
-    btn.onclick = openProfile;
-    providerWelcome.insertAdjacentElement("afterend", btn);
-  }
-
-  const chatPanel = document.getElementById("chatPanel");
-
-  if (chatPanel && !document.getElementById("profilePanel")) {
-    chatPanel.insertAdjacentHTML("beforebegin", `
+  if (profilePage && !document.getElementById("profilePanel")) {
+    profilePage.insertAdjacentHTML("afterbegin", `
       <section id="profilePanel" class="card hidden">
         <h2>👤 मेरी Profile</h2>
         <p class="small">अपनी व्यक्तिगत जानकारी अपडेट करें।</p>
@@ -1489,7 +1483,7 @@ db.auth.onAuthStateChange((event,session)=>{
         <label>पूरा पता</label>
         <textarea id="profileAddress" placeholder="अपना पूरा पता"></textarea>
 
-        <div id="profileSkillsBox" class="hidden">
+        <div id="profileSkillsBox">
           <label>आपकी Skills</label>
           <textarea
             id="profileSkills"
@@ -1517,6 +1511,7 @@ function openProfile() {
     return;
   }
 
+  showPage("profilePage",document.querySelector("#bottomNav button:nth-child(4)"));
   const p = currentProfile;
 
   document.getElementById("profileName").value = p.full_name || "";
@@ -1525,8 +1520,7 @@ function openProfile() {
   document.getElementById("profileAddress").value = p.address || "";
   document.getElementById("profileSkills").value = p.skills || "";
 
-  document.getElementById("profileSkillsBox")
-    .classList.toggle("hidden", p.role !== "provider");
+  document.getElementById("profileSkillsBox").classList.remove("hidden");
 
   document.getElementById("profilePhoto").value = "";
 
@@ -1655,10 +1649,8 @@ async function saveAccountProfile() {
       avatar_url: avatarUrl
     };
 
-    // Skills केवल Provider के लिए
-    if (currentProfile.role === "provider") {
-      updateData.skills = skills;
-    }
+    // हर User अपनी Skills भी जोड़ सकता है
+    updateData.skills = skills;
 
     const { data, error } = await db
       .from("profiles")
@@ -1711,89 +1703,29 @@ if ("serviceWorker" in navigator) {
 }
   
 /* =====================================
-   KAAMCONNECT - DASHBOARD PROFILE CARD
+   KAAMCONNECT - SINGLE DASHBOARD PROFILE CARD
 ===================================== */
-
 function updateDashboardProfileCard() {
-  if (!currentUser || !currentProfile) return;
-
-  const dashboards = [
-    {
-      welcomeId: "customerWelcome",
-      cardId: "customerProfileCard"
-    },
-    {
-      welcomeId: "providerWelcome",
-      cardId: "providerProfileCard"
-    }
-  ];
-
-  dashboards.forEach(item => {
-    const welcome = document.getElementById(item.welcomeId);
-    if (!welcome) return;
-
-    let card = document.getElementById(item.cardId);
-
-    if (!card) {
-      card = document.createElement("div");
-      card.id = item.cardId;
-      card.className = "card";
-
-      welcome.insertAdjacentElement("afterend", card);
-    }
-
-    const name = currentProfile.full_name || "KaamConnect User";
-    const photo = currentProfile.avatar_url;
-
-    card.innerHTML = `
-      <div style="
-        display:flex;
-        align-items:center;
-        gap:15px;
-        padding:10px;
-      ">
-        <img
-          src="${photo || 'https://ui-avatars.com/api/?name=User&background=2563eb&color=ffffff'}"
-          alt="Profile Photo"
-          style="
-            width:75px;
-            height:75px;
-            border-radius:50%;
-            object-fit:cover;
-            border:3px solid #2563eb;
-          "
-        >
-
-        <div>
-          <h3 style="margin:0 0 5px 0;">
-            ${name.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
-          </h3>
-          <p style="margin:0;color:gray;">
-            ${currentProfile.role === "provider" ? "Service Provider" : "Customer"}
-          </p>
-        </div>
+  const box=document.getElementById("dashboardProfileCard");
+  if(!box || !currentUser || !currentProfile) return;
+  const name=esc(currentProfile.full_name||"KaamConnect User");
+  const photo=currentProfile.avatar_url||"https://ui-avatars.com/api/?name=User&background=2563eb&color=ffffff";
+  box.innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;padding:10px 0;">
+      <img src="${photo}" alt="Profile Photo" style="width:70px;height:70px;border-radius:50%;object-fit:cover;border:3px solid #2563eb;">
+      <div>
+        <h3 style="margin:0 0 5px 0;">${name}</h3>
+        <p class="small" style="margin:0;">${esc(currentProfile.city||"अपना शहर / गाँव जोड़ें")}</p>
+        <p class="small" style="margin:4px 0 0;">Customer और Service Provider – दोनों सुविधाएँ</p>
       </div>
-    `;
-  });
+    </div>`;
 }
 
-// Login और Profile Update के बाद कार्ड अपडेट करना
-const oldOpenProfileForCard = openProfile;
-
-openProfile = function() {
-  oldOpenProfileForCard();
-};
-
-// Profile Save होने के बाद अपडेट
 const oldSaveAccountProfile = saveAccountProfile;
-
 saveAccountProfile = async function() {
   await oldSaveAccountProfile();
   updateDashboardProfileCard();
 };
-
-// थोड़ी देर बाद Dashboard Profile दिखाना
-setTimeout(updateDashboardProfileCard, 1000);
 
 </script>
 </body>
