@@ -509,6 +509,19 @@ body.dashboard-active main{
 #providerSkillsList{margin-top:12px}
 @media(max-width:480px){#profilePanel{padding:15px}.kc-profile-summary-photo{width:72px;height:72px;min-width:72px}.kc-profile-summary-text h3{font-size:17px}}
 
+
+/* SETTINGS PAGE */
+.kc-settings-card{background:#fff;border:1px solid #e7ecf5;border-radius:18px;padding:19px;margin:0 0 16px;box-shadow:0 5px 18px rgba(30,55,100,.06)}
+.kc-settings-row{display:flex;align-items:center;gap:13px;margin-bottom:15px}
+.kc-settings-icon{width:48px;height:48px;min-width:48px;border-radius:15px;background:#e9efff;display:grid;place-items:center;font-size:24px}
+.kc-settings-copy h3{margin:0 0 5px;color:#172b4d}
+.kc-settings-copy p{margin:0 0 7px;color:#718096;font-size:13px;line-height:1.5}
+.kc-settings-status{font-size:12px;font-weight:700;color:#a16207}
+.kc-settings-status.enabled{color:#16803c}
+.kc-settings-status.disabled{color:#b45309}
+.kc-settings-action{width:100%;background:linear-gradient(135deg,#1459c7,#6938d3);font-weight:700}
+.kc-settings-note{line-height:1.5;margin:12px 0 0}
+@media(max-width:600px){#bottomNav button{font-size:11px;padding:7px 2px}.kc-settings-card{padding:16px}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -543,6 +556,11 @@ body.dashboard-active main{
   <button onclick="showPage('profilePage',this)">
     <span>👤</span>
     Profile
+  </button>
+
+  <button onclick="showPage('settingsPage',this)">
+    <span>⚙️</span>
+    Settings
   </button>
 
 </nav>
@@ -590,7 +608,6 @@ body.dashboard-active main{
     <span class="kc-tag">WELCOME TO KAAMCONNECT</span>
     <h2 id="dashboardWelcome">KaamConnect में आपका स्वागत है 👋</h2>
     <p>काम खोजें, कामगार खोजें और अपने हुनर से कमाई करें।</p>
-    <button class="kc-notify-btn" onclick="enableNotifications()">🔔 Notifications चालू करें</button>
   </div>
 
   <div class="kc-home-search">
@@ -683,6 +700,42 @@ body.dashboard-active main{
   </div>
 </section>
 
+<!-- SETTINGS -->
+<section id="settingsPage" class="dashboard-page">
+  <div class="kc-profile-hero kc-settings-hero">
+    <div class="kc-profile-hero-icon">⚙️</div>
+    <div>
+      <span class="kc-profile-tag">APP PREFERENCES</span>
+      <h2>Settings</h2>
+      <p>अपने KaamConnect ऐप की सेटिंग बदलें।</p>
+    </div>
+  </div>
+
+  <div class="kc-settings-card">
+    <div class="kc-settings-row">
+      <div class="kc-settings-icon">🔔</div>
+      <div class="kc-settings-copy">
+        <h3>Notifications</h3>
+        <p>नई Booking और जरूरी अपडेट की सूचना पाएँ।</p>
+        <span id="notificationStatus" class="kc-settings-status">स्थिति जाँची जा रही है...</span>
+      </div>
+    </div>
+    <button id="notificationActionBtn" class="kc-settings-action" onclick="toggleNotifications()">Notifications चालू करें</button>
+    <p class="small kc-settings-note">सूचनाएँ चालू करने के लिए ब्राउज़र में Allow चुनें। बंद करने पर इस डिवाइस की KaamConnect Push Subscription हट जाएगी।</p>
+  </div>
+
+  <div class="kc-settings-card">
+    <div class="kc-settings-row">
+      <div class="kc-settings-icon">👤</div>
+      <div class="kc-settings-copy">
+        <h3>Account Profile</h3>
+        <p>नाम, फोटो, मोबाइल नंबर, पता और Skills अपडेट करें।</p>
+      </div>
+    </div>
+    <button class="secondary" onclick="openProfile()">✏️ Profile Edit करें</button>
+  </div>
+</section>
+
 
 <!-- CHAT PANEL -->
 <div id="chatPanel" class="card hidden">
@@ -731,42 +784,98 @@ const messaging = firebase.messaging();
 
 const VAPID_KEY = "BPsoRuEu5qvHkLYsywiWNtjFFYVbqk7QJOli24Ek10KMFdGOSp5PDMiMZijJfRieA4hAzVkNZDAFlVM4kEMw_ZQ";
 
-async function enableNotifications() {
-  try {
-    const permission = await Notification.requestPermission();
+function notificationStorageKey(){
+  return currentUser ? "kc_notifications_enabled_"+currentUser.id : "";
+}
 
-    if (permission !== "granted") {
+function refreshNotificationSettings(){
+  const status=document.getElementById("notificationStatus");
+  const button=document.getElementById("notificationActionBtn");
+  if(!status || !button) return;
+
+  const permission=("Notification" in window) ? Notification.permission : "unsupported";
+  const enabled=!!(currentUser && localStorage.getItem(notificationStorageKey())==="yes");
+
+  if(permission==="unsupported"){
+    status.textContent="यह ब्राउज़र Push Notifications सपोर्ट नहीं करता।";
+    status.className="kc-settings-status disabled";
+    button.textContent="Notifications उपलब्ध नहीं";
+    button.disabled=true;
+  }else if(enabled && permission==="granted"){
+    status.textContent="चालू हैं · इस डिवाइस पर अनुमति मिली हुई है";
+    status.className="kc-settings-status enabled";
+    button.textContent="🔕 Notifications बंद करें";
+    button.disabled=false;
+  }else if(permission==="denied"){
+    status.textContent="ब्राउज़र में Notifications Block हैं। Browser Settings से Allow करें।";
+    status.className="kc-settings-status disabled";
+    button.textContent="Browser Settings में Allow करें";
+    button.disabled=true;
+  }else{
+    status.textContent="बंद हैं";
+    status.className="kc-settings-status disabled";
+    button.textContent="🔔 Notifications चालू करें";
+    button.disabled=false;
+  }
+}
+
+async function enableNotifications(){
+  try{
+    if(!currentUser){alert("पहले Login करें।");return;}
+    if(!("Notification" in window)) throw new Error("यह ब्राउज़र Notifications सपोर्ट नहीं करता।");
+    if(!window.isSecureContext) throw new Error("Notifications के लिए HTTPS वेबसाइट खोलें।");
+
+    const permission=await Notification.requestPermission();
+    if(permission!=="granted"){
+      refreshNotificationSettings();
       alert("Notification की अनुमति नहीं मिली।");
       return;
     }
 
-    const registration = await navigator.serviceWorker.ready;
+    const registration=await navigator.serviceWorker.ready;
+    const token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:registration});
+    if(!token) throw new Error("Notification Token नहीं मिला।");
 
-    const token = await messaging.getToken({
-      vapidKey: VAPID_KEY,
-      serviceWorkerRegistration: registration
-    });
+    const {error}=await db.from("push_subscriptions").upsert({
+      user_id:currentUser.id,
+      subscription:{token:token}
+    },{onConflict:"user_id"});
+    if(error) throw error;
 
-    if (!token) {
-      alert("Notification Token नहीं मिला।");
-      return;
-    }
-
-    const { error } = await db
-      .from("push_subscriptions")
-      .upsert({
-        user_id: currentUser.id,
-        subscription: { token: token }
-      }, { onConflict: "user_id" });
-
-    if (error) throw error;
-
+    localStorage.setItem(notificationStorageKey(),"yes");
+    refreshNotificationSettings();
     alert("Notifications सफलतापूर्वक चालू हो गए!");
-  } catch (error) {
+  }catch(error){
     console.error(error);
-    alert("समस्या: " + error.message);
+    alert("Notification चालू नहीं हुए: "+error.message);
+    refreshNotificationSettings();
   }
 }
+
+async function disableNotifications(){
+  try{
+    if(!currentUser) return;
+    // Remove this user's saved push subscription from the app database.
+    const {error}=await db.from("push_subscriptions").delete().eq("user_id",currentUser.id);
+    if(error) throw error;
+
+    // Also remove the current browser's Firebase token when possible.
+    try{ await messaging.deleteToken(); }catch(tokenError){console.warn("Firebase token removal:",tokenError);}
+    localStorage.removeItem(notificationStorageKey());
+    refreshNotificationSettings();
+    alert("इस डिवाइस पर KaamConnect Notifications बंद कर दिए गए हैं।");
+  }catch(error){
+    console.error(error);
+    alert("Notifications बंद नहीं हो पाए: "+error.message);
+  }
+}
+
+async function toggleNotifications(){
+  const enabled=!!(currentUser && localStorage.getItem(notificationStorageKey())==="yes");
+  if(enabled) await disableNotifications();
+  else await enableNotifications();
+}
+
 let currentUser = null;
 let currentProfile = null;
 let services = [];
@@ -834,6 +943,7 @@ function showPage(pageId,button){
   if(button) button.classList.add("active");
   if(pageId==="bookingsPage") loadBookings();
   if(pageId==="profilePage") updateDashboardProfileCard();
+  if(pageId==="settingsPage") refreshNotificationSettings();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
