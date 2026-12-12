@@ -35,6 +35,56 @@ h3{margin-top:0}
 .skill-chip button{margin:0;padding:3px 7px;background:#b83232;font-size:12px}
 .search-hint{font-size:13px;color:#68758a;margin-top:-6px;margin-bottom:10px}
 @media(max-width:600px){header{padding:15px}main{margin:15px auto}.card{padding:15px}}
+/* KaamConnect New Dashboard Navigation */
+
+#bottomNav{
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100%;
+  background:#ffffff;
+  border-top:1px solid #e1e7f0;
+  display:none;
+  justify-content:space-around;
+  align-items:center;
+  padding:10px 5px calc(10px + env(safe-area-inset-bottom));
+  z-index:999;
+  box-shadow:0 -3px 12px rgba(0,0,0,0.06);
+}
+
+#bottomNav button{
+  background:transparent;
+  color:#68758a;
+  padding:7px 12px;
+  margin:0;
+  font-size:13px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  flex:1;
+}
+
+#bottomNav button.active{
+  color:#1459c7;
+  font-weight:bold;
+}
+
+#bottomNav button span{
+  font-size:21px;
+}
+
+body.dashboard-active main{
+  padding-bottom:90px;
+}
+
+.dashboard-page{
+  display:none;
+}
+
+.dashboard-page.active{
+  display:block;
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
