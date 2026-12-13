@@ -1997,6 +1997,8 @@ async function removeProviderSkill(skillId){
 
 
 // Create Booking
+
+
 async function createBooking(){
   clearMsg();
 
@@ -2015,8 +2017,10 @@ async function createBooking(){
     return;
   }
 
+  const bookingId=crypto.randomUUID();
+
   const {error}=await db.from("bookings").insert({
-    id:crypto.randomUUID(),
+    id:bookingId,
     customer_id:currentUser.id,
     provider_id:providerId,
     service_id:Number(serviceId),
@@ -2028,6 +2032,19 @@ async function createBooking(){
   if(error){
     msg("Booking नहीं हुई: "+error.message,true);
     return;
+  }
+
+  const {data:pushData,error:pushError}=await db.functions.invoke("send-push",{
+    body:{
+      action:"new_booking",
+      booking_id:bookingId
+    }
+  });
+
+  if(pushError){
+    console.error("Push notification error:",pushError);
+  } else {
+    console.log("Push response:",pushData);
   }
 
   msg("आपकी Booking भेज दी गई है!");
