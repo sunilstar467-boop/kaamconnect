@@ -1851,6 +1851,7 @@ function providerMatchesSearch(provider,query){
 }
 
 
+
 function renderProviderSearchResults(query=""){
   const list=document.getElementById("providerList");
   if(!list) return;
@@ -1861,11 +1862,10 @@ function renderProviderSearchResults(query=""){
     <div class="kc-provider-card">
 
       <div class="kc-provider-top">
-        
-${p.avatar_url
-  ? `<img class="kc-provider-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`
-  : `<div class="kc-provider-avatar">👤</div>`
-}
+        ${p.avatar_url
+          ? `<img class="kc-provider-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`
+          : `<div class="kc-provider-avatar">👤</div>`
+        }
 
         <div class="kc-provider-details">
           <h3>${esc(p.full_name||"KaamConnect User")}</h3>
@@ -1873,13 +1873,18 @@ ${p.avatar_url
             ${esc(p.service_category||"Service Provider")}
           </span>
           <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+
+          <p class="kc-provider-rating">
+            ⭐ <b>${esc(p.average_rating||"0.0")} / 5</b>
+            <span>(${esc(p.review_count||0)} Reviews)</span>
+          </p>
         </div>
       </div>
 
       <div class="kc-provider-info">
         <div>
           <span>अनुभव</span>
-          <b> ${esc(p.experience??0)} साल</b>
+          <b>${esc(p.experience??0)} साल</b>
         </div>
         <div>
           <span>सेवा शुल्क</span>
