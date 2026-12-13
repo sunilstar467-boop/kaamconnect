@@ -2119,6 +2119,7 @@ async function saveProviderProfile(){
 
 // Load Bookings
 // Load Bookings - Customer + Provider Both
+
 async function loadBookings(){
   if(!currentUser||!currentProfile)return;
 
@@ -2130,6 +2131,19 @@ async function loadBookings(){
   }
 
   const rows=data||[];
+
+  const {data:reviewData,error:reviewError}=await db
+    .from("reviews")
+    .select("booking_id")
+    .eq("customer_id",currentUser.id);
+
+  if(reviewError){
+    console.error("Review loading error:",reviewError);
+  }
+
+  const reviewedIds=new Set(
+    (reviewData||[]).map(r=>r.booking_id)
+  );
 
   // Customer Bookings
   const customerRows=rows.filter(
@@ -2145,9 +2159,37 @@ async function loadBookings(){
         <p>Provider: ${esc(b.provider_name||"Provider")}</p>
         <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>पता: ${esc(b.address)}</p>
+
         <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
           Provider से Chat करें
         </button>
+
+        ${b.status==="completed"&&!reviewedIds.has(b.booking_id)?`
+          <div class="kc-edit-divider"></div>
+          <h3>⭐ अपनी Rating दें</h3>
+
+          <label>Rating चुनें</label>
+          <select id="reviewRating_${esc(b.booking_id)}">
+            <option value="5">⭐⭐⭐⭐⭐ - बहुत अच्छा</option>
+            <option value="4">⭐⭐⭐⭐ - अच्छा</option>
+            <option value="3">⭐⭐⭐ - ठीक है</option>
+            <option value="2">⭐⭐ - खराब</option>
+            <option value="1">⭐ - बहुत खराब</option>
+          </select>
+
+          <label>अपना Review लिखें</label>
+          <textarea
+            id="reviewText_${esc(b.booking_id)}"
+            maxlength="500"
+            placeholder="अपने अनुभव के बारे में लिखें..."
+          ></textarea>
+
+          <button onclick="submitReview('${esc(b.booking_id)}','${esc(b.provider_id)}')">
+            Rating Submit करें
+          </button>
+        `:b.status==="completed"&&reviewedIds.has(b.booking_id)?`
+          <p>⭐ आपने इस Booking का Review दे दिया है।</p>
+        `:""}
       </div>
     `).join("")
     :"आपने अभी कोई Booking नहीं की है।";
@@ -2155,36 +2197,67 @@ async function loadBookings(){
   // Provider Bookings
   const providerTarget=document.getElementById("providerBookings");
 
-  {
-    const providerRows=rows.filter(
-      b=>b.provider_id===currentUser.id
-    );
+  const providerRows=rows.filter(
+    b=>b.provider_id===currentUser.id
+  );
 
-    providerTarget.innerHTML=providerRows.length
-      ?providerRows.map(b=>`
-        <div class="item">
-          <b>${esc(b.service_name||"Service")}</b>
-          <p>ग्राहक: ${esc(b.customer_name||"Customer")}</p>
-          <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
-          <p>पता: ${esc(b.address)}</p>
+  providerTarget.innerHTML=providerRows.length
+    ?providerRows.map(b=>`
+      <div class="item">
+        <b>${esc(b.service_name||"Service")}</b>
+        <p>ग्राहक: ${esc(b.customer_name||"Customer")}</p>
+        <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
+        <p>पता: ${esc(b.address)}</p>
 
-          <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
-            Customer से Chat करें
-          </button>
+        <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
+          Customer से Chat करें
+        </button>
 
-          ${b.status==="pending"?`
-            <button onclick="updateBooking('${esc(b.booking_id)}','accepted')">Accept</button>
-            <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>
-          `:""}
+        ${b.status==="pending"?`
+          <button onclick="updateBooking('${esc(b.booking_id)}','accepted')">Accept</button>
+          <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>
+        `:""}
 
-          ${b.status==="accepted"?`
-            <button onclick="updateBooking('${esc(b.booking_id)}','completed')">Completed</button>
-          `:""}
-        </div>
-      `).join("")
-      :"अभी कोई Booking नहीं आई है।";
-  }
+        ${b.status==="accepted"?`
+          <button onclick="updateBooking('${esc(b.booking_id)}','completed')">Completed</button>
+        `:""}
+      </div>
+    `).join("")
+    :"अभी कोई Booking नहीं आई है।";
 }
+
+async function submitReview(bookingId,providerId){
+  const rating=Number(
+    document.getElementById("reviewRating_"+bookingId).value
+  );
+
+  const reviewText=document.getElementById(
+    "reviewText_"+bookingId
+  ).value.trim();
+
+  if(!rating||rating<1||rating>5){
+    msg("कृपया 1 से 5 स्टार चुनें।",true);
+    return;
+  }
+
+  const {error}=await db.from("reviews").insert({
+    booking_id:bookingId,
+    customer_id:currentUser.id,
+    provider_id:providerId,
+    rating:rating,
+    review_text:reviewText
+  });
+
+  if(error){
+    msg("Review सेव नहीं हुआ: "+error.message,true);
+    console.error(error);
+    return;
+  }
+
+  msg("आपका Rating और Review सेव हो गया!");
+  await loadBookings();
+}
+
 // Update Booking
 
 async function updateBooking(id,status){
