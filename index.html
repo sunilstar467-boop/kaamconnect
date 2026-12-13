@@ -2186,6 +2186,7 @@ async function loadBookings(){
   }
 }
 // Update Booking
+
 async function updateBooking(id,status){
   const {error}=await db.from("bookings").update({
     status,
@@ -2197,10 +2198,24 @@ async function updateBooking(id,status){
     return;
   }
 
+  const {data:pushData,error:pushError}=await db.functions.invoke("send-push",{
+    body:{
+      action:"booking_status",
+      booking_id:id
+    }
+  });
+
+  if(pushError){
+    console.error("Push notification error:",pushError);
+  } else {
+    console.log("Push response:",pushData);
+  }
+
   msg("Booking की स्थिति बदल गई।");
   await loadBookings();
   await refreshNotificationCount();
 }
+
 
 // ==========================
 
