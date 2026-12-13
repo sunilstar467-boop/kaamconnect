@@ -549,6 +549,19 @@ body.kc-dark #bottomNav{background:#1f2937!important;border-color:#374151!import
 body.kc-dark .kc-settings-divider{background:#374151}
 @media(max-width:480px){.kc-settings-preference-row{align-items:flex-start}.kc-settings-small-btn{min-width:76px;padding:8px}.kc-settings-section-title{font-size:16px}}
 
+
+.kc-header-actions{display:flex;align-items:center;gap:8px}
+.kc-notification-bell{position:relative;width:42px;height:42px;padding:8px;border-radius:13px;background:#eef4ff;color:#1459c7;display:inline-flex;align-items:center;justify-content:center}
+.kc-notification-count{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#e53935;color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center}
+.kc-notification-item{background:#fff;border:1px solid #e5eaf2;border-radius:15px;padding:14px;margin:12px 0;cursor:pointer}
+.kc-notification-item.unread{border-color:#8bb5ff;background:#f3f7ff}
+.kc-notification-item p{margin:6px 0;color:#536176;line-height:1.45}
+.kc-notification-meta{font-size:12px;color:#7b8798}
+.kc-notification-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+body.kc-dark .kc-notification-item{background:#1f2937;color:#f3f4f6;border-color:#374151}
+body.kc-dark .kc-notification-item.unread{background:#172b49;border-color:#477bc5}
+body.kc-dark .kc-notification-item p{color:#cbd5e1}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -557,7 +570,10 @@ body.kc-dark .kc-settings-divider{background:#374151}
 <body>
 <header>
   <h2>KaamConnect</h2>
-  <button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button>
+  <div class="kc-header-actions">
+    <button id="notificationBell" class="kc-notification-bell hidden" title="Notifications" onclick="openNotifications()" aria-label="Notifications">🔔<span id="notificationCount" class="kc-notification-count hidden">0</span></button>
+    <button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button>
+  </div>
 </header>
 
 <main>
@@ -822,6 +838,21 @@ body.kc-dark .kc-settings-divider{background:#374151}
 </section>
 
 
+<!-- NOTIFICATIONS -->
+<section id="notificationsPage" class="dashboard-page">
+  <div class="kc-profile-hero">
+    <div class="kc-profile-hero-icon">🔔</div>
+    <div><h2>Notifications</h2></div>
+  </div>
+  <div class="card">
+    <div class="kc-notification-actions">
+      <button class="secondary" onclick="loadNotifications()">Refresh</button>
+      <button class="secondary" onclick="markAllNotificationsRead()">सभी पढ़ें</button>
+    </div>
+    <div id="notificationsList">Notifications लोड हो रही हैं...</div>
+  </div>
+</section>
+
 <!-- CHAT PANEL -->
 <div id="chatPanel" class="card hidden">
   <h3 id="chatTitle">KaamConnect Chat</h3>
@@ -1011,6 +1042,8 @@ function showOnly(id){
 
   const loggedIn=id==="mainDashboard";
   document.getElementById("logoutBtn").classList.toggle("hidden",!loggedIn);
+  const bell=document.getElementById("notificationBell");
+  if(bell) bell.classList.toggle("hidden",!loggedIn);
   document.getElementById("bottomNav").style.display=loggedIn?"flex":"none";
   document.body.classList.toggle("dashboard-active",loggedIn);
 
@@ -1268,6 +1301,77 @@ function sendAppFeedback(){
   window.location.href="mailto:"+KAAMCONNECT_SUPPORT_EMAIL+"?subject="+subject+"&body="+body;
 }
 
+// In-app Notifications
+async function refreshNotificationCount(){
+  if(!currentUser) return;
+  const {count,error}=await db.from("notifications")
+    .select("id",{count:"exact",head:true})
+    .eq("user_id",currentUser.id)
+    .eq("is_read",false);
+  if(error){console.warn("Notification count:",error.message);return;}
+  const badge=document.getElementById("notificationCount");
+  if(!badge) return;
+  const total=count||0;
+  badge.textContent=total>99?"99+":String(total);
+  badge.classList.toggle("hidden",total===0);
+}
+
+function openNotifications(){
+  showPage("notificationsPage",null);
+}
+
+function notificationDate(value){
+  if(!value) return "";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("hi-IN",{dateStyle:"medium",timeStyle:"short"});
+}
+
+async function loadNotifications(){
+  const target=document.getElementById("notificationsList");
+  if(!currentUser){if(target) target.textContent="पहले Login करें।";return;}
+  if(target) target.textContent="Notifications लोड हो रही हैं...";
+  const {data,error}=await db.from("notifications")
+    .select("id,title,body,type,booking_id,is_read,created_at")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(50);
+  if(error){
+    if(target) target.textContent="Notifications लोड नहीं हुईं: "+error.message;
+    console.error(error);return;
+  }
+  const rows=data||[];
+  if(!target) return;
+  target.innerHTML=rows.length?rows.map(n=>`
+    <div class="kc-notification-item ${n.is_read?"":"unread"}" onclick="openNotificationItem('${esc(n.id)}','${esc(n.booking_id||"")}')">
+      <strong>${esc(n.title||"KaamConnect")}</strong>
+      <p>${esc(n.body||"")}</p>
+      <div class="kc-notification-meta">${esc(notificationDate(n.created_at))} · ${n.is_read?"पढ़ी गई":"नई"}</div>
+    </div>
+  `).join(""):"अभी कोई Notification नहीं है।";
+  await refreshNotificationCount();
+}
+
+async function openNotificationItem(id,bookingId){
+  const {error}=await db.from("notifications").update({is_read:true})
+    .eq("id",id).eq("user_id",currentUser.id);
+  if(error) console.warn("Notification read update:",error.message);
+  await refreshNotificationCount();
+  if(bookingId){
+    showPage("bookingsPage",document.querySelector("#bottomNav button:nth-child(3)"));
+  }else{
+    await loadNotifications();
+  }
+}
+
+async function markAllNotificationsRead(){
+  if(!currentUser) return;
+  const {error}=await db.from("notifications").update({is_read:true})
+    .eq("user_id",currentUser.id).eq("is_read",false);
+  if(error){alert("Notifications अपडेट नहीं हुईं: "+error.message);return;}
+  await loadNotifications();
+}
+
 function showPage(pageId,button){
   kcFeedback();
   document.querySelectorAll(".dashboard-page").forEach(page=>{
@@ -1278,6 +1382,7 @@ function showPage(pageId,button){
   if(pageId==="bookingsPage") loadBookings();
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
+  if(pageId==="notificationsPage") loadNotifications();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1502,6 +1607,7 @@ async function loadApp(user){
   await loadProviderProfile();
   await loadProviderSkills();
   await loadBookings();
+  await refreshNotificationCount();
   updateDashboardProfileCard();
 }
 // Services
@@ -1926,6 +2032,7 @@ async function createBooking(){
   msg("आपकी Booking भेज दी गई है!");
   document.getElementById("bookingAddress").value="";
   await loadBookings();
+  await refreshNotificationCount();
 }
 
 // Become Provider
@@ -2074,6 +2181,7 @@ async function updateBooking(id,status){
 
   msg("Booking की स्थिति बदल गई।");
   await loadBookings();
+  await refreshNotificationCount();
 }
 
 // ==========================
