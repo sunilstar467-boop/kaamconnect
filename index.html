@@ -790,9 +790,16 @@ body.kc-dark .kc-settings-divider{background:#374151}
 
   <div class="kc-settings-card">
     <h3 class="kc-settings-section-title">🛟 सहायता</h3>
-    <div class="kc-settings-info-row"><strong>❓ Help Center</strong></div>
+    <div class="kc-settings-info-row">
+      <strong>❓ Help Center</strong>
+      <p class="small">सहायता के लिए हमें ईमेल करें: sachinbhilala93@gmail.com</p>
+    </div>
+    <button class="secondary kc-settings-wide-btn" onclick="openSupportEmail()">ईमेल से सहायता लें</button>
     <div class="kc-settings-divider"></div>
-    <div class="kc-settings-info-row"><strong>🐞 समस्या बताएँ</strong></div>
+    <div class="kc-settings-info-row">
+      <strong>🐞 समस्या बताएँ</strong>
+      <p class="small">ऐप की समस्या या अपना सुझाव भेजें।</p>
+    </div>
     <button class="secondary kc-settings-wide-btn" onclick="sendAppFeedback()">Feedback लिखें</button>
   </div>
 
@@ -1048,6 +1055,8 @@ const KC_TRANSLATIONS = {
   "स्थिति जाँची जा रही है...":"Checking status...","Notifications चालू करें":"Enable Notifications",
   "👤 Account":"👤 Account","Edit":"Edit","🔐 Password":"🔐 Password","Reset":"Reset",
   "↪ Logout":"↪ Log out","🛟 सहायता":"🛟 Help & Support","❓ Help Center":"❓ Help Center",
+  "ईमेल से सहायता लें":"Contact Support by Email","सहायता के लिए हमें ईमेल करें: sachinbhilala93@gmail.com":"Email us for support: sachinbhilala93@gmail.com",
+  "ऐप की समस्या या अपना सुझाव भेजें।":"Send an app issue or suggestion.",
   "🐞 समस्या बताएँ":"🐞 Report a Problem","Feedback लिखें":"Send Feedback","⭐ KaamConnect":"⭐ KaamConnect",
   "Rate App":"Rate App","Rate":"Rate","📤 Share App":"📤 Share App","Share":"Share",
   "अपना मैसेज लिखें":"Write a message","अपना मैसेज लिखें...":"Write your message...",
@@ -1242,13 +1251,21 @@ function rateApp(){
   alert("आपकी राय हमारे लिए महत्वपूर्ण है। Feedback विकल्प से अपना सुझाव भेजें। Play Store पर प्रकाशित होने के बाद यहाँ Rating Link जोड़ा जाएगा।");
 }
 
+const KAAMCONNECT_SUPPORT_EMAIL="sachinbhilala93@gmail.com";
+
+function openSupportEmail(){
+  const subject=encodeURIComponent("KaamConnect Help & Support");
+  const body=encodeURIComponent("नमस्ते KaamConnect Support Team,\n\nमुझे सहायता चाहिए।\n\nApp URL: "+window.location.href);
+  window.location.href="mailto:"+KAAMCONNECT_SUPPORT_EMAIL+"?subject="+subject+"&body="+body;
+}
+
 function sendAppFeedback(){
   const feedback=prompt("KaamConnect के बारे में अपनी समस्या या सुझाव लिखें:");
   if(feedback===null) return;
   if(!feedback.trim()){alert("कृपया Feedback लिखें।");return;}
   const subject=encodeURIComponent("KaamConnect Feedback");
   const body=encodeURIComponent(feedback.trim()+"\n\nApp URL: "+window.location.href);
-  window.location.href="mailto:?subject="+subject+"&body="+body;
+  window.location.href="mailto:"+KAAMCONNECT_SUPPORT_EMAIL+"?subject="+subject+"&body="+body;
 }
 
 function showPage(pageId,button){
