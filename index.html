@@ -2545,6 +2545,13 @@ db.auth.onAuthStateChange((event,session)=>{
         <input id="newProviderSkill" maxlength="60" placeholder="जैसे Solar Repair, CCTV fitting">
         <button type="button" class="kc-profile-skill-btn" onclick="addProviderSkill()">＋ Skill जोड़ें</button>
         <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
+        
+<div class="kc-edit-divider"></div>
+<h3 class="kc-edit-heading">⭐ मेरी Rating और Reviews</h3>
+<div id="providerReviews">
+  Reviews लोड हो रहे हैं...
+</div>
+
 
         <button id="profileSaveBtn" onclick="saveAccountProfile()">
           Profile Save करें
@@ -2596,6 +2603,7 @@ function openProfile() {
   }
 
   document.getElementById("profilePanel").classList.remove("hidden");
+  loadProviderReviews(currentUser.id);
 
   document.getElementById("profilePanel").scrollIntoView({
     behavior: "smooth",
@@ -2604,7 +2612,50 @@ function openProfile() {
 }
 
 
-// 3. PROFILE CLOSE करना
+
+async function loadProviderReviews(providerId){
+  const target=document.getElementById("providerReviews");
+  if(!target) return;
+
+  target.innerHTML="Reviews लोड हो रहे हैं...";
+
+  const {data,error}=await db
+    .from("reviews")
+    .select("rating,review_text,created_at")
+    .eq("provider_id",providerId)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    target.innerHTML="Reviews लोड नहीं हो सके।";
+    console.error(error);
+    return;
+  }
+
+  const reviews=data||[];
+
+  if(!reviews.length){
+    target.innerHTML="अभी कोई Review नहीं है।";
+    return;
+  }
+
+  const average=reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length;
+
+  target.innerHTML=`
+    <div class="item">
+      <h3>⭐ ${average.toFixed(1)} / 5</h3>
+      <p>${reviews.length} Reviews</p>
+    </div>
+    ${reviews.map(r=>`
+      <div class="item">
+        <b>${"⭐".repeat(r.rating)}</b>
+        <p>${esc(r.review_text||"")}</p>
+        <small>${esc(new Date(r.created_at).toLocaleDateString("hi-IN"))}</small>
+      </div>
+    `).join("")}
+  `;
+}
+
+  // 3. PROFILE CLOSE करना
 function closeProfile() {
   document.getElementById("profilePanel").classList.add("hidden");
 }
