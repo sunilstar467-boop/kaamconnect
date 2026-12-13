@@ -1634,6 +1634,7 @@ async function loadServices(){
     :'<option value="">अभी कोई Service उपलब्ध नहीं है</option>';
 }
 
+
 // Providers
 async function loadProviders(){
   const {data,error}=await db.rpc("get_public_providers");
@@ -1645,8 +1646,9 @@ async function loadProviders(){
 
   providers=data||[];
 
-  // Custom Skills को Providers के साथ जोड़ना
+  // Custom Skills जोड़ना
   const providerIds=providers.map(p=>p.id).filter(Boolean);
+
   if(providerIds.length){
     const {data:skillRows,error:skillError}=await db
       .from("provider_skills")
@@ -1657,8 +1659,11 @@ async function loadProviders(){
       console.error("Provider skills load error:",skillError);
     }else{
       const skillsByProvider={};
+
       (skillRows||[]).forEach(row=>{
-        if(!skillsByProvider[row.provider_id]) skillsByProvider[row.provider_id]=[];
+        if(!skillsByProvider[row.provider_id]){
+          skillsByProvider[row.provider_id]=[];
+        }
         skillsByProvider[row.provider_id].push(row.skill_name);
       });
 
@@ -1666,6 +1671,42 @@ async function loadProviders(){
         ...p,
         custom_skills:skillsByProvider[p.id]||[]
       }));
+    }
+
+    // Provider की Ratings लोड करना
+    const {data:reviewRows,error:reviewError}=await db
+      .from("reviews")
+      .select("provider_id,rating")
+      .in("provider_id",providerIds);
+
+    if(reviewError){
+      console.error("Ratings load error:",reviewError);
+    }else{
+      const ratingMap={};
+
+      (reviewRows||[]).forEach(r=>{
+        if(!ratingMap[r.provider_id]){
+          ratingMap[r.provider_id]={
+            total:0,
+            count:0
+          };
+        }
+
+        ratingMap[r.provider_id].total+=r.rating;
+        ratingMap[r.provider_id].count++;
+      });
+
+      providers=providers.map(p=>{
+        const r=ratingMap[p.id];
+
+        return {
+          ...p,
+          average_rating:r
+            ?(r.total/r.count).toFixed(1)
+            :"0.0",
+          review_count:r?r.count:0
+        };
+      });
     }
   }
 
@@ -1680,9 +1721,9 @@ async function loadProviders(){
   renderProviderSearchResults(
     document.getElementById("providerSearchInput")?.value||""
   );
+
   renderFeaturedUsers();
 }
-
 
 
 function renderFeaturedUsers(){
