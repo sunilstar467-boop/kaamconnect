@@ -1,4 +1,4 @@
-A<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="hi">
 <head>
   <link rel="manifest" href="./manifest.json">
@@ -571,6 +571,21 @@ body.kc-dark .kc-notification-item{background:#1f2937;color:#f3f4f6;border-color
 body.kc-dark .kc-notification-item.unread{background:#172b49;border-color:#477bc5}
 body.kc-dark .kc-notification-item p{color:#cbd5e1}
 
+
+/* FINAL NAVIGATION + BOOKING CONTACT CARD */
+.kc-page-backbar{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 12px;background:#fff;border:1px solid #e4eaf5;border-radius:13px;box-shadow:0 3px 12px rgba(20,40,80,.05)}
+.kc-page-backbar button{margin:0;min-width:92px}
+.kc-page-backbar strong{color:#172b4d;font-size:16px}
+.kc-booking-provider-card{padding:14px;margin:10px 0 12px;border:1px solid #cfe0fb;border-radius:13px;background:#f4f8ff;color:#203653;line-height:1.55}
+.kc-booking-provider-card p{margin:5px 0 0;color:#60718a;font-size:13px}
+.kc-booking-provider-card .kc-provider-contact-line{margin-top:7px;font-size:13px;overflow-wrap:anywhere}
+.kc-change-provider-btn{margin:0 0 12px}
+.kc-chat-heading{display:flex;align-items:center;gap:12px}
+.kc-chat-heading h3{margin:0}
+@media(max-width:600px){.kc-page-backbar{position:sticky;top:0;z-index:20}.kc-page-backbar strong{font-size:14px}.kc-page-backbar button{padding:10px 12px}}
+body.kc-dark .kc-page-backbar,body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-color:#374151}
+body.kc-dark .kc-page-backbar strong{color:#f3f4f6}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -652,6 +667,10 @@ body.kc-dark .kc-notification-item p{color:#cbd5e1}
 </section>
 
 <section id="mainDashboard" class="hidden">
+  <div id="pageBackBar" class="kc-page-backbar hidden">
+    <button type="button" class="secondary" onclick="goBackPage()">← वापस</button>
+    <strong id="pageBackTitle">KaamConnect</strong>
+  </div>
   <!-- HOME -->
   
 <section id="homePage" class="dashboard-page active">
@@ -705,10 +724,13 @@ body.kc-dark .kc-notification-item p{color:#cbd5e1}
   <!-- EXPLORE -->
   <section id="explorePage" class="dashboard-page">
     <div class="card">
-      <h2>सेवा चुनें</h2>
-      
-      <label>Service Provider चुनें</label>
-      <select id="providerSelect" onchange="loadBookingServices()"></select>
+      <h2>Booking करें</h2>
+      <div id="bookingProviderCard" class="kc-booking-provider-card">
+        <b>Provider अभी नहीं चुना गया है।</b>
+        <p>Home से अपनी पसंद के Provider पर “Book Now” दबाएँ।</p>
+      </div>
+      <select id="providerSelect" class="hidden" aria-hidden="true" tabindex="-1" onchange="loadBookingServices()"></select>
+      <button type="button" class="secondary kc-change-provider-btn" onclick="showPage('homePage',document.querySelector('#bottomNav button:nth-child(1)'))">← दूसरा Provider चुनें</button>
       <label>कौन-सा काम करवाना है?</label>
       <select id="serviceSelect"><option value="">पहले Provider चुनें</option></select>
       <div id="bookingServicePrice" class="small"></div>
@@ -865,7 +887,7 @@ body.kc-dark .kc-notification-item p{color:#cbd5e1}
 
 <!-- CHAT PANEL -->
 <div id="chatPanel" class="card hidden">
-  <h3 id="chatTitle">KaamConnect Chat</h3>
+  <div class="kc-chat-heading"><button type="button" class="secondary" onclick="closeChat()">← वापस</button><h3 id="chatTitle">KaamConnect Chat</h3></div>
   
 
   <div id="chatMessages">मैसेज लोड हो रहे हैं...</div>
@@ -875,7 +897,7 @@ body.kc-dark .kc-notification-item p{color:#cbd5e1}
 
   <button id="sendChatBtn" onclick="sendChatMessage()">मैसेज भेजें</button>
   <button class="secondary" onclick="loadChatMessages()">↻</button>
-  <button class="danger" onclick="closeChat()">Chat बंद करें</button>
+  <button class="secondary" onclick="closeChat()">← Chat बंद करें</button>
 </div>
 
 </main>
@@ -1059,8 +1081,10 @@ function showOnly(id){
   document.body.classList.toggle("dashboard-active",loggedIn);
 
   if(loggedIn){
+    kcPageHistory=[];
+    kcCurrentPage="homePage";
     const active=document.querySelector("#bottomNav button.active");
-    showPage("homePage",active||document.querySelector("#bottomNav button"));
+    showPage("homePage",active||document.querySelector("#bottomNav button"),true);
   }
 }
 
@@ -1383,19 +1407,58 @@ async function markAllNotificationsRead(){
   await loadNotifications();
 }
 
-function showPage(pageId,button){
+let kcPageHistory=[];
+let kcCurrentPage="homePage";
+let kcIgnorePopState=false;
+const kcPageTitles={homePage:"Home",explorePage:"Booking",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications"};
+
+function showPage(pageId,button,fromPopState=false){
+  if(!document.getElementById(pageId)) return;
+  const previous=document.querySelector(".dashboard-page.active")?.id||kcCurrentPage;
+  if(previous!==pageId && !fromPopState){
+    kcPageHistory.push(previous);
+    if(kcPageHistory.length>30) kcPageHistory.shift();
+    try{history.pushState({kcPage:pageId},"",location.pathname+location.search+"#"+pageId);}catch(e){}
+  }
+  kcCurrentPage=pageId;
   kcFeedback();
   document.querySelectorAll(".dashboard-page").forEach(page=>{
     page.classList.toggle("active",page.id===pageId);
   });
   document.querySelectorAll("#bottomNav button").forEach(btn=>btn.classList.remove("active"));
   if(button) button.classList.add("active");
+  const backBar=document.getElementById("pageBackBar");
+  if(backBar){
+    backBar.classList.toggle("hidden",pageId==="homePage");
+    const title=document.getElementById("pageBackTitle");
+    if(title) title.textContent=kcPageTitles[pageId]||"KaamConnect";
+  }
   if(pageId==="bookingsPage") loadBookings();
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
   window.scrollTo({top:0,behavior:"smooth"});
 }
+
+function goBackPage(fromPopState=false){
+  if(kcPageHistory.length){
+    const previous=kcPageHistory.pop();
+    const navButton=[...document.querySelectorAll("#bottomNav button")].find(btn=>btn.getAttribute("onclick")?.includes("'"+previous+"'"));
+    if(!fromPopState){
+      kcIgnorePopState=true;
+      try{history.back();}catch(e){kcIgnorePopState=false;}
+    }
+    showPage(previous,navButton,true);
+    return;
+  }
+  if(kcCurrentPage!=="homePage") showPage("homePage",document.querySelector("#bottomNav button"),true);
+}
+
+window.addEventListener("popstate",()=>{
+  if(kcIgnorePopState){kcIgnorePopState=false;return;}
+  if(kcPageHistory.length) goBackPage(true);
+  else if(kcCurrentPage!=="homePage") showPage("homePage",document.querySelector("#bottomNav button"),true);
+});
 
 function showRegister(){
   document.getElementById("loginBox").classList.add("hidden");
@@ -1768,7 +1831,7 @@ function renderFeaturedUsers(){
         </p>
       </div>
 
-      <button onclick="selectProviderForBooking('${esc(p.id)}');showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">
+      <button onclick="selectProviderForBooking('${esc(p.id)}')">
         Book करें →
       </button>
       <button class="kc-public-review-toggle" onclick="togglePublicProviderReviews('${esc(p.id)}',this)">
@@ -1998,17 +2061,19 @@ function renderProviderSearchResults(query=""){
 }
 
 function selectProviderForBooking(providerId){
-  showPage("explorePage",document.querySelector("#bottomNav button:nth-child(2)"));
+  const provider=(providers||[]).find(p=>String(p.id)===String(providerId));
+  if(!provider){msg("यह Provider अभी उपलब्ध नहीं है। कृपया दोबारा चुनें।",true);return;}
   const select=document.getElementById("providerSelect");
-  if(select){
-    select.value=providerId;
-    loadBookingServices();
-    document.getElementById("bookingDate").scrollIntoView({
-      behavior:"smooth",
-      block:"center"
-    });
-    msg("Provider चुन लिया गया है। अब तारीख और पता भरकर Booking करें।");
+  if(select) select.value=providerId;
+  const card=document.getElementById("bookingProviderCard");
+  if(card){
+    const place=provider.location||provider.city||"पता Provider की Profile में उपलब्ध नहीं है";
+    card.innerHTML=`<b>👷 ${esc(provider.full_name||"Service Provider")}</b><p>${esc(provider.service_category||"Service Provider")}</p><div class="kc-provider-contact-line">📍 ${esc(place)}</div><div class="kc-provider-contact-line">📱 मोबाइल नंबर Booking भेजने के बाद यहाँ दिखेगा।</div>`;
   }
+  showPage("explorePage",document.querySelector("#bottomNav button:nth-child(2)"));
+  loadBookingServices();
+  document.getElementById("bookingDate").scrollIntoView({behavior:"smooth",block:"center"});
+  msg("Provider चुन लिया गया है। अब काम, तारीख और अपना पता भरें।");
 }
 
 
@@ -2184,60 +2249,61 @@ async function removeProviderSkill(skillId){
 // Create Booking
 
 
+let kcBookingSubmitting=false;
 async function createBooking(){
   clearMsg();
+  if(kcBookingSubmitting) return;
+  if(!currentUser){msg("पहले Login करें।",true);return;}
 
   const providerId=document.getElementById("providerSelect").value;
   const serviceId=document.getElementById("serviceSelect").value;
-  const selectedService=document.getElementById("serviceSelect").selectedOptions[0];
   const date=document.getElementById("bookingDate").value;
   const address=document.getElementById("bookingAddress").value.trim();
 
   if(!providerId||!serviceId||!date||!address){
-    msg("सभी Booking जानकारी भरें।",true);
+    msg("कृपया Provider, काम, तारीख और पूरा पता जाँचें।",true);
     return;
   }
-
   if(date<localDate()){
     msg("पुरानी तारीख नहीं चुन सकते।",true);
     return;
   }
 
-  const bookingId=crypto.randomUUID();
+  const bookingButton=document.querySelector('#explorePage button[onclick="createBooking()"]');
+  kcBookingSubmitting=true;
+  if(bookingButton){bookingButton.disabled=true;bookingButton.textContent="Booking भेजी जा रही है...";}
+  try{
+    const bookingId=crypto.randomUUID();
+    const {error}=await db.from("bookings").insert({
+      id:bookingId,
+      customer_id:currentUser.id,
+      provider_id:providerId,
+      service_id:Number(serviceId),
+      booking_date:date,
+      address,
+      status:"pending"
+    });
+    if(error){msg("Booking नहीं हुई: "+error.message,true);return;}
 
-  const {error}=await db.from("bookings").insert({
-    id:bookingId,
-    customer_id:currentUser.id,
-    provider_id:providerId,
-    service_id:Number(serviceId),
-    booking_date:date,
-    address,
-    status:"pending"
-  });
+    const {data:pushData,error:pushError}=await db.functions.invoke("send-push",{
+      body:{action:"new_booking",booking_id:bookingId}
+    });
+    if(pushError) console.error("Push notification error:",pushError);
+    else console.log("Push response:",pushData);
 
-  if(error){
-    msg("Booking नहीं हुई: "+error.message,true);
-    return;
+    msg("आपकी Booking भेज दी गई है! Provider की जानकारी आपकी Bookings में दिखेगी।");
+    document.getElementById("bookingAddress").value="";
+    document.getElementById("serviceSelect").selectedIndex=0;
+    await loadBookings();
+    await refreshNotificationCount();
+    showPage("bookingsPage",document.querySelector("#bottomNav button:nth-child(3)"));
+  }catch(error){
+    console.error("Booking submit error:",error);
+    msg("Booking में समस्या आई: "+error.message,true);
+  }finally{
+    kcBookingSubmitting=false;
+    if(bookingButton){bookingButton.disabled=false;bookingButton.textContent="Booking करें";}
   }
-
-  const {data:pushData,error:pushError}=await db.functions.invoke("send-push",{
-    body:{
-      action:"new_booking",
-      booking_id:bookingId
-    }
-  });
-
-  if(pushError){
-    console.error("Push notification error:",pushError);
-  } else {
-    console.log("Push response:",pushData);
-  }
-
-  msg("आपकी Booking भेज दी गई है!");
-  document.getElementById("bookingAddress").value="";
-  document.getElementById("serviceSelect").selectedIndex=0;
-  await loadBookings();
-  await refreshNotificationCount();
 }
 
 // Become Provider
@@ -2338,14 +2404,29 @@ async function loadBookings(){
   );
 
   const customerTarget=document.getElementById("customerBookings");
+  const providerContactMap={};
+  if(customerRows.length){
+    await Promise.all(customerRows.map(async booking=>{
+      const {data:contact,error:contactError}=await db.rpc("get_booking_provider_contact",{p_booking_id:booking.booking_id});
+      if(contactError){console.warn("Provider contact unavailable:",contactError.message);return;}
+      const row=Array.isArray(contact)?contact[0]:contact;
+      if(row) providerContactMap[booking.booking_id]=row;
+    }));
+  }
 
   customerTarget.innerHTML=customerRows.length
-    ?customerRows.map(b=>`
+    ?customerRows.map(b=>{
+      const contact=providerContactMap[b.booking_id]||{};
+      const phone=String(contact.provider_phone||"");
+      const phoneHref=phone.replace(/[^0-9+]/g,"");
+      return `
       <div class="item">
         <b>${esc(b.service_name||"Service")}</b>
-        <p>Provider: ${esc(b.provider_name||"Provider")}</p>
-        <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
-        <p>पता: ${esc(b.address)}</p>
+        <p>👷 Provider का नाम: <b>${esc(contact.provider_name||b.provider_name||"Provider")}</b></p>
+        <p>📱 मोबाइल नंबर: ${phoneHref?`<a href="tel:${esc(phoneHref)}">${esc(phone)}</a>`:"अभी उपलब्ध नहीं"}</p>
+        <p>📍 Provider का पता: ${esc(contact.provider_address||"Profile में पता उपलब्ध नहीं")}</p>
+        <p>📅 तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
+        <p>🏠 आपका दिया हुआ पता: ${esc(b.address)}</p>
 
         <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
           Provider से Chat करें
@@ -2378,7 +2459,7 @@ async function loadBookings(){
           <p>⭐ आपने इस Booking का Review दे दिया है।</p>
         `:""}
       </div>
-    `).join("")
+    `}).join("")
     :"आपने अभी कोई Booking नहीं की है।";
 
   // Provider Bookings
