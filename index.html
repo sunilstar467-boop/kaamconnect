@@ -1726,6 +1726,7 @@ async function loadProviders(){
 }
 
 
+
 function renderFeaturedUsers(){
   const box=document.getElementById("featuredUsers");
   if(!box) return;
@@ -1736,24 +1737,34 @@ function renderFeaturedUsers(){
 
   box.innerHTML=top.length?top.map(p=>`
     <div class="kc-feature-card">
-      
-${p.avatar_url
-  ? `<img class="kc-feature-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`
-  : `<div class="kc-feature-avatar">👤</div>`
-}
+
+      ${p.avatar_url
+        ? `<img class="kc-feature-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`
+        : `<div class="kc-feature-avatar">👤</div>`
+      }
 
       <div class="kc-feature-info">
         <h4>${esc(p.full_name||"KaamConnect User")}</h4>
-        <p class="kc-feature-category">${esc(p.service_category||"Service Provider")}</p>
+
+        <p class="kc-feature-category">
+          ${esc(p.service_category||"Service Provider")}
+        </p>
+
         <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+
+        <p>
+          ⭐ <b>${esc(p.average_rating||"0.0")} / 5</b>
+          (${esc(p.review_count||0)} Reviews)
+        </p>
       </div>
+
       <button onclick="selectProviderForBooking('${esc(p.id)}');showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">
         Book करें →
       </button>
+
     </div>
   `).join(""):"अभी कोई Service Profile उपलब्ध नहीं है।";
 }
-
 
 // Search text को एक समान बनाना
 function normalizeSearchText(value){
