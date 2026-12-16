@@ -1,4 +1,4 @@
-\<!DOCTYPE html>
+A<!DOCTYPE html>
 <html lang="hi">
 <head>
   <link rel="manifest" href="./manifest.json">
@@ -707,10 +707,11 @@ body.kc-dark .kc-notification-item p{color:#cbd5e1}
     <div class="card">
       <h2>सेवा चुनें</h2>
       
-      <label>सेवा</label>
-      <select id="serviceSelect"></select>
       <label>Service Provider चुनें</label>
-      <select id="providerSelect"></select>
+      <select id="providerSelect" onchange="loadBookingServices()"></select>
+      <label>कौन-सा काम करवाना है?</label>
+      <select id="serviceSelect"><option value="">पहले Provider चुनें</option></select>
+      <div id="bookingServicePrice" class="small"></div>
       <label>बुकिंग की तारीख</label>
       <input id="bookingDate" type="date">
       <label>पूरा पता</label>
@@ -1108,7 +1109,7 @@ const KC_TRANSLATIONS = {
   "सेवा का प्रकार":"Service Category","अनुभव (साल)":"Experience (years)","सेवा शुल्क (₹)":"Service Fee (₹)",
   "काम का क्षेत्र / गाँव":"Service Area / Village","काम का विवरण":"Service Description",
   "अपने काम और सेवाओं के बारे में लिखें":"Describe your work and services",
-  "💡 मेरी अतिरिक्त Skills":"💡 Additional Skills","नई Skill जोड़ें":"Add a New Skill",
+  "🛠️ मेरी सेवाएँ और कीमतें":"💡 Additional Skills","नई सेवा जोड़ें":"Add a New Skill",
   "＋ Skill जोड़ें":"＋ Add Skill","Skills लोड हो रही हैं...":"Loading skills...",
   "Profile Save करें":"Save Profile","बंद करें":"Close","अपना पूरा नाम":"Enter your full name",
   "अपना पूरा पता":"Enter your full address","जैसे: Plumbing, Wiring, Repairing":"e.g. Plumbing, Wiring, Repairing",
@@ -1635,12 +1636,7 @@ async function loadServices(){
   services=data||[];
 
   const select=document.getElementById("serviceSelect");
-
-  select.innerHTML=services.length
-    ?services.map(s=>
-      `<option value="${esc(s.id)}">${esc(s.service_name)}</option>`
-    ).join("")
-    :'<option value="">अभी कोई Service उपलब्ध नहीं है</option>';
+  if(select) select.innerHTML='<option value="">पहले Provider चुनें</option>';
 }
 
 
@@ -2006,6 +2002,7 @@ function selectProviderForBooking(providerId){
   const select=document.getElementById("providerSelect");
   if(select){
     select.value=providerId;
+    loadBookingServices();
     document.getElementById("bookingDate").scrollIntoView({
       behavior:"smooth",
       block:"center"
@@ -2023,7 +2020,7 @@ async function loadProviderSkills(){
 
   const {data,error}=await db
     .from("provider_skills")
-    .select("id,skill_name")
+    .select("id,skill_name,service_id,price")
     .eq("provider_id",currentUser.id)
     .order("created_at",{ascending:true});
 
@@ -2043,10 +2040,11 @@ function renderProviderSkills(){
 
   box.innerHTML=providerCustomSkills.length
     ?providerCustomSkills.map(skill=>`
-      <span class="skill-chip">
-        ${esc(skill.skill_name)}
-        <button type="button" onclick="removeProviderSkill('${esc(skill.id)}')">हटाएँ</button>
-      </span>
+      <div class="item" style="margin:6px 0;padding:10px">
+        <b>${esc(skill.skill_name)}</b>
+        <span class="small">${skill.price===null||skill.price===undefined||skill.price===""?"कीमत Provider से पूछें":"₹"+esc(skill.price)}</span>
+        <button type="button" class="secondary" onclick="removeProviderSkill('${esc(skill.id)}')">हटाएँ</button>
+      </div>
     `).join("")
     :"अभी कोई Custom Skill नहीं जोड़ी गई है।";
 }
@@ -2068,41 +2066,98 @@ async function addProviderSkill(){
   }
 
   const input=document.getElementById("newProviderSkill");
+  const priceInput=document.getElementById("newProviderSkillPrice");
   const skillName=input.value.trim();
+  const priceText=priceInput?.value.trim()||"";
+  const price=priceText===""?null:Number(priceText);
 
   if(skillName.length<2||skillName.length>60){
-    msg("Skill का नाम 2 से 60 अक्षरों के बीच लिखें।",true);
+    msg("सेवा का नाम 2 से 60 अक्षरों के बीच लिखें।",true);
     return;
   }
-
+  if(price!==null&&(!Number.isFinite(price)||price<0)){
+    msg("सेवा की कीमत सही भरें या खाली छोड़ दें।",true);
+    return;
+  }
   if(providerCustomSkills.some(item=>
     normalizeSearchText(item.skill_name)===normalizeSearchText(skillName)
   )){
-    msg("यह Skill पहले से जुड़ी हुई है।",true);
+    msg("यह सेवा पहले से जुड़ी हुई है।",true);
     return;
   }
 
+  // Existing shared service row is reused; otherwise create one.
+  let {data:serviceRow,error:serviceLookupError}=await db.from("services")
+    .select("id,service_name")
+    .ilike("service_name",skillName)
+    .limit(1)
+    .maybeSingle();
+  if(serviceLookupError){
+    msg("Service जाँच नहीं हुई: "+serviceLookupError.message,true);
+    return;
+  }
+  if(!serviceRow){
+    const created=await db.from("services").insert({service_name:skillName})
+      .select("id,service_name").single();
+    if(created.error){
+      msg("सेवा सूची में नहीं जुड़ी: "+created.error.message,true);
+      return;
+    }
+    serviceRow=created.data;
+  }
+
   const {data,error}=await db.from("provider_skills")
-    .insert({
-      provider_id:currentUser.id,
-      skill_name:skillName
-    })
-    .select("id,skill_name")
+    .insert({provider_id:currentUser.id,skill_name:skillName,service_id:serviceRow.id,price})
+    .select("id,skill_name,service_id,price")
     .single();
 
   if(error){
-    msg("Skill नहीं जुड़ी: "+error.message,true);
+    msg("सेवा नहीं जुड़ी: "+error.message,true);
     return;
   }
 
   providerCustomSkills.push(data);
   input.value="";
+  if(priceInput) priceInput.value="";
   renderProviderSkills();
   await syncProviderSkillsToOldProfile();
-  msg("नई Skill सफलतापूर्वक जोड़ दी गई!");
-
-  // सभी Users की Search और Featured सूची तुरंत Refresh करें
   await loadProviders();
+  msg("आपकी नई सेवा सफलतापूर्वक जुड़ गई!");
+}
+
+// Customer के चुने हुए Provider की अपनी सेवाएँ दिखाएँ
+async function loadBookingServices(){
+  const providerId=document.getElementById("providerSelect")?.value;
+  const select=document.getElementById("serviceSelect");
+  const priceBox=document.getElementById("bookingServicePrice");
+  if(!select) return;
+  if(!providerId){
+    select.innerHTML='<option value="">पहले Provider चुनें</option>';
+    if(priceBox) priceBox.textContent="";
+    return;
+  }
+  select.innerHTML='<option value="">सेवाएँ लोड हो रही हैं...</option>';
+  const {data,error}=await db.from("provider_skills")
+    .select("id,skill_name,service_id,price")
+    .eq("provider_id",providerId)
+    .order("created_at",{ascending:true});
+  if(error){
+    select.innerHTML='<option value="">सेवाएँ लोड नहीं हुईं</option>';
+    msg("Provider की सेवाएँ लोड नहीं हुईं: "+error.message,true);
+    return;
+  }
+  const available=(data||[]).filter(x=>x.service_id);
+  select.innerHTML=available.length
+    ?'<option value="">अपना काम चुनें</option>'+available.map(x=>
+      `<option value="${esc(x.service_id)}" data-price="${x.price===null||x.price===undefined?"":esc(x.price)}">${esc(x.skill_name)}${x.price===null||x.price===undefined?"":" — ₹"+esc(x.price)}</option>`
+    ).join("")
+    :'<option value="">इस Provider ने अभी सेवाएँ नहीं जोड़ी हैं</option>';
+  if(priceBox) priceBox.textContent=available.length?"इस Provider की उपलब्ध सेवाओं में से अपना काम चुनें।":"Provider से संपर्क करके सेवा जुड़वाएँ।";
+  select.onchange=()=>{
+    const option=select.options[select.selectedIndex];
+    const price=option?.dataset?.price;
+    if(priceBox) priceBox.textContent=select.value?(price?"इस सेवा की कीमत: ₹"+price:"कीमत Provider से पूछें"):"";
+  };
 }
 
 async function removeProviderSkill(skillId){
@@ -2134,6 +2189,7 @@ async function createBooking(){
 
   const providerId=document.getElementById("providerSelect").value;
   const serviceId=document.getElementById("serviceSelect").value;
+  const selectedService=document.getElementById("serviceSelect").selectedOptions[0];
   const date=document.getElementById("bookingDate").value;
   const address=document.getElementById("bookingAddress").value.trim();
 
@@ -2179,6 +2235,7 @@ async function createBooking(){
 
   msg("आपकी Booking भेज दी गई है!");
   document.getElementById("bookingAddress").value="";
+  document.getElementById("serviceSelect").selectedIndex=0;
   await loadBookings();
   await refreshNotificationCount();
 }
@@ -2747,10 +2804,12 @@ db.auth.onAuthStateChange((event,session)=>{
         <textarea id="providerDescription" placeholder="अपने काम और सेवाओं के बारे में लिखें"></textarea>
 
         <div class="kc-edit-divider"></div>
-        <h3 class="kc-edit-heading">💡 मेरी अतिरिक्त Skills</h3>
-        <label>नई Skill जोड़ें</label>
-        <input id="newProviderSkill" maxlength="60" placeholder="जैसे Solar Repair, CCTV fitting">
-        <button type="button" class="kc-profile-skill-btn" onclick="addProviderSkill()">＋ Skill जोड़ें</button>
+        <h3 class="kc-edit-heading">🛠️ मेरी सेवाएँ और कीमतें</h3>
+        <label>नई सेवा का नाम</label>
+        <input id="newProviderSkill" maxlength="60" placeholder="जैसे घर की लाइट ठीक करना, पंखा लगाना">
+        <label>इस सेवा की कीमत (₹) — वैकल्पिक</label>
+        <input id="newProviderSkillPrice" type="number" min="0" step="1" placeholder="खाली छोड़ सकते हैं">
+        <button type="button" class="kc-profile-skill-btn" onclick="addProviderSkill()">＋ सेवा जोड़ें</button>
         <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
         
 <div class="kc-edit-divider"></div>
@@ -2794,6 +2853,7 @@ function openProfile() {
   document.getElementById("providerLocation").value = p.location || "";
   document.getElementById("providerDescription").value = p.description || "";
   document.getElementById("newProviderSkill").value = "";
+  if(document.getElementById("newProviderSkillPrice")) document.getElementById("newProviderSkillPrice").value = "";
 
   document.getElementById("profileSkillsBox").classList.remove("hidden");
 
