@@ -10,8 +10,12 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#172033}
-header{background:#1459c7;color:white;padding:18px 20px;display:flex;justify-content:space-between;align-items:center}
-header h2{margin:0}
+header{background:#1459c7;color:white;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h2{margin:0;font-size:20px}
+.kc-header-user{display:flex;align-items:center;gap:10px;min-width:0}
+.kc-header-user h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#globalBackButton{margin:0;padding:8px 12px;min-width:40px;background:#ffffff;color:#1459c7;font-size:20px}
+@media(max-width:600px){header{padding:12px}.kc-header-user h2{font-size:17px}}
 main{max-width:950px;margin:25px auto;padding:0 14px}
 .card{background:white;padding:20px;border-radius:14px;margin-bottom:16px;box-shadow:0 3px 14px #0000000c}
 input,select,textarea{width:100%;padding:12px;margin:7px 0 13px;border:1px solid #ccd5e3;border-radius:8px;font-size:15px}
@@ -572,20 +576,13 @@ body.kc-dark .kc-notification-item.unread{background:#172b49;border-color:#477bc
 body.kc-dark .kc-notification-item p{color:#cbd5e1}
 
 
-/* FINAL NAVIGATION + BOOKING CONTACT CARD */
-.kc-page-backbar{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 12px;background:#fff;border:1px solid #e4eaf5;border-radius:13px;box-shadow:0 3px 12px rgba(20,40,80,.05)}
-.kc-page-backbar button{margin:0;min-width:92px}
-.kc-page-backbar strong{color:#172b4d;font-size:16px}
 .kc-booking-provider-card{padding:14px;margin:10px 0 12px;border:1px solid #cfe0fb;border-radius:13px;background:#f4f8ff;color:#203653;line-height:1.55}
 .kc-booking-provider-card p{margin:5px 0 0;color:#60718a;font-size:13px}
 .kc-booking-provider-card .kc-provider-contact-line{margin-top:7px;font-size:13px;overflow-wrap:anywhere}
 .kc-change-provider-btn{margin:0 0 12px}
 .kc-chat-heading{display:flex;align-items:center;gap:12px}
 .kc-chat-heading h3{margin:0}
-@media(max-width:600px){.kc-page-backbar{position:sticky;top:0;z-index:20}.kc-page-backbar strong{font-size:14px}.kc-page-backbar button{padding:10px 12px}}
-body.kc-dark .kc-page-backbar,body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-color:#374151}
-body.kc-dark .kc-page-backbar strong{color:#f3f4f6}
-
+body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-color:#374151}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -593,7 +590,10 @@ body.kc-dark .kc-page-backbar strong{color:#f3f4f6}
 
 <body>
 <header>
-  <h2>KaamConnect</h2>
+  <div class="kc-header-user">
+    <button id="globalBackButton" type="button" class="secondary hidden" onclick="goBackPage()" aria-label="वापस">←</button>
+    <h2 id="headerUserName">KaamConnect</h2>
+  </div>
   <div class="kc-header-actions">
     <button id="notificationBell" class="kc-notification-bell hidden" title="Notifications" onclick="openNotifications()" aria-label="Notifications">🔔<span id="notificationCount" class="kc-notification-count hidden">0</span></button>
     <button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button>
@@ -667,10 +667,6 @@ body.kc-dark .kc-page-backbar strong{color:#f3f4f6}
 </section>
 
 <section id="mainDashboard" class="hidden">
-  <div id="pageBackBar" class="kc-page-backbar hidden">
-    <button type="button" class="secondary" onclick="goBackPage()">← वापस</button>
-    <strong id="pageBackTitle">KaamConnect</strong>
-  </div>
   <!-- HOME -->
   
 <section id="homePage" class="dashboard-page active">
@@ -731,8 +727,20 @@ body.kc-dark .kc-page-backbar strong{color:#f3f4f6}
       </div>
       <select id="providerSelect" class="hidden" aria-hidden="true" tabindex="-1" onchange="loadBookingServices()"></select>
       <button type="button" class="secondary kc-change-provider-btn" onclick="showPage('homePage',document.querySelector('#bottomNav button:nth-child(1)'))">← दूसरा Provider चुनें</button>
-      <label>कौन-सा काम करवाना है?</label>
-      <select id="serviceSelect"><option value="">पहले Provider चुनें</option></select>
+      <label>अपना काम चुनें</label>
+      <div class="kc-work-mode" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">
+        <button type="button" id="workSearchModeBtn" class="secondary" onclick="setBookingWorkMode('search')">🔍 Search</button>
+        <button type="button" id="workCustomModeBtn" class="secondary" onclick="setBookingWorkMode('custom')">✍️ Type Custom Work</button>
+      </div>
+      <div id="bookingWorkSearchBox">
+        <input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" placeholder="Provider की Skill खोजें..." oninput="filterBookingWorkOptions(this.value)">
+        <datalist id="bookingWorkSuggestions"></datalist>
+        <select id="serviceSelect" onchange="chooseBookingWork(this.value)"><option value="">पहले Provider चुनें</option></select>
+      </div>
+      <div id="bookingWorkCustomBox" class="hidden">
+        <input id="customBookingWork" type="text" maxlength="100" placeholder="जैसे: घर की पानी की टंकी साफ करना">
+        <p class="small">अपना काम लिखें। Provider उसे देखकर Booking Accept या Reject कर सकता है।</p>
+      </div>
       <div id="bookingServicePrice" class="small"></div>
       <label>बुकिंग की तारीख</label>
       <input id="bookingDate" type="date">
@@ -1074,6 +1082,8 @@ function showOnly(id){
   if(target) target.classList.remove("hidden");
 
   const loggedIn=id==="mainDashboard";
+  const backButton=document.getElementById("globalBackButton");
+  if(backButton) backButton.classList.toggle("hidden",!loggedIn || kcCurrentPage==="homePage");
   document.getElementById("logoutBtn").classList.toggle("hidden",!loggedIn);
   const bell=document.getElementById("notificationBell");
   if(bell) bell.classList.toggle("hidden",!loggedIn);
@@ -1427,11 +1437,9 @@ function showPage(pageId,button,fromPopState=false){
   });
   document.querySelectorAll("#bottomNav button").forEach(btn=>btn.classList.remove("active"));
   if(button) button.classList.add("active");
-  const backBar=document.getElementById("pageBackBar");
-  if(backBar){
-    backBar.classList.toggle("hidden",pageId==="homePage");
-    const title=document.getElementById("pageBackTitle");
-    if(title) title.textContent=kcPageTitles[pageId]||"KaamConnect";
+  const backButton=document.getElementById("globalBackButton");
+  if(backButton){
+    backButton.classList.toggle("hidden",pageId==="homePage" || document.getElementById("mainDashboard")?.classList.contains("hidden"));
   }
   if(pageId==="bookingsPage") loadBookings();
   if(pageId==="profilePage") updateDashboardProfileCard();
@@ -1673,8 +1681,9 @@ async function loadApp(user){
 
   currentProfile=profile;
   showOnly("mainDashboard");
-  document.getElementById("dashboardWelcome").textContent=
-    "नमस्ते, "+(profile.full_name||"KaamConnect User");
+  const greeting="नमस्ते, "+(profile.full_name||"KaamConnect User");
+  document.getElementById("dashboardWelcome").textContent=greeting;
+  document.getElementById("headerUserName").textContent=profile.full_name||"KaamConnect User";
 
   await loadServices();
   await loadProviders();
@@ -2068,9 +2077,10 @@ function selectProviderForBooking(providerId){
   const card=document.getElementById("bookingProviderCard");
   if(card){
     const place=provider.location||provider.city||"पता Provider की Profile में उपलब्ध नहीं है";
-    card.innerHTML=`<b>👷 ${esc(provider.full_name||"Service Provider")}</b><p>${esc(provider.service_category||"Service Provider")}</p><div class="kc-provider-contact-line">📍 ${esc(place)}</div><div class="kc-provider-contact-line">📱 मोबाइल नंबर Booking भेजने के बाद यहाँ दिखेगा।</div>`;
+    card.innerHTML=`<b>👷 ${esc(provider.full_name||"Service Provider")}</b><p>${esc(provider.service_category||"Service Provider")}</p><div class="kc-provider-contact-line">📍 ${esc(place)}</div><div class="kc-provider-contact-line">📱 मोबाइल नंबर Provider के Booking Accept करने के बाद मिलेगा।</div>`;
   }
   showPage("explorePage",document.querySelector("#bottomNav button:nth-child(2)"));
+  setBookingWorkMode("search");
   loadBookingServices();
   document.getElementById("bookingDate").scrollIntoView({behavior:"smooth",block:"center"});
   msg("Provider चुन लिया गया है। अब काम, तारीख और अपना पता भरें।");
@@ -2190,14 +2200,53 @@ async function addProviderSkill(){
   msg("आपकी नई सेवा सफलतापूर्वक जुड़ गई!");
 }
 
+// Booking में काम खोजने या Custom काम लिखने का mode
+let kcBookingWorkMode="search";
+let kcBookingAvailableSkills=[];
+function setBookingWorkMode(mode){
+  kcBookingWorkMode=mode==="custom"?"custom":"search";
+  document.getElementById("bookingWorkSearchBox")?.classList.toggle("hidden",kcBookingWorkMode!=="search");
+  document.getElementById("bookingWorkCustomBox")?.classList.toggle("hidden",kcBookingWorkMode!=="custom");
+  document.getElementById("workSearchModeBtn")?.classList.toggle("secondary",kcBookingWorkMode!=="search");
+  document.getElementById("workCustomModeBtn")?.classList.toggle("secondary",kcBookingWorkMode!=="custom");
+  const price=document.getElementById("bookingServicePrice");
+  if(price) price.textContent=kcBookingWorkMode==="custom"?"Custom काम Provider की मंजूरी के लिए भेजा जाएगा।":"";
+}
+function filterBookingWorkOptions(query){
+  const select=document.getElementById("serviceSelect");
+  if(!select) return;
+  const q=normalizeSearchText(query);
+  const matches=kcBookingAvailableSkills.filter(x=>!q||providerSkillMatches(x.skill_name,q));
+  select.innerHTML='<option value="">अपनी Skill चुनें</option>'+matches.map(x=>`<option value="${esc(x.service_id)}" data-price="${x.price===null||x.price===undefined?"":esc(x.price)}">${esc(x.skill_name)}${x.price===null||x.price===undefined?"":" — ₹"+esc(x.price)}</option>`).join("");
+  if(q && matches.length===1){select.value=String(matches[0].service_id);chooseBookingWork(select.value);}
+}
+function providerSkillMatches(skillName,query){
+  const skill=normalizeSearchText(skillName);
+  const terms=getExpandedSearchTerms(query);
+  return terms.some(t=>t.length>1&&(skill.includes(t)||t.includes(skill))) || skill.split(" ").some(w=>query.split(" ").some(q=>q.length>=3&&(w.includes(q)||q.includes(w))));
+}
+function chooseBookingWork(serviceId){
+  const select=document.getElementById("serviceSelect");
+  const opt=select?.options[select.selectedIndex];
+  const price=opt?.dataset?.price;
+  const priceBox=document.getElementById("bookingServicePrice");
+  if(priceBox) priceBox.textContent=serviceId?(price?"इस सेवा की कीमत: ₹"+price:"कीमत Provider से पूछें"):"";
+  const skill=kcBookingAvailableSkills.find(x=>String(x.service_id)===String(serviceId));
+  const search=document.getElementById("bookingWorkSearch");
+  if(skill&&search) search.value=skill.skill_name;
+}
+
 // Customer के चुने हुए Provider की अपनी सेवाएँ दिखाएँ
 async function loadBookingServices(){
   const providerId=document.getElementById("providerSelect")?.value;
   const select=document.getElementById("serviceSelect");
   const priceBox=document.getElementById("bookingServicePrice");
+  const datalist=document.getElementById("bookingWorkSuggestions");
   if(!select) return;
+  kcBookingAvailableSkills=[];
   if(!providerId){
     select.innerHTML='<option value="">पहले Provider चुनें</option>';
+    if(datalist) datalist.innerHTML="";
     if(priceBox) priceBox.textContent="";
     return;
   }
@@ -2211,18 +2260,17 @@ async function loadBookingServices(){
     msg("Provider की सेवाएँ लोड नहीं हुईं: "+error.message,true);
     return;
   }
-  const available=(data||[]).filter(x=>x.service_id);
-  select.innerHTML=available.length
-    ?'<option value="">अपना काम चुनें</option>'+available.map(x=>
-      `<option value="${esc(x.service_id)}" data-price="${x.price===null||x.price===undefined?"":esc(x.price)}">${esc(x.skill_name)}${x.price===null||x.price===undefined?"":" — ₹"+esc(x.price)}</option>`
-    ).join("")
+  kcBookingAvailableSkills=(data||[]).filter(x=>x.service_id);
+  if(datalist) datalist.innerHTML=kcBookingAvailableSkills.map(x=>`<option value="${esc(x.skill_name)}"></option>`).join("");
+  select.innerHTML=kcBookingAvailableSkills.length
+    ?'<option value="">अपनी Skill चुनें</option>'+kcBookingAvailableSkills.map(x=>`<option value="${esc(x.service_id)}" data-price="${x.price===null||x.price===undefined?"":esc(x.price)}">${esc(x.skill_name)}${x.price===null||x.price===undefined?"":" — ₹"+esc(x.price)}</option>`).join("")
     :'<option value="">इस Provider ने अभी सेवाएँ नहीं जोड़ी हैं</option>';
-  if(priceBox) priceBox.textContent=available.length?"इस Provider की उपलब्ध सेवाओं में से अपना काम चुनें।":"Provider से संपर्क करके सेवा जुड़वाएँ।";
-  select.onchange=()=>{
-    const option=select.options[select.selectedIndex];
-    const price=option?.dataset?.price;
-    if(priceBox) priceBox.textContent=select.value?(price?"इस सेवा की कीमत: ₹"+price:"कीमत Provider से पूछें"):"";
-  };
+  const search=document.getElementById("bookingWorkSearch");
+  if(search) search.value="";
+  const custom=document.getElementById("customBookingWork");
+  if(custom) custom.value="";
+  setBookingWorkMode("search");
+  if(priceBox) priceBox.textContent=kcBookingAvailableSkills.length?"Search में इसी Provider की Skills दिखाई देंगी।":"Provider ने अभी Skills नहीं जोड़ी हैं। आप Custom Work लिख सकते हैं।";
 }
 
 async function removeProviderSkill(skillId){
@@ -2256,44 +2304,55 @@ async function createBooking(){
   if(!currentUser){msg("पहले Login करें।",true);return;}
 
   const providerId=document.getElementById("providerSelect").value;
-  const serviceId=document.getElementById("serviceSelect").value;
+  let serviceId=document.getElementById("serviceSelect").value;
+  const customWork=document.getElementById("customBookingWork")?.value.trim()||"";
   const date=document.getElementById("bookingDate").value;
   const address=document.getElementById("bookingAddress").value.trim();
 
-  if(!providerId||!serviceId||!date||!address){
-    msg("कृपया Provider, काम, तारीख और पूरा पता जाँचें।",true);
+  if(!providerId||!date||!address||(kcBookingWorkMode==="search"&&!serviceId)||(kcBookingWorkMode==="custom"&&customWork.length<2)){
+    msg("Provider, काम, तारीख और पूरा पता जाँचें।",true);
     return;
   }
-  if(date<localDate()){
-    msg("पुरानी तारीख नहीं चुन सकते।",true);
-    return;
-  }
+  if(date<localDate()){msg("पुरानी तारीख नहीं चुन सकते।",true);return;}
 
   const bookingButton=document.querySelector('#explorePage button[onclick="createBooking()"]');
   kcBookingSubmitting=true;
   if(bookingButton){bookingButton.disabled=true;bookingButton.textContent="Booking भेजी जा रही है...";}
   try{
+    let serviceName="";
+    if(kcBookingWorkMode==="custom"){
+      serviceName=customWork;
+      let {data:existing,error:lookupError}=await db.from("services")
+        .select("id,service_name").ilike("service_name",customWork).limit(1).maybeSingle();
+      if(lookupError) throw lookupError;
+      if(existing) serviceId=existing.id;
+      else{
+        const created=await db.from("services").insert({service_name:customWork})
+          .select("id,service_name").single();
+        if(created.error) throw created.error;
+        serviceId=created.data.id;
+      }
+    }else{
+      const chosen=kcBookingAvailableSkills.find(x=>String(x.service_id)===String(serviceId));
+      serviceName=chosen?.skill_name||"चुना हुआ काम";
+    }
+
     const bookingId=crypto.randomUUID();
     const {error}=await db.from("bookings").insert({
-      id:bookingId,
-      customer_id:currentUser.id,
-      provider_id:providerId,
-      service_id:Number(serviceId),
-      booking_date:date,
-      address,
-      status:"pending"
+      id:bookingId,customer_id:currentUser.id,provider_id:providerId,
+      service_id:serviceId,booking_date:date,address,status:"pending"
     });
-    if(error){msg("Booking नहीं हुई: "+error.message,true);return;}
+    if(error) throw error;
 
-    const {data:pushData,error:pushError}=await db.functions.invoke("send-push",{
-      body:{action:"new_booking",booking_id:bookingId}
-    });
+    const {data:pushData,error:pushError}=await db.functions.invoke("send-push",{body:{action:"new_booking",booking_id:bookingId}});
     if(pushError) console.error("Push notification error:",pushError);
     else console.log("Push response:",pushData);
 
-    msg("आपकी Booking भेज दी गई है! Provider की जानकारी आपकी Bookings में दिखेगी।");
+    msg("आपकी Booking भेज दी गई है! Provider के Accept करने के बाद ही मोबाइल नंबर दिखेगा।");
     document.getElementById("bookingAddress").value="";
     document.getElementById("serviceSelect").selectedIndex=0;
+    document.getElementById("bookingWorkSearch").value="";
+    document.getElementById("customBookingWork").value="";
     await loadBookings();
     await refreshNotificationCount();
     showPage("bookingsPage",document.querySelector("#bottomNav button:nth-child(3)"));
@@ -2423,7 +2482,7 @@ async function loadBookings(){
       <div class="item">
         <b>${esc(b.service_name||"Service")}</b>
         <p>👷 Provider का नाम: <b>${esc(contact.provider_name||b.provider_name||"Provider")}</b></p>
-        <p>📱 मोबाइल नंबर: ${phoneHref?`<a href="tel:${esc(phoneHref)}">${esc(phone)}</a>`:"अभी उपलब्ध नहीं"}</p>
+        <p>📱 मोबाइल नंबर: ${b.status==="accepted"?(phoneHref?`<a href="tel:${esc(phoneHref)}">${esc(phone)}</a>`:"Provider ने नंबर उपलब्ध नहीं कराया"):(b.status==="pending"?"Provider के Booking Accept करने के बाद मिलेगा":"उपलब्ध नहीं")}</p>
         <p>📍 Provider का पता: ${esc(contact.provider_address||"Profile में पता उपलब्ध नहीं")}</p>
         <p>📅 तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>🏠 आपका दिया हुआ पता: ${esc(b.address)}</p>
