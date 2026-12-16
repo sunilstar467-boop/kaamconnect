@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+\<!DOCTYPE html>
 <html lang="hi">
 <head>
   <link rel="manifest" href="./manifest.json">
@@ -297,6 +297,15 @@ body.dashboard-active main{
   line-height:1.5;
   margin:12px 0;
 }
+/* PUBLIC PROVIDER REVIEWS */
+.kc-public-review-toggle{width:100%;margin-top:10px;background:#eef4ff;color:#1459c7;font-weight:700}
+.kc-public-reviews{margin-top:10px;padding:12px;border:1px solid #e5eaf2;border-radius:12px;background:#fbfdff}
+.kc-public-review{padding:10px 0;border-bottom:1px solid #e8edf5}
+.kc-public-review:last-child{border-bottom:0}
+.kc-public-review p{margin:6px 0;color:#475569;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.kc-public-review small{color:#94a3b8;font-size:11px}
+.kc-review-summary{font-weight:700;color:#243858;margin-bottom:8px}
+
 .kc-provider-book-btn{
   width:100%;
   background:#1764c0;
@@ -1733,6 +1742,11 @@ function renderFeaturedUsers(){
 
   const top=(providers||[])
     .filter(p=>p.service_category||p.description||p.custom_skills?.length)
+    .sort((a,b)=>{
+      const ratingDiff=Number(b.average_rating||0)-Number(a.average_rating||0);
+      if(ratingDiff!==0) return ratingDiff;
+      return Number(b.review_count||0)-Number(a.review_count||0);
+    })
     .slice(0,6);
 
   box.innerHTML=top.length?top.map(p=>`
@@ -1761,6 +1775,10 @@ function renderFeaturedUsers(){
       <button onclick="selectProviderForBooking('${esc(p.id)}');showPage('explorePage',document.querySelector('#bottomNav button:nth-child(2)'))">
         Book करें →
       </button>
+      <button class="kc-public-review-toggle" onclick="togglePublicProviderReviews('${esc(p.id)}',this)">
+        ⭐ Reviews देखें
+      </button>
+      <div class="kc-public-reviews hidden" id="publicReviews_${esc(p.id)}"></div>
 
     </div>
   `).join(""):"अभी कोई Service Profile उपलब्ध नहीं है।";
@@ -1863,6 +1881,58 @@ function providerMatchesSearch(provider,query){
 
 
 
+async function togglePublicProviderReviews(providerId,button){
+  // Button के ठीक बाद वाला Panel लें ताकि Home और Search cards के IDs आपस में न टकराएँ।
+  const panel=button?.nextElementSibling || document.getElementById("publicReviews_"+providerId);
+  if(!panel) return;
+
+  const isOpen=!panel.classList.contains("hidden");
+  if(isOpen){
+    panel.classList.add("hidden");
+    if(button) button.textContent="⭐ Reviews देखें";
+    return;
+  }
+
+  panel.classList.remove("hidden");
+  if(button) button.textContent="Reviews बंद करें";
+
+  if(panel.dataset.loaded==="yes") return;
+  panel.textContent="Reviews लोड हो रहे हैं...";
+
+  const {data,error}=await db
+    .from("reviews")
+    .select("rating,review_text,created_at")
+    .eq("provider_id",providerId)
+    .order("created_at",{ascending:false})
+    .limit(50);
+
+  if(error){
+    panel.textContent="Reviews लोड नहीं हो सके। कृपया दोबारा कोशिश करें।";
+    console.error("Public reviews error:",error);
+    return;
+  }
+
+  const reviews=data||[];
+  if(!reviews.length){
+    panel.textContent="अभी इस Provider का कोई Review नहीं है।";
+    panel.dataset.loaded="yes";
+    return;
+  }
+
+  const average=reviews.reduce((sum,r)=>sum+Number(r.rating||0),0)/reviews.length;
+  panel.innerHTML=`
+    <div class="kc-review-summary">⭐ ${average.toFixed(1)} / 5 · ${reviews.length} Reviews</div>
+    ${reviews.map(r=>`
+      <div class="kc-public-review">
+        <b>${"⭐".repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</b>
+        <p>${esc(r.review_text||"ग्राहक ने केवल Rating दी है।")}</p>
+        <small>${esc(r.created_at?new Date(r.created_at).toLocaleDateString("hi-IN"):"")}</small>
+      </div>
+    `).join("")}
+  `;
+  panel.dataset.loaded="yes";
+}
+
 function renderProviderSearchResults(query=""){
   const list=document.getElementById("providerList");
   if(!list) return;
@@ -1920,6 +1990,10 @@ function renderProviderSearchResults(query=""){
         onclick="selectProviderForBooking('${esc(p.id)}')">
         Book Now →
       </button>
+      <button class="kc-public-review-toggle" onclick="togglePublicProviderReviews('${esc(p.id)}',this)">
+        ⭐ Reviews देखें
+      </button>
+      <div class="kc-public-reviews hidden" id="publicReviews_${esc(p.id)}"></div>
 
     </div>
   `).join(""):(query
@@ -2027,10 +2101,8 @@ async function addProviderSkill(){
   await syncProviderSkillsToOldProfile();
   msg("नई Skill सफलतापूर्वक जोड़ दी गई!");
 
-  // Customer Search के लिए public list refresh
-  if(currentProfile.role==="provider"){
-    console.log("Custom skill saved for provider search.");
-  }
+  // सभी Users की Search और Featured सूची तुरंत Refresh करें
+  await loadProviders();
 }
 
 async function removeProviderSkill(skillId){
@@ -2049,6 +2121,7 @@ async function removeProviderSkill(skillId){
   providerCustomSkills=providerCustomSkills.filter(item=>item.id!==skillId);
   renderProviderSkills();
   await syncProviderSkillsToOldProfile();
+  await loadProviders();
   msg("Skill हटा दी गई।");
 }
 
@@ -2313,6 +2386,10 @@ async function submitReview(bookingId,providerId){
 
   msg("आपका Rating और Review सेव हो गया!");
   await loadBookings();
+  await loadProviders();
+  if(document.getElementById("providerReviews")){
+    await loadProviderReviews(providerId);
+  }
 }
 
 // Update Booking
