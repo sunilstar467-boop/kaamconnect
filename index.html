@@ -583,13 +583,6 @@ body.kc-dark .kc-notification-item p{color:#cbd5e1}
 .kc-chat-heading{display:flex;align-items:center;gap:12px}
 .kc-chat-heading h3{margin:0}
 body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-color:#374151}
-
-.kc-availability-status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;margin:6px 0;background:#fee2e2;color:#991b1b}
-.kc-availability-status.is-on{background:#dcfce7;color:#166534}
-.kc-availability-control{margin:14px 0;padding:14px;border:1px solid #dbeafe;border-radius:14px;background:#f8fbff}
-.kc-availability-control button{border:0;border-radius:10px;padding:11px 16px;font-weight:800;background:#16a34a;color:white;cursor:pointer}
-.kc-availability-control button:disabled{opacity:.55;cursor:not-allowed}
-.kc-availability-control p{font-size:13px;color:#475569;margin:8px 0 0}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -759,14 +752,13 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
   <!-- BOOKINGS -->
   <section id="bookingsPage" class="dashboard-page">
     <div class="card">
-      <h2>मेरी भेजी हुई Bookings</h2>
-      <button class="secondary" onclick="loadBookings()">↻</button>
-      <div id="customerBookings"></div>
+      <h2>📥 मुझे मिली हुई Bookings</h2>
+      <p class="small">Customers द्वारा भेजी गई नई Bookings यहाँ सबसे ऊपर दिखेंगी।</p>
+      <div id="providerBookings"></div>
     </div>
     <div class="card">
-      <h2>मुझे मिली हुई Bookings</h2>
-      <button class="secondary" onclick="loadBookings()">↻</button>
-      <div id="providerBookings"></div>
+      <h2>📤 मेरे द्वारा भेजी गई Bookings</h2>
+      <div id="customerBookings"></div>
     </div>
   </section>
 
@@ -1390,7 +1382,11 @@ async function loadNotifications(){
     if(target) target.textContent="Notifications लोड नहीं हुईं: "+error.message;
     console.error(error);return;
   }
-  const rows=data||[];
+  const rows=(data||[]).slice().sort((a,b)=>{
+    const da=new Date(a.created_at||a.booking_date||0).getTime();
+    const dbb=new Date(b.created_at||b.booking_date||0).getTime();
+    return dbb-da;
+  });
   if(!target) return;
   target.innerHTML=rows.length?rows.map(n=>`
     <div class="kc-notification-item ${n.is_read?"":"unread"}" onclick="openNotificationItem('${esc(n.id)}','${esc(n.booking_id||"")}')">
@@ -1792,24 +1788,6 @@ async function loadProviders(){
     }
   }
 
-  // Server-calculated availability: expires automatically after 24 hours.
-  try{
-    const {data:availabilityRows,error:availabilityError}=await db.rpc("get_public_provider_availability");
-    if(availabilityError) throw availabilityError;
-    const availabilityMap={};
-    (availabilityRows||[]).forEach(row=>availabilityMap[row.provider_id]=row);
-    providers=providers.map(p=>({...p,is_available:!!availabilityMap[p.id]?.is_available,available_until:availabilityMap[p.id]?.available_until||null}));
-  }catch(availabilityError){
-    console.error("Availability load error:",availabilityError);
-    providers=providers.map(p=>({...p,is_available:false,available_until:null}));
-  }
-
-  if(currentProfile){
-    const ownAvailability=providers.find(p=>String(p.id)===String(currentUser?.id));
-    currentProfile.is_available=!!ownAvailability?.is_available;
-    currentProfile.available_until=ownAvailability?.available_until||null;
-  }
-
   const select=document.getElementById("providerSelect");
 
   select.innerHTML=providers.length
@@ -1854,7 +1832,6 @@ function renderFeaturedUsers(){
         <p class="kc-feature-category">
           ${esc(p.service_category||"Service Provider")}
         </p>
-        <span class="kc-availability-status ${p.is_available?'is-on':''}">${p.is_available?'🟢 अभी Available':'⚪ अभी Available नहीं'}</span>
 
         <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
 
@@ -2045,7 +2022,6 @@ function renderProviderSearchResults(query=""){
           <span class="kc-provider-category">
             ${esc(p.service_category||"Service Provider")}
           </span>
-          <div><span class="kc-availability-status ${p.is_available?'is-on':''}">${p.is_available?'🟢 अभी Available':'⚪ अभी Available नहीं'}</span></div>
           <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
 
           <p class="kc-provider-rating">
@@ -2448,11 +2424,24 @@ async function saveProviderProfile(){
   msg("आपकी Service Profile Save हो गई! अब दूसरे लोग आपको खोज सकेंगे।");
 }
 
-// Load Bookings
-// Load Bookings - Customer + Provider Both
+// Bookings auto-refresh: every 15 seconds while the Bookings page is open.
+let kcBookingsRefreshTimer=null;
+let kcBookingsLoading=false;
+function startBookingsAutoRefresh(){
+  if(kcBookingsRefreshTimer) return;
+  kcBookingsRefreshTimer=setInterval(()=>{
+    const page=document.getElementById("bookingsPage");
+    if(page?.classList.contains("active") && !document.hidden && currentUser && currentProfile){
+      loadBookings();
+    }
+  },15000);
+}
+startBookingsAutoRefresh();
 
+// Load Bookings - Customer + Provider Both
 async function loadBookings(){
-  if(!currentUser||!currentProfile)return;
+  if(!currentUser||!currentProfile||kcBookingsLoading)return;
+  kcBookingsLoading=true;
 
   const {data,error}=await db.rpc("get_my_bookings");
 
@@ -2570,6 +2559,7 @@ async function loadBookings(){
       </div>
     `).join("")
     :"अभी कोई Booking नहीं आई है।";
+  kcBookingsLoading=false;
 }
 
 async function submitReview(bookingId,providerId){
@@ -3260,33 +3250,7 @@ function updateDashboardProfileCard() {
         <p class="kc-profile-detail">📍 ${esc(p.city||p.location||"शहर / गाँव जोड़ें")}</p>
         ${service}${skills}
       </div>
-    </div>
-    ${p.role==="provider" ? `
-      <div class="kc-availability-control">
-        <b>काम के लिए उपलब्धता</b>
-        <div><span class="kc-availability-status ${p.is_available?'is-on':''}">${p.is_available?'🟢 आप Available हैं':'⚪ आप अभी Available नहीं हैं'}</span></div>
-        <button type="button" onclick="turnOnProviderAvailability()" ${p.is_available?'disabled':''}>${p.is_available?'24 घंटे के लिए ON है':'मैं Available हूँ — ON करें'}</button>
-        <p>${p.is_available?'आपकी उपलब्धता 24 घंटे पूरे होने पर अपने-आप बंद हो जाएगी।':'Customer को आप तभी Available दिखेंगे जब आप यह बटन ON करेंगे।'}</p>
-      </div>` : ``}
-  `;
-}
-
-async function turnOnProviderAvailability(){
-  if(!currentUser || !currentProfile || currentProfile.role!=="provider"){
-    msg("पहले अपनी Service Profile बनाएं।",true);return;
-  }
-  const button=document.querySelector(".kc-availability-control button");
-  if(button){button.disabled=true;button.textContent="ON हो रहा है...";}
-  const {data,error}=await db.rpc("enable_provider_availability");
-  if(error){
-    console.error("Availability update error:",error);
-    msg("Availability ON नहीं हुई: "+error.message,true);
-    if(button){button.disabled=false;button.textContent="मैं Available हूँ — ON करें";}
-    return;
-  }
-  msg("आप 24 घंटे के लिए Available हो गए हैं!");
-  await loadProviders();
-  updateDashboardProfileCard();
+    </div>`;
 }
 
 const oldSaveAccountProfile = saveAccountProfile;
