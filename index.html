@@ -731,13 +731,31 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
     <div class="kc-reels-tabs"><span>आपके लिए</span><button type="button" class="secondary" onclick="loadReels()">↻ Refresh</button></div>
     <div id="reelsFeed"><div class="card">Reels लोड हो रही हैं...</div></div>
 
-    <div id="legacyBookingPanel" class="hidden" aria-hidden="true">
+
+  </section>
+
+  <!-- SEPARATE BOOKING DETAILS PAGE -->
+  <section id="bookingDetailsPage" class="dashboard-page">
+    <div class="card">
+      <button type="button" class="secondary" onclick="showPage('homePage',document.querySelector('#bottomNav button:nth-child(1)'))">← वापस Home</button>
+      <h2>📋 Booking Details</h2>
+      <p class="small">Provider को Booking भेजने के लिए नीचे जानकारी भरें।</p>
       <div id="bookingProviderCard" class="kc-booking-provider-card"></div>
+      <label for="providerSelect">Provider</label>
       <select id="providerSelect" onchange="loadBookingServices()"></select>
-      <div id="bookingWorkSearchBox"><input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" onfocus="filterBookingWorkOptions(this.value)" oninput="filterBookingWorkOptions(this.value)"><datalist id="bookingWorkSuggestions"></datalist></div>
-      <div id="bookingWorkCustomBox" class="hidden"><input id="customBookingWork"></div>
-      <button id="workSearchModeBtn" type="button" onclick="setBookingWorkMode('search')"></button><button id="workCustomModeBtn" type="button" onclick="setBookingWorkMode('custom')"></button>
-      <div id="bookingServicePrice"></div><input id="bookingDate" type="date"><textarea id="bookingAddress"></textarea><button onclick="createBooking()">Booking करें</button>
+      <label for="bookingWorkSearch">कौन-सा काम करवाना है?</label>
+      <div id="bookingWorkSearchBox"><input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" placeholder="काम का नाम खोजें" onfocus="filterBookingWorkOptions(this.value)" oninput="filterBookingWorkOptions(this.value)"><datalist id="bookingWorkSuggestions"></datalist></div>
+      <div id="bookingWorkCustomBox" class="hidden"><input id="customBookingWork" placeholder="अपना काम लिखें"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+        <button id="workSearchModeBtn" type="button" onclick="setBookingWorkMode('search')">Provider की Services</button>
+        <button id="workCustomModeBtn" type="button" class="secondary" onclick="setBookingWorkMode('custom')">अन्य काम लिखें</button>
+      </div>
+      <div id="bookingServicePrice" class="small"></div>
+      <label for="bookingDate">काम करवाने की तारीख</label>
+      <input id="bookingDate" type="date">
+      <label for="bookingAddress">काम का पूरा पता</label>
+      <textarea id="bookingAddress" rows="3" placeholder="मकान नंबर, गाँव/शहर, नजदीकी जगह..."></textarea>
+      <button id="bookingSubmitBtn" type="button" onclick="createBooking()">Confirm Booking</button>
     </div>
   </section>
 
@@ -1573,7 +1591,7 @@ async function markAllNotificationsRead(){
 let kcPageHistory=[];
 let kcCurrentPage="homePage";
 let kcIgnorePopState=false;
-const kcPageTitles={homePage:"Home",explorePage:"KaamConnect Reels",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications"};
+const kcPageTitles={homePage:"Home",explorePage:"KaamConnect Reels",bookingDetailsPage:"Booking Details",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications"};
 
 function showPage(pageId,button,fromPopState=false){
   if(!document.getElementById(pageId)) return;
@@ -2301,22 +2319,23 @@ function renderProviderSearchResults(query=""){
 }
 
 function selectProviderForBooking(providerId){
-  const legacyPanel=document.getElementById("legacyBookingPanel");
-  if(legacyPanel){legacyPanel.classList.remove("hidden");legacyPanel.setAttribute("aria-hidden","false");legacyPanel.style.cssText="display:block;background:var(--card-bg,#fff);padding:16px;border-radius:16px;margin:16px 0";}
   const provider=(providers||[]).find(p=>String(p.id)===String(providerId));
   if(!provider){msg("यह Provider अभी उपलब्ध नहीं है। कृपया दोबारा चुनें।",true);return;}
   const select=document.getElementById("providerSelect");
-  if(select) select.value=providerId;
+  if(select){
+    const exists=[...select.options].some(option=>String(option.value)===String(providerId));
+    if(!exists) select.add(new Option(provider.full_name||"Service Provider",providerId));
+    select.value=providerId;
+  }
   const card=document.getElementById("bookingProviderCard");
   if(card){
     const place=provider.location||provider.city||"पता Provider की Profile में उपलब्ध नहीं है";
     card.innerHTML=`<b>👷 ${esc(provider.full_name||"Service Provider")}</b><p>${esc(provider.service_category||"Service Provider")}</p><div class="kc-provider-contact-line">📍 ${esc(place)}</div><div class="kc-provider-contact-line">📱 मोबाइल नंबर Provider के Booking Accept करने के बाद मिलेगा।</div>`;
   }
-  showPage("explorePage",document.querySelector("#bottomNav button:nth-child(2)"));
   setBookingWorkMode("search");
+  showPage("bookingDetailsPage",null);
   loadBookingServices();
-  document.getElementById("bookingDate").scrollIntoView({behavior:"smooth",block:"center"});
-  msg("Provider चुन लिया गया है। अब काम, तारीख और अपना पता भरें।");
+  msg("Provider चुन लिया गया है। अब Booking की जानकारी भरें।");
 }
 
 
@@ -2543,7 +2562,7 @@ async function createBooking(){
   }
   if(date<localDate()){msg("पुरानी तारीख नहीं चुन सकते।",true);return;}
 
-  const bookingButton=document.querySelector('#explorePage button[onclick="createBooking()"]');
+  const bookingButton=document.getElementById("bookingSubmitBtn");
   kcBookingSubmitting=true;
   if(bookingButton){bookingButton.disabled=true;bookingButton.textContent="Booking भेजी जा रही है...";}
   try{
@@ -2588,7 +2607,7 @@ async function createBooking(){
     msg("Booking में समस्या आई: "+error.message,true);
   }finally{
     kcBookingSubmitting=false;
-    if(bookingButton){bookingButton.disabled=false;bookingButton.textContent="Booking करें";}
+    if(bookingButton){bookingButton.disabled=false;bookingButton.textContent="Confirm Booking";}
   }
 }
 
