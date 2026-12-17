@@ -983,6 +983,20 @@ const messaging = firebase.messaging();
 
 const VAPID_KEY = "BPsoRuEu5qvHkLYsywiWNtjFFYVbqk7QJOli24Ek10KMFdGOSp5PDMiMZijJfRieA4hAzVkNZDAFlVM4kEMw_ZQ";
 
+// Foreground FCM messages are displayed as normal system notifications.
+// Android/browser notification sound remains controlled by device settings.
+if (messaging && typeof messaging.onMessage === "function") {
+  messaging.onMessage(async (payload) => {
+    const n = payload && payload.notification ? payload.notification : {};
+    const data = payload && payload.data ? payload.data : {};
+    await showKaamConnectSystemNotification({
+      id: data.id || ("fcm-" + Date.now()),
+      title: n.title || data.title || "KaamConnect",
+      body: n.body || data.body || "आपके अकाउंट में नया अपडेट आया है।"
+    });
+  });
+}
+
 function notificationStorageKey(){
   return currentUser ? "kc_notifications_enabled_"+currentUser.id : "";
 }
@@ -1516,6 +1530,56 @@ function sendAppFeedback(){
 }
 
 // In-app Notifications
+let kcLastSystemNotificationId = null;
+let kcNotificationBaselineReady = false;
+let kcNotificationBaselineUserId = null;
+let kcSystemNotificationBusy = false;
+
+async function showKaamConnectSystemNotification(row){
+  try{
+    if(!row || !currentUser || !("Notification" in window)) return;
+    if(Notification.permission !== "granted") return;
+    if(localStorage.getItem(notificationStorageKey()) !== "yes") return;
+    if(!("serviceWorker" in navigator)) return;
+    const registration = await navigator.serviceWorker.ready;
+    await registration.showNotification(row.title || "KaamConnect", {
+      body: row.body || "आपके अकाउंट में नया अपडेट आया है।",
+      tag: "kaamconnect-" + row.id,
+      data: { url: window.location.origin + window.location.pathname + "#notificationsPage" },
+      renotify: false
+    });
+  }catch(error){ console.warn("System notification:", error); }
+}
+
+async function checkForNewKaamConnectNotification(){
+  if(!currentUser || kcSystemNotificationBusy) return;
+  kcSystemNotificationBusy = true;
+  try{
+    if(kcNotificationBaselineUserId !== currentUser.id){
+      kcNotificationBaselineUserId = currentUser.id;
+      kcNotificationBaselineReady = false;
+      kcLastSystemNotificationId = null;
+    }
+    const {data,error}=await db.from("notifications")
+      .select("id,title,body,type,booking_id,created_at")
+      .eq("user_id",currentUser.id)
+      .order("created_at",{ascending:false})
+      .limit(1);
+    if(error){ console.warn("System notification check:",error.message); return; }
+    const latest=(data||[])[0];
+    if(!latest){ kcNotificationBaselineReady=true; kcLastSystemNotificationId=null; return; }
+    if(!kcNotificationBaselineReady){
+      kcLastSystemNotificationId=latest.id;
+      kcNotificationBaselineReady=true;
+      return;
+    }
+    if(latest.id && latest.id !== kcLastSystemNotificationId){
+      kcLastSystemNotificationId=latest.id;
+      await showKaamConnectSystemNotification(latest);
+    }
+  }finally{ kcSystemNotificationBusy=false; }
+}
+
 async function refreshNotificationCount(){
   if(!currentUser) return;
   const {count,error}=await db.from("notifications")
@@ -1524,10 +1588,12 @@ async function refreshNotificationCount(){
     .eq("is_read",false);
   if(error){console.warn("Notification count:",error.message);return;}
   const badge=document.getElementById("notificationCount");
-  if(!badge) return;
-  const total=count||0;
-  badge.textContent=total>99?"99+":String(total);
-  badge.classList.toggle("hidden",total===0);
+  if(badge){
+    const total=count||0;
+    badge.textContent=total>99?"99+":String(total);
+    badge.classList.toggle("hidden",total===0);
+  }
+  await checkForNewKaamConnectNotification();
 }
 
 function openNotifications(){
