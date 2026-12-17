@@ -2479,6 +2479,18 @@ function startBookingsAutoRefresh(){
 }
 startBookingsAutoRefresh();
 
+// Booking creation time shown in Indian Standard Time (IST)
+function formatBookingCreatedAt(value){
+  if(!value) return "समय उपलब्ध नहीं";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime())) return "समय उपलब्ध नहीं";
+  return new Intl.DateTimeFormat("hi-IN",{
+    day:"2-digit",month:"short",year:"numeric",
+    hour:"2-digit",minute:"2-digit",hour12:true,
+    timeZone:"Asia/Kolkata"
+  }).format(date);
+}
+
 // Load Bookings - Customer + Provider Both
 async function loadBookings(){
   if(!currentUser||!currentProfile||kcBookingsLoading)return;
@@ -2508,9 +2520,15 @@ async function loadBookings(){
   );
 
   // Customer Bookings
+  const newestFirst=(a,b)=>{
+    const timeA=new Date(a.created_at||0).getTime();
+    const timeB=new Date(b.created_at||0).getTime();
+    return timeB-timeA;
+  };
+
   const customerRows=rows.filter(
     b=>b.customer_id===currentUser.id
-  );
+  ).sort(newestFirst);
 
   const customerTarget=document.getElementById("customerBookings");
   const providerContactMap={};
@@ -2534,7 +2552,8 @@ async function loadBookings(){
         <p>👷 Provider का नाम: <b>${esc(contact.provider_name||b.provider_name||"Provider")}</b></p>
         <p>📱 मोबाइल नंबर: ${b.status==="accepted"?(phoneHref?`<a href="tel:${esc(phoneHref)}">${esc(phone)}</a>`:"Provider ने नंबर उपलब्ध नहीं कराया"):(b.status==="pending"?"Provider के Booking Accept करने के बाद मिलेगा":"उपलब्ध नहीं")}</p>
         <p>📍 Provider का पता: ${esc(contact.provider_address||"Profile में पता उपलब्ध नहीं")}</p>
-        <p>📅 तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
+        <p>🕒 Booking भेजी: <b>${esc(formatBookingCreatedAt(b.created_at))}</b></p>
+        <p>📅 काम की तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>🏠 आपका दिया हुआ पता: ${esc(b.address)}</p>
 
         <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
@@ -2576,14 +2595,15 @@ async function loadBookings(){
 
   const providerRows=rows.filter(
     b=>b.provider_id===currentUser.id
-  );
+  ).sort(newestFirst);
 
   providerTarget.innerHTML=providerRows.length
     ?providerRows.map(b=>`
       <div class="item">
         <b>${esc(b.service_name||"Service")}</b>
         <p>ग्राहक: ${esc(b.customer_name||"Customer")}</p>
-        <p>तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
+        <p>🕒 Booking प्राप्त: <b>${esc(formatBookingCreatedAt(b.created_at))}</b></p>
+        <p>📅 काम की तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>पता: ${esc(b.address)}</p>
 
         <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
