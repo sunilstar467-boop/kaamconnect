@@ -752,13 +752,20 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
   <!-- BOOKINGS -->
   <section id="bookingsPage" class="dashboard-page">
     <div class="card">
-      <h2>📥 मुझे मिली हुई Bookings</h2>
-      <p class="small">Customers द्वारा भेजी गई नई Bookings यहाँ सबसे ऊपर दिखेंगी।</p>
-      <div id="providerBookings"></div>
-    </div>
-    <div class="card">
-      <h2>📤 मेरे द्वारा भेजी गई Bookings</h2>
-      <div id="customerBookings"></div>
+      <h2>मेरी Bookings</h2>
+      <div class="booking-section-tabs" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px;">
+        <button id="incomingBookingsTab" type="button" onclick="showBookingSection('incoming')">📥 मुझे मिली Bookings</button>
+        <button id="outgoingBookingsTab" type="button" class="secondary" onclick="showBookingSection('outgoing')">📤 मेरे द्वारा भेजी गई Bookings</button>
+      </div>
+      <div id="providerBookingsSection">
+        <h3>📥 मुझे मिली हुई Bookings</h3>
+        <p class="small">Customers द्वारा भेजी गई Bookings यहाँ दिखेंगी।</p>
+        <div id="providerBookings"></div>
+      </div>
+      <div id="customerBookingsSection" hidden>
+        <h3>📤 मेरे द्वारा भेजी गई Bookings</h3>
+        <div id="customerBookings"></div>
+      </div>
     </div>
   </section>
 
@@ -1442,7 +1449,7 @@ function showPage(pageId,button,fromPopState=false){
   if(backButton){
     backButton.classList.toggle("hidden",pageId==="homePage" || document.getElementById("mainDashboard")?.classList.contains("hidden"));
   }
-  if(pageId==="bookingsPage") loadBookings();
+  if(pageId==="bookingsPage"){ showBookingSection("incoming"); loadBookings(); }
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
@@ -2424,6 +2431,19 @@ async function saveProviderProfile(){
   msg("आपकी Service Profile Save हो गई! अब दूसरे लोग आपको खोज सकेंगे।");
 }
 
+// Switch between incoming and outgoing booking lists.
+function showBookingSection(section){
+  const incoming=section!=="outgoing";
+  const incomingSection=document.getElementById("providerBookingsSection");
+  const outgoingSection=document.getElementById("customerBookingsSection");
+  const incomingTab=document.getElementById("incomingBookingsTab");
+  const outgoingTab=document.getElementById("outgoingBookingsTab");
+  if(incomingSection) incomingSection.hidden=!incoming;
+  if(outgoingSection) outgoingSection.hidden=incoming;
+  if(incomingTab){incomingTab.classList.toggle("secondary",!incoming);incomingTab.setAttribute("aria-pressed",String(incoming));}
+  if(outgoingTab){outgoingTab.classList.toggle("secondary",incoming);outgoingTab.setAttribute("aria-pressed",String(!incoming));}
+}
+
 // Bookings auto-refresh: every 15 seconds while the Bookings page is open.
 let kcBookingsRefreshTimer=null;
 let kcBookingsLoading=false;
@@ -2446,6 +2466,7 @@ async function loadBookings(){
   const {data,error}=await db.rpc("get_my_bookings");
 
   if(error){
+    kcBookingsLoading=false;
     msg("Bookings लोड नहीं हुई: "+error.message,true);
     return;
   }
