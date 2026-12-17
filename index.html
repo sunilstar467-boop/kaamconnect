@@ -726,7 +726,6 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
         <p>Home से अपनी पसंद के Provider पर “Book Now” दबाएँ।</p>
       </div>
       <select id="providerSelect" class="hidden" aria-hidden="true" tabindex="-1" onchange="loadBookingServices()"></select>
-      <button type="button" class="secondary kc-change-provider-btn" onclick="showPage('homePage',document.querySelector('#bottomNav button:nth-child(1)'))">← दूसरा Provider चुनें</button>
       <label>अपना काम चुनें</label>
       <div class="kc-work-mode" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">
         <button type="button" id="workSearchModeBtn" class="secondary" onclick="setBookingWorkMode('search')">🔍 Search</button>
@@ -735,7 +734,6 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
       <div id="bookingWorkSearchBox">
         <input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" placeholder="Provider की Skill खोजें..." oninput="filterBookingWorkOptions(this.value)">
         <datalist id="bookingWorkSuggestions"></datalist>
-        <select id="serviceSelect" onchange="chooseBookingWork(this.value)"><option value="">पहले Provider चुनें</option></select>
       </div>
       <div id="bookingWorkCustomBox" class="hidden">
         <input id="customBookingWork" type="text" maxlength="100" placeholder="जैसे: घर की पानी की टंकी साफ करना">
@@ -2213,12 +2211,13 @@ function setBookingWorkMode(mode){
   if(price) price.textContent=kcBookingWorkMode==="custom"?"Custom काम Provider की मंजूरी के लिए भेजा जाएगा।":"";
 }
 function filterBookingWorkOptions(query){
-  const select=document.getElementById("serviceSelect");
-  if(!select) return;
+  const datalist=document.getElementById("bookingWorkSuggestions");
   const q=normalizeSearchText(query);
   const matches=kcBookingAvailableSkills.filter(x=>!q||providerSkillMatches(x.skill_name,q));
-  select.innerHTML='<option value="">अपनी Skill चुनें</option>'+matches.map(x=>`<option value="${esc(x.service_id)}" data-price="${x.price===null||x.price===undefined?"":esc(x.price)}">${esc(x.skill_name)}${x.price===null||x.price===undefined?"":" — ₹"+esc(x.price)}</option>`).join("");
-  if(q && matches.length===1){select.value=String(matches[0].service_id);chooseBookingWork(select.value);}
+  if(datalist) datalist.innerHTML=matches.map(x=>`<option value="${esc(x.skill_name)}"></option>`).join("");
+  const exact=kcBookingAvailableSkills.find(x=>normalizeSearchText(x.skill_name)===q);
+  const priceBox=document.getElementById("bookingServicePrice");
+  if(priceBox) priceBox.textContent=exact?(exact.price===null||exact.price===undefined?"कीमत Provider से पूछें":"इस सेवा की कीमत: ₹"+exact.price):(q&&matches.length===0?"यह काम इस Provider की Skills में नहीं मिला। Type Custom Work चुनें।":"");
 }
 function providerSkillMatches(skillName,query){
   const skill=normalizeSearchText(skillName);
@@ -2226,45 +2225,34 @@ function providerSkillMatches(skillName,query){
   return terms.some(t=>t.length>1&&(skill.includes(t)||t.includes(skill))) || skill.split(" ").some(w=>query.split(" ").some(q=>q.length>=3&&(w.includes(q)||q.includes(w))));
 }
 function chooseBookingWork(serviceId){
-  const select=document.getElementById("serviceSelect");
-  const opt=select?.options[select.selectedIndex];
-  const price=opt?.dataset?.price;
-  const priceBox=document.getElementById("bookingServicePrice");
-  if(priceBox) priceBox.textContent=serviceId?(price?"इस सेवा की कीमत: ₹"+price:"कीमत Provider से पूछें"):"";
   const skill=kcBookingAvailableSkills.find(x=>String(x.service_id)===String(serviceId));
   const search=document.getElementById("bookingWorkSearch");
   if(skill&&search) search.value=skill.skill_name;
+  filterBookingWorkOptions(search?.value||"");
 }
-
 // Customer के चुने हुए Provider की अपनी सेवाएँ दिखाएँ
 async function loadBookingServices(){
   const providerId=document.getElementById("providerSelect")?.value;
-  const select=document.getElementById("serviceSelect");
   const priceBox=document.getElementById("bookingServicePrice");
   const datalist=document.getElementById("bookingWorkSuggestions");
-  if(!select) return;
   kcBookingAvailableSkills=[];
   if(!providerId){
-    select.innerHTML='<option value="">पहले Provider चुनें</option>';
     if(datalist) datalist.innerHTML="";
     if(priceBox) priceBox.textContent="";
     return;
   }
-  select.innerHTML='<option value="">सेवाएँ लोड हो रही हैं...</option>';
+  if(priceBox) priceBox.textContent="Provider की Skills लोड हो रही हैं...";
   const {data,error}=await db.from("provider_skills")
     .select("id,skill_name,service_id,price")
     .eq("provider_id",providerId)
     .order("created_at",{ascending:true});
   if(error){
-    select.innerHTML='<option value="">सेवाएँ लोड नहीं हुईं</option>';
+    if(priceBox) priceBox.textContent="Skills लोड नहीं हुईं।";
     msg("Provider की सेवाएँ लोड नहीं हुईं: "+error.message,true);
     return;
   }
   kcBookingAvailableSkills=(data||[]).filter(x=>x.service_id);
   if(datalist) datalist.innerHTML=kcBookingAvailableSkills.map(x=>`<option value="${esc(x.skill_name)}"></option>`).join("");
-  select.innerHTML=kcBookingAvailableSkills.length
-    ?'<option value="">अपनी Skill चुनें</option>'+kcBookingAvailableSkills.map(x=>`<option value="${esc(x.service_id)}" data-price="${x.price===null||x.price===undefined?"":esc(x.price)}">${esc(x.skill_name)}${x.price===null||x.price===undefined?"":" — ₹"+esc(x.price)}</option>`).join("")
-    :'<option value="">इस Provider ने अभी सेवाएँ नहीं जोड़ी हैं</option>';
   const search=document.getElementById("bookingWorkSearch");
   if(search) search.value="";
   const custom=document.getElementById("customBookingWork");
@@ -2304,12 +2292,15 @@ async function createBooking(){
   if(!currentUser){msg("पहले Login करें।",true);return;}
 
   const providerId=document.getElementById("providerSelect").value;
-  let serviceId=document.getElementById("serviceSelect").value;
+  let serviceId=null;
+  const searchWork=document.getElementById("bookingWorkSearch")?.value.trim()||"";
+  const selectedSkill=kcBookingAvailableSkills.find(x=>normalizeSearchText(x.skill_name)===normalizeSearchText(searchWork));
+  if(kcBookingWorkMode==="search") serviceId=selectedSkill?.service_id||null;
   const customWork=document.getElementById("customBookingWork")?.value.trim()||"";
   const date=document.getElementById("bookingDate").value;
   const address=document.getElementById("bookingAddress").value.trim();
 
-  if(!providerId||!date||!address||(kcBookingWorkMode==="search"&&!serviceId)||(kcBookingWorkMode==="custom"&&customWork.length<2)){
+  if(!providerId||!date||!address||(kcBookingWorkMode==="search"&&!selectedSkill)||(kcBookingWorkMode==="custom"&&customWork.length<2)){
     msg("Provider, काम, तारीख और पूरा पता जाँचें।",true);
     return;
   }
@@ -2333,7 +2324,7 @@ async function createBooking(){
         serviceId=created.data.id;
       }
     }else{
-      const chosen=kcBookingAvailableSkills.find(x=>String(x.service_id)===String(serviceId));
+      const chosen=selectedSkill;
       serviceName=chosen?.skill_name||"चुना हुआ काम";
     }
 
@@ -2350,7 +2341,6 @@ async function createBooking(){
 
     msg("आपकी Booking भेज दी गई है! Provider के Accept करने के बाद ही मोबाइल नंबर दिखेगा।");
     document.getElementById("bookingAddress").value="";
-    document.getElementById("serviceSelect").selectedIndex=0;
     document.getElementById("bookingWorkSearch").value="";
     document.getElementById("customBookingWork").value="";
     await loadBookings();
