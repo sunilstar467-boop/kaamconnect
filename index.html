@@ -2560,24 +2560,46 @@ ${b.status==="completed"&&!reviewedIds.has(b.booking_id)?`
     b=>b.provider_id===currentUser.id
   ).sort(newestFirst);
 
+  const customerContactMap={};
+  const acceptedProviderRows=providerRows.filter(b=>b.status==="accepted");
+  if(acceptedProviderRows.length){
+    await Promise.all(acceptedProviderRows.map(async booking=>{
+      const {data:contact,error:contactError}=await db.rpc(
+        "get_booking_customer_contact",
+        {p_booking_id:booking.booking_id}
+      );
+      if(contactError){
+        console.warn("Customer contact unavailable:",contactError.message);
+        return;
+      }
+      const row=Array.isArray(contact)?contact[0]:contact;
+      if(row) customerContactMap[booking.booking_id]=row;
+    }));
+  }
+
   providerTarget.innerHTML=providerRows.length
-    ?providerRows.map(b=>`
+    ?providerRows.map(b=>{
+      const contact=customerContactMap[b.booking_id]||{};
+      const customerPhone=String(contact.customer_phone||"");
+      const customerPhoneHref=customerPhone.replace(/[^0-9+]/g,"");
+      return `
       <div class="item">
         <b>${esc(b.service_name||"Service")}</b>
-        <p>ग्राहक: ${esc(b.customer_name||"Customer")}</p>
+        <p>ग्राहक: ${esc(contact.customer_name||b.customer_name||"Customer")}</p>
+        <p>📱 ग्राहक का मोबाइल नंबर: ${b.status==="accepted"?(customerPhoneHref?`<a href="tel:${esc(customerPhoneHref)}">${esc(customerPhone)}</a>`:"ग्राहक ने नंबर उपलब्ध नहीं कराया"):"Booking Accept करने के बाद मिलेगा।"}</p>
+        ${b.status==="accepted"&&customerPhoneHref?`<a style="display:inline-block;background:#1459c7;color:white;padding:12px 17px;border-radius:8px;text-decoration:none;font-size:15px;margin:8px 0" href="tel:${esc(customerPhoneHref)}">📞 ग्राहक को Call करें</a>`:""}
         <p>🕒 Booking प्राप्त: <b>${esc(formatBookingCreatedAt(b.created_at))}</b></p>
-        <p>📅 काम की तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
+        <p>📅 काम की तारीख: <b>${esc(b.booking_date)}</b> | स्थिति: <b>${esc(b.status)}</b></p>
         <p>पता: ${esc(b.address)}</p>
-${b.status==="pending"?`
+        ${b.status==="pending"?`
           <button onclick="updateBooking('${esc(b.booking_id)}','accepted')">Accept</button>
           <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>
         `:""}
-
         ${b.status==="accepted"?`
           <button onclick="updateBooking('${esc(b.booking_id)}','completed')">Completed</button>
         `:""}
       </div>
-    `).join("")
+    `}).join("")
     :"अभी कोई Booking नहीं आई है।";
   kcBookingsLoading=false;
 }
