@@ -2715,7 +2715,7 @@ function showBookingSection(section){
   if(outgoingTab){outgoingTab.classList.toggle("secondary",incoming);outgoingTab.setAttribute("aria-pressed",String(!incoming));}
 }
 
-// Bookings auto-refresh: every 15 seconds while the Bookings page is open.
+// Bookings auto-refresh: every 5 seconds while the Bookings page is open.
 let kcBookingsRefreshTimer=null;
 let kcBookingsLoading=false;
 function startBookingsAutoRefresh(){
@@ -2725,7 +2725,7 @@ function startBookingsAutoRefresh(){
     if(page?.classList.contains("active") && !document.hidden && currentUser && currentProfile){
       loadBookings();
     }
-  },15000);
+  },5000);
 }
 startBookingsAutoRefresh();
 
@@ -3383,6 +3383,49 @@ saveAccountProfile = async function() {
   await oldSaveAccountProfile();
   updateDashboardProfileCard();
 };
+
+
+/* =====================================
+   KAAMCONNECT LIVE DATA AUTO-REFRESH
+   Refreshes visible page data every 5 seconds.
+   Does NOT reload the whole website or interrupt forms/videos.
+===================================== */
+let kcAutoRefreshBusy = false;
+let kcAutoRefreshTimer = null;
+function startKaamConnectAutoRefresh(){
+  if(kcAutoRefreshTimer) return;
+  kcAutoRefreshTimer = setInterval(async ()=>{
+    if(kcAutoRefreshBusy || document.hidden || !currentUser || !currentProfile) return;
+    kcAutoRefreshBusy = true;
+    try{
+      const activePage = document.querySelector('.dashboard-page.active')?.id || kcCurrentPage;
+
+      // Keep the unread notification badge fresh on every signed-in page.
+      await refreshNotificationCount();
+
+      if(activePage === 'homePage'){
+        await Promise.allSettled([loadProviders(), loadProviderAvailability()]);
+      }else if(activePage === 'explorePage'){
+        const composerOpen = !document.getElementById('reelComposer')?.classList.contains('hidden');
+        const videoPlaying = [...document.querySelectorAll('#reelsFeed video')].some(v=>!v.paused && !v.ended);
+        const typingComment = document.activeElement?.matches('#reelsFeed input');
+        // Never replace the feed while a video is playing or the user is composing.
+        if(!composerOpen && !videoPlaying && !typingComment){
+          await loadReels();
+        }
+      }else if(activePage === 'notificationsPage'){
+        await loadNotifications();
+      }
+      // Bookings have their own 5-second timer above. Booking Details and forms
+      // are deliberately not re-rendered while the user is entering information.
+    }catch(error){
+      console.warn('KaamConnect auto-refresh:', error);
+    }finally{
+      kcAutoRefreshBusy = false;
+    }
+  },5000);
+}
+startKaamConnectAutoRefresh();
 
 </script>
 </body>
