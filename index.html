@@ -741,8 +741,8 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
       <h2>📋 Booking Details</h2>
       <p class="small">Provider को Booking भेजने के लिए नीचे जानकारी भरें।</p>
       <div id="bookingProviderCard" class="kc-booking-provider-card"></div>
-      <label for="providerSelect">Provider</label>
-      <select id="providerSelect" onchange="loadBookingServices()"></select>
+      <div id="bookingCustomerCard" class="kc-booking-provider-card" style="margin-top:12px"></div>
+      <select id="providerSelect" class="hidden" aria-hidden="true" tabindex="-1" onchange="loadBookingServices()"></select>
       <label for="bookingWorkSearch">कौन-सा काम करवाना है?</label>
       <div id="bookingWorkSearchBox"><input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" placeholder="काम का नाम खोजें" onfocus="filterBookingWorkOptions(this.value)" oninput="filterBookingWorkOptions(this.value)"><datalist id="bookingWorkSuggestions"></datalist></div>
       <div id="bookingWorkCustomBox" class="hidden"><input id="customBookingWork" placeholder="अपना काम लिखें"></div>
@@ -753,8 +753,10 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
       <div id="bookingServicePrice" class="small"></div>
       <label for="bookingDate">काम करवाने की तारीख</label>
       <input id="bookingDate" type="date">
-      <label for="bookingAddress">काम का पूरा पता</label>
-      <textarea id="bookingAddress" rows="3" placeholder="मकान नंबर, गाँव/शहर, नजदीकी जगह..."></textarea>
+      <label for="bookingAddress">📍 आपका काम वाला Location / पूरा पता</label>
+      <button type="button" class="secondary" onclick="useCustomerCurrentLocation()">◎ मेरी Current Location लो</button>
+      <textarea id="bookingAddress" rows="3" placeholder="मकान नंबर, गाँव, शहर, नजदीकी जगह या Current Location..."></textarea>
+      <p class="small">Location लेने के लिए मोबाइल में अनुमति दें। सही पता/मकान नंबर यहाँ लिखकर जाँच लें।</p>
       <button id="bookingSubmitBtn" type="button" onclick="createBooking()">Confirm Booking</button>
     </div>
   </section>
@@ -2330,7 +2332,12 @@ function selectProviderForBooking(providerId){
   const card=document.getElementById("bookingProviderCard");
   if(card){
     const place=provider.location||provider.city||"पता Provider की Profile में उपलब्ध नहीं है";
-    card.innerHTML=`<b>👷 ${esc(provider.full_name||"Service Provider")}</b><p>${esc(provider.service_category||"Service Provider")}</p><div class="kc-provider-contact-line">📍 ${esc(place)}</div><div class="kc-provider-contact-line">📱 मोबाइल नंबर Provider के Booking Accept करने के बाद मिलेगा।</div>`;
+    const category=provider.service_category||provider.category||"Service Provider";
+    card.innerHTML=`<b>👷 चुने हुए Provider</b><h3 style="margin:8px 0 4px">${esc(provider.full_name||"Service Provider")}</h3><div>${esc(category)}</div><div class="kc-provider-contact-line">📍 ${esc(place)}</div><div class="kc-provider-contact-line">📱 मोबाइल नंबर Booking Accept होने के बाद मिलेगा।</div>`;
+  }
+  const customerCard=document.getElementById("bookingCustomerCard");
+  if(customerCard){
+    customerCard.innerHTML=`<b>👤 आपकी जानकारी</b><div style="margin-top:6px">${esc(currentProfile?.full_name||"Customer")}</div><div class="small">${esc(currentProfile?.city||"आपका शहर Profile में नहीं है")} · ${esc(currentProfile?.phone||"मोबाइल नंबर उपलब्ध नहीं")}</div>`;
   }
   setBookingWorkMode("search");
   showPage("bookingDetailsPage",null);
@@ -2537,6 +2544,26 @@ async function removeProviderSkill(skillId){
   msg("Skill हटा दी गई।");
 }
 
+
+// Customer की वर्तमान लोकेशन लेना (अनुमति मिलने पर)
+function useCustomerCurrentLocation(){
+  const addressBox=document.getElementById("bookingAddress");
+  if(!navigator.geolocation){msg("इस Browser में Location सुविधा उपलब्ध नहीं है। पता खुद लिखें।",true);return;}
+  msg("आपकी Location ली जा रही है। कृपया अनुमति दें...");
+  navigator.geolocation.getCurrentPosition(position=>{
+    const lat=position.coords.latitude.toFixed(6);
+    const lon=position.coords.longitude.toFixed(6);
+    const coords=`GPS Location: ${lat}, ${lon}`;
+    if(addressBox){
+      const existing=addressBox.value.trim();
+      addressBox.value=existing?existing+"\n"+coords:coords;
+    }
+    msg("Current Location जोड़ दी गई। सही मकान/गाँव का पता भी लिख दें।");
+  },error=>{
+    const reason=error.code===1?"Location permission नहीं मिली।":error.code===2?"Location नहीं मिल पाई।":"Location लेने में समय समाप्त हुआ।";
+    msg(reason+" आप अपना पता खुद लिख सकते हैं।",true);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
 
 // Create Booking
 
