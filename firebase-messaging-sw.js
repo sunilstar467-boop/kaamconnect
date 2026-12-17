@@ -1,4 +1,6 @@
 
+/* KaamConnect Firebase Cloud Messaging Service Worker */
+
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
@@ -14,11 +16,44 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "KaamConnect";
+  const notification = payload.notification || {};
+  const data = payload.data || {};
+
+  const title = notification.title || data.title || "KaamConnect";
+
   const options = {
-    body: payload.notification?.body || "आपके लिए नया अपडेट है।",
-    icon: "./favicon.ico"
+    body: notification.body || data.body || "आपके अकाउंट में नया अपडेट आया है।",
+    data: { url: data.url || "./" },
+    tag: data.tag || "kaamconnect-update"
   };
 
-  self.registration.showNotification(title, options);
+  if (!payload.notification) {
+    return self.registration.showNotification(title, options);
+  }
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const target = new URL(
+    event.notification.data?.url || "./",
+    self.location.origin
+  ).href;
+
+  event.waitUntil((async () => {
+    const clientsList = await clients.matchAll({
+      type: "window",
+      includeUncontrolled: true
+    });
+
+    for (const client of clientsList) {
+      if (client.url.startsWith(self.location.origin)) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+
+    if (clients.openWindow) await clients.openWindow(target);
+  })());
 });
