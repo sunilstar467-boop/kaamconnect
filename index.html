@@ -30,11 +30,6 @@ h3{margin-top:0}
 #message{padding:12px;border-radius:8px;margin:12px 0;display:none;overflow-wrap:anywhere}
 .good{background:#e2f8e9;color:#176b32}
 .bad{background:#ffe8e8;color:#a52222}
-.chat-message{padding:10px;margin:8px 0;border-radius:10px;background:#edf2fa;overflow-wrap:anywhere}
-.chat-message.mine{background:#dceaff;margin-left:12%}
-.chat-message.theirs{background:#edf2fa;margin-right:12%}
-.chat-meta{font-size:12px;color:#68758a;margin-bottom:5px}
-#chatMessages{max-height:350px;overflow-y:auto;padding:8px;background:#f7f9fc;border-radius:10px;margin:12px 0}
 .skill-chip{display:inline-flex;align-items:center;gap:7px;background:#e8effb;color:#1459c7;border-radius:20px;padding:7px 11px;margin:5px 5px 5px 0;font-size:14px}
 .skill-chip button{margin:0;padding:3px 7px;background:#b83232;font-size:12px}
 .search-hint{font-size:13px;color:#68758a;margin-top:-6px;margin-bottom:10px}
@@ -580,8 +575,6 @@ body.kc-dark .kc-notification-item p{color:#cbd5e1}
 .kc-booking-provider-card p{margin:5px 0 0;color:#60718a;font-size:13px}
 .kc-booking-provider-card .kc-provider-contact-line{margin-top:7px;font-size:13px;overflow-wrap:anywhere}
 .kc-change-provider-btn{margin:0 0 12px}
-.kc-chat-heading{display:flex;align-items:center;gap:12px}
-.kc-chat-heading h3{margin:0}
 body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-color:#374151}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -897,21 +890,6 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
   </div>
 </section>
 
-<!-- CHAT PANEL -->
-<div id="chatPanel" class="card hidden">
-  <div class="kc-chat-heading"><button type="button" class="secondary" onclick="closeChat()">← वापस</button><h3 id="chatTitle">KaamConnect Chat</h3></div>
-  
-
-  <div id="chatMessages">मैसेज लोड हो रहे हैं...</div>
-
-  <label>अपना मैसेज लिखें</label>
-  <textarea id="chatInput" maxlength="2000" placeholder="अपना मैसेज लिखें..."></textarea>
-
-  <button id="sendChatBtn" onclick="sendChatMessage()">मैसेज भेजें</button>
-  <button class="secondary" onclick="loadChatMessages()">↻</button>
-  <button class="secondary" onclick="closeChat()">← Chat बंद करें</button>
-</div>
-
 </main>
 
 <script>
@@ -1062,7 +1040,6 @@ let currentUser = null;
 let currentProfile = null;
 let services = [];
 let providers = [];
-let activeBookingId = null;
 
 let recoveryMode =
   new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
@@ -1162,8 +1139,6 @@ const KC_TRANSLATIONS = {
   "ऐप की समस्या या अपना सुझाव भेजें।":"Send an app issue or suggestion.",
   "🐞 समस्या बताएँ":"🐞 Report a Problem","Feedback लिखें":"Send Feedback","⭐ KaamConnect":"⭐ KaamConnect",
   "Rate App":"Rate App","Rate":"Rate","📤 Share App":"📤 Share App","Share":"Share",
-  "अपना मैसेज लिखें":"Write a message","अपना मैसेज लिखें...":"Write your message...",
-  "मैसेज भेजें":"Send Message","Chat बंद करें":"Close Chat","मैसेज लोड हो रहे हैं...":"Loading messages...",
   "बंद करें":"Close","Profile Photo":"Profile Photo","अपनी व्यक्तिगत जानकारी अपडेट करें।":"Update your personal information.",
   "सेवा का प्रकार":"Service Category","अनुभव (साल)":"Experience (years)","सेवा शुल्क (₹)":"Service Fee (₹)",
   "काम का क्षेत्र / गाँव":"Service Area / Village","काम का विवरण":"Service Description",
@@ -1178,13 +1153,9 @@ const KC_TRANSLATIONS = {
   "अभी कोई Provider उपलब्ध नहीं है":"No providers available yet",
   "अभी कोई Service Profile उपलब्ध नहीं है।":"No service profiles available yet.",
   "अभी कोई Booking नहीं आई है।":"No bookings received yet.",
-  "अभी कोई मैसेज नहीं है। बातचीत शुरू करें।":"No messages yet. Start a conversation.",
-  "आप":"You","दूसरा सदस्य":"Other member",
   "स्वागत है":"Welcome","स्थान उपलब्ध नहीं":"Location unavailable",
   "मोबाइल नंबर जोड़ें":"Add mobile number","शहर / गाँव जोड़ें":"Add city / village",
   "कामगार खोजें":"Find workers","काम पाएँ":"Find work",
-  "पहले Login करें।":"Please log in first.","पहले कोई Booking Chat खोलें।":"Open a booking chat first.",
-  "पहले मैसेज लिखें।":"Please write a message first.","मैसेज 2000 अक्षरों से छोटा रखें।":"Keep the message under 2000 characters.",
   "अपना पूरा नाम भरें।":"Please enter your full name.","कृपया Feedback लिखें।":"Please enter your feedback.",
   "केवल JPG, PNG या WEBP फोटो चुनें।":"Choose a JPG, PNG, or WEBP image only.",
   "फोटो का आकार 5 MB से कम रखें।":"Keep the photo size under 5 MB.",
@@ -1196,7 +1167,6 @@ const KC_TRANSLATIONS = {
   "ब्राउज़र में Notifications Block हैं। Browser Settings से Allow करें।":"Notifications are blocked in your browser. Allow them in browser settings.",
   "बंद हैं":"Disabled","Browser Settings में Allow करें":"Allow in browser settings",
   "🔕 Notifications बंद करें":"🔕 Disable Notifications","🔔 Notifications चालू करें":"🔔 Enable Notifications",
-  "पहले कोई मैसेज लिखें।":"Please write a message first.",
   'अनुभव':'Experience',
   'साल':'years',
   'सेवा शुल्क':'Service Fee',
@@ -1230,7 +1200,6 @@ const KC_TRANSLATIONS = {
   'पता:':'Address:',
   'ग्राहक:':'Customer:',
   'आपने अभी कोई Booking नहीं की है।':'You have not made any bookings yet.',
-  'Chat खोलें':'Open Chat',
   'Accept':'Accept',
   'Reject':'Reject',
   'Completed':'Completed',
@@ -1239,7 +1208,6 @@ const KC_TRANSLATIONS = {
   'सभी उपलब्ध कामगार':'All Available Workers',
   'नमस्ते':'Hello',
   'Service Provider':'Service Provider',
-  'अभी कोई मैसेज नहीं है। बातचीत शुरू करें।':'No messages yet. Start a conversation.',
   'मेरी अतिरिक्त Skills':'My Additional Skills',
   'मेरी Service जानकारी':'My Service Information',
   'अनुभव (साल)':'Experience (years)',
@@ -1264,8 +1232,8 @@ function kcTranslateText(value,language){
   const map=language==="en"?KC_HI_TO_EN:KC_EN_TO_HI;
   if(map[trimmed]) return value.replace(trimmed,map[trimmed]);
   const dynamicRules=language==="en"
-    ? [[/^नमस्ते,\s*/,"Hello, "],[/^स्वागत है,\s*/,"Welcome, "],[/^मैसेज लोड नहीं हुए:\s*/,"Could not load messages: "],[/^मैसेज नहीं भेजा गया:\s*/,"Message was not sent: "]]
-    : [[/^Hello,\s*/,"नमस्ते, "],[/^Welcome,\s*/,"स्वागत है, "],[/^Could not load messages:\s*/,"मैसेज लोड नहीं हुए: "],[/^Message was not sent:\s*/,"मैसेज नहीं भेजा गया: "]];
+    ? [[/^नमस्ते,\s*/,"Hello, "],[/^स्वागत है,\s*/,"Welcome, "]]
+    : [[/^Hello,\s*/,"नमस्ते, "],[/^Welcome,\s*/,"स्वागत है, "]];
   for(const [pattern,replacement] of dynamicRules){
     if(pattern.test(trimmed)) return value.replace(trimmed,trimmed.replace(pattern,replacement));
   }
@@ -1454,13 +1422,6 @@ const kcPageTitles={homePage:"Home",explorePage:"Booking",bookingsPage:"मे�
 function showPage(pageId,button,fromPopState=false){
   if(!document.getElementById(pageId)) return;
   const previous=document.querySelector(".dashboard-page.active")?.id||kcCurrentPage;
-
-  // Close the open chat whenever the user navigates to another dashboard page.
-  // This also removes its realtime subscription; the saved messages remain in the database.
-  if(previous!==pageId){
-    const chatPanel=document.getElementById("chatPanel");
-    if(chatPanel && !chatPanel.classList.contains("hidden")) closeChat();
-  }
 
   if(previous!==pageId && !fromPopState){
     kcPageHistory.push(previous);
@@ -1659,8 +1620,6 @@ async function saveNewPassword(){
 
 // Logout
 async function logout(){
-  closeChat();
-
   const {error}=await db.auth.signOut();
 
   if(error){
@@ -2559,16 +2518,12 @@ async function loadBookings(){
         <b>${esc(b.service_name||"Service")}</b>
         <p>👷 Provider का नाम: <b>${esc(contact.provider_name||b.provider_name||"Provider")}</b></p>
         <p>📱 मोबाइल नंबर: ${b.status==="accepted"?(phoneHref?`<a href="tel:${esc(phoneHref)}">${esc(phone)}</a>`:"Provider ने नंबर उपलब्ध नहीं कराया"):(b.status==="pending"?"Provider के Booking Accept करने के बाद मिलेगा":"उपलब्ध नहीं")}</p>
+        ${b.status==="accepted"&&phoneHref?`<a style="display:inline-block;background:#1459c7;color:white;padding:12px 17px;border-radius:8px;text-decoration:none;font-size:15px;margin:8px 0" href="tel:${esc(phoneHref)}">📞 Provider को Call करें</a>`:""}
         <p>📍 Provider का पता: ${esc(contact.provider_address||"Profile में पता उपलब्ध नहीं")}</p>
         <p>🕒 Booking भेजी: <b>${esc(formatBookingCreatedAt(b.created_at))}</b></p>
         <p>📅 काम की तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>🏠 आपका दिया हुआ पता: ${esc(b.address)}</p>
-
-        <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
-          Provider से Chat करें
-        </button>
-
-        ${b.status==="completed"&&!reviewedIds.has(b.booking_id)?`
+${b.status==="completed"&&!reviewedIds.has(b.booking_id)?`
           <div class="kc-edit-divider"></div>
           <h3>⭐ अपनी Rating दें</h3>
 
@@ -2613,12 +2568,7 @@ async function loadBookings(){
         <p>🕒 Booking प्राप्त: <b>${esc(formatBookingCreatedAt(b.created_at))}</b></p>
         <p>📅 काम की तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
         <p>पता: ${esc(b.address)}</p>
-
-        <button class="secondary" onclick="openChat('${esc(b.booking_id)}')">
-          Customer से Chat करें
-        </button>
-
-        ${b.status==="pending"?`
+${b.status==="pending"?`
           <button onclick="updateBooking('${esc(b.booking_id)}','accepted')">Accept</button>
           <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>
         `:""}
@@ -2702,206 +2652,6 @@ async function updateBooking(id,status){
 
 // ==========================
 
-/* ==========================
-   CHAT SYSTEM - REALTIME
-========================== */
-
-let chatChannel = null;
-
-async function openChat(bookingId) {
-  if (!currentUser) {
-    msg("पहले Login करें।", true);
-    return;
-  }
-
-  if (chatChannel) {
-    await db.removeChannel(chatChannel);
-    chatChannel = null;
-  }
-
-  activeBookingId = bookingId;
-
-  const panel = document.getElementById("chatPanel");
-  panel.classList.remove("hidden");
-
-  document.getElementById("chatTitle").textContent =
-    "KaamConnect Chat";
-
-  document.getElementById("chatInput").value = "";
-  document.getElementById("chatMessages").textContent =
-    "मैसेज लोड हो रहे हैं...";
-
-  panel.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
-
-  const currentBookingId = bookingId;
-
-  chatChannel = db
-    .channel("chat-" + currentBookingId)
-    .on(
-      "postgres_changes",
-      {
-        event: "INSERT",
-        schema: "public",
-        table: "messages",
-        filter: "booking_id=eq." + currentBookingId
-      },
-      (payload) => {
-        if (activeBookingId === currentBookingId) {
-          loadChatMessages(false);
-        }
-      }
-    )
-    .subscribe((status) => {
-      console.log("Chat Realtime:", status);
-    });
-
-  await loadChatMessages();
-}
-
-async function loadChatMessages(showLoading = true) {
-  if (!activeBookingId || !currentUser) return;
-
-  const bookingId = activeBookingId;
-  const target = document.getElementById("chatMessages");
-
-  if (showLoading) {
-    target.textContent = "मैसेज लोड हो रहे हैं...";
-  }
-
-  const { data, error } = await db
-    .from("messages")
-    .select("id,booking_id,sender_id,message,created_at")
-    .eq("booking_id", bookingId)
-    .order("created_at", { ascending: true });
-
-  if (activeBookingId !== bookingId) return;
-
-  if (error) {
-    target.textContent =
-      "मैसेज लोड नहीं हुए: " + error.message;
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    target.textContent =
-      "अभी कोई मैसेज नहीं है। बातचीत शुरू करें।";
-    return;
-  }
-
-  target.innerHTML = data.map((m) => {
-    const mine = m.sender_id === currentUser.id;
-    const time = new Date(m.created_at).toLocaleString("hi-IN");
-
-    return `
-      <div class="chat-message ${mine ? "mine" : "theirs"}">
-        <div class="chat-meta">
-          ${mine ? "आप" : "दूसरा सदस्य"} • ${esc(time)}
-        </div>
-        <div>${esc(m.message)}</div>
-      </div>
-    `;
-  }).join("");
-
-  target.scrollTop = target.scrollHeight;
-}
-
-async function sendChatMessage() {
-  if (!activeBookingId || !currentUser) {
-    msg("पहले कोई Booking Chat खोलें।", true);
-    return;
-  }
-
-  const input = document.getElementById("chatInput");
-  const button = document.getElementById("sendChatBtn");
-  const message = input.value.trim();
-  const bookingId = activeBookingId;
-
-  if (!message) {
-    msg("पहले मैसेज लिखें।", true);
-    return;
-  }
-
-  if (message.length > 2000) {
-    msg("मैसेज 2000 अक्षरों से छोटा रखें।", true);
-    return;
-  }
-
-  button.disabled = true;
-
-  try {
-    const { error } = await db
-      .from("messages")
-      .insert({
-        booking_id: bookingId,
-        sender_id: currentUser.id,
-        message: message
-      });
-
-    if (error) {
-      msg("मैसेज नहीं भेजा गया: " + error.message, true);
-      return;
-    }
-
-    input.value = "";
-    clearMsg();
-
-    if (activeBookingId === bookingId) {
-      await loadChatMessages(false);
-    }
-
-    // Push notification
-    try {
-      const { error: pushError } =
-        await db.functions.invoke("send-push", {
-          body: {
-            booking_id: bookingId,
-            message: message
-          }
-        });
-
-      if (pushError) {
-        console.error("Notification error:", pushError);
-      }
-    } catch (pushError) {
-      console.error("Notification error:", pushError);
-    }
-
-  } catch (error) {
-    msg("समस्या: " + error.message, true);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-function closeChat() {
-  activeBookingId = null;
-
-  if (chatChannel) {
-    const oldChannel = chatChannel;
-    chatChannel = null;
-
-    db.removeChannel(oldChannel).catch((error) => {
-      console.error("Chat cleanup error:", error);
-    });
-  }
-
-  const panel = document.getElementById("chatPanel");
-
-  if (panel) {
-    panel.classList.add("hidden");
-  }
-
-  const input = document.getElementById("chatInput");
-
-  if (input) {
-    input.value = "";
-  }
-}
-
-
 // Authentication Events
 db.auth.onAuthStateChange((event,session)=>{
 
@@ -2915,7 +2665,6 @@ db.auth.onAuthStateChange((event,session)=>{
     if(!recoveryMode){
       currentUser=null;
       currentProfile=null;
-      closeChat();
       showLogin();
     }
   }
