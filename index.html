@@ -774,6 +774,14 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
     </div>
   </div>
 
+  <div id="providerAvailabilityCard" class="kc-profile-main-card" style="margin-bottom:14px;display:none;">
+    <h3>🟢 मेरी काम की Availability</h3>
+    <p id="myAvailabilityStatus" style="font-weight:700;margin:8px 0;">स्थिति जाँची जा रही है...</p>
+    <p class="small">Available करने पर आप अगले 24 घंटे तक काम के लिए उपलब्ध दिखेंगे। चाहें तो कभी भी बंद कर सकते हैं।</p>
+    <button id="availabilityToggleButton" type="button" onclick="toggleProviderAvailability()">लोड हो रहा है...</button>
+    <p id="availabilityExpiryText" class="small"></p>
+  </div>
+
   <div class="kc-profile-main-card kc-profile-view-card">
     <div id="dashboardProfileCard"></div>
     <button class="kc-profile-primary-btn" onclick="openProfile()">✏️ Profile Edit करें</button>
@@ -1683,6 +1691,7 @@ async function loadApp(user){
 
   await loadServices();
   await loadProviders();
+  updateProviderAvailabilityUI();
   await loadProviderProfile();
   await loadProviderSkills();
   await loadBookings();
@@ -1707,6 +1716,78 @@ async function loadServices(){
   if(select) select.innerHTML='<option value="">पहले Provider चुनें</option>';
 }
 
+
+// Provider Availability state
+let providerAvailabilityMap = {};
+let myProviderIsAvailable = false;
+let myProviderAvailableUntil = null;
+
+async function loadProviderAvailability(){
+  const {data,error}=await db.rpc("get_public_provider_availability");
+  if(error){
+    console.error("Availability load error:",error);
+    return;
+  }
+  providerAvailabilityMap={};
+  (data||[]).forEach(row=>{
+    providerAvailabilityMap[row.provider_id]={
+      is_available:!!row.is_available && new Date(row.available_until).getTime()>Date.now(),
+      available_until:row.available_until
+    };
+  });
+  const mine=providerAvailabilityMap[currentUser?.id];
+  myProviderIsAvailable=!!mine?.is_available;
+  myProviderAvailableUntil=mine?.available_until||null;
+  renderProviderSearchResults(document.getElementById("providerSearchInput")?.value||"");
+  renderFeaturedUsers();
+  updateProviderAvailabilityUI();
+}
+
+function updateProviderAvailabilityUI(){
+  const card=document.getElementById("providerAvailabilityCard");
+  if(!card) return;
+  card.style.display=currentProfile?.role==="provider"?"block":"none";
+  if(currentProfile?.role!=="provider") return;
+  const status=document.getElementById("myAvailabilityStatus");
+  const button=document.getElementById("availabilityToggleButton");
+  const expiry=document.getElementById("availabilityExpiryText");
+  if(myProviderIsAvailable){
+    if(status) status.innerHTML='<span style="color:#16803c">● अभी आप Available हैं</span>';
+    if(button){button.textContent="🔴 Not Available करें";button.className="danger";button.disabled=false;}
+    if(expiry&&myProviderAvailableUntil) expiry.textContent="अपने आप बंद होगा: "+new Date(myProviderAvailableUntil).toLocaleString("hi-IN");
+  }else{
+    if(status) status.innerHTML='<span style="color:#b83232">● अभी आप Not Available हैं</span>';
+    if(button){button.textContent="🟢 Available करें";button.className="";button.disabled=false;}
+    if(expiry) expiry.textContent="";
+  }
+}
+
+async function toggleProviderAvailability(){
+  if(!currentUser||currentProfile?.role!=="provider") return;
+  const button=document.getElementById("availabilityToggleButton");
+  if(button) button.disabled=true;
+  try{
+    const rpcName=myProviderIsAvailable?"disable_provider_availability":"enable_provider_availability";
+    const {data,error}=await db.rpc(rpcName);
+    if(error) throw error;
+    await loadProviderAvailability();
+    msg(myProviderIsAvailable?"आपकी Availability चालू हो गई है।":"आपकी Availability बंद हो गई है।");
+  }catch(error){
+    console.error("Availability update error:",error);
+    msg("Availability Update नहीं हुई: "+error.message,true);
+  }finally{
+    if(button) button.disabled=false;
+    updateProviderAvailabilityUI();
+  }
+}
+
+function providerAvailabilityBadge(providerId){
+  const item=providerAvailabilityMap[providerId];
+  const active=!!item?.is_available && new Date(item.available_until).getTime()>Date.now();
+  return active
+    ?'<p style="margin:7px 0;color:#16803c;font-weight:700;">🟢 Available</p>'
+    :'<p style="margin:7px 0;color:#b83232;font-weight:700;">🔴 Not Available</p>';
+}
 
 // Providers
 async function loadProviders(){
@@ -1783,6 +1864,8 @@ async function loadProviders(){
     }
   }
 
+  await loadProviderAvailability();
+
   const select=document.getElementById("providerSelect");
 
   select.innerHTML=providers.length
@@ -1829,6 +1912,7 @@ function renderFeaturedUsers(){
         </p>
 
         <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+        ${providerAvailabilityBadge(p.id)}
 
         <p>
           ⭐ <b>${esc(p.average_rating||"0.0")} / 5</b>
@@ -2018,6 +2102,7 @@ function renderProviderSearchResults(query=""){
             ${esc(p.service_category||"Service Provider")}
           </span>
           <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+          ${providerAvailabilityBadge(p.id)}
 
           <p class="kc-provider-rating">
             ⭐ <b>${esc(p.average_rating||"0.0")} / 5</b>
@@ -2860,6 +2945,7 @@ function openProfile() {
   }
 
   document.getElementById("profilePanel").classList.remove("hidden");
+  updateProviderAvailabilityUI();
   loadProviderReviews(currentUser.id);
 
   document.getElementById("profilePanel").scrollIntoView({
