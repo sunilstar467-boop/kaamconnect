@@ -732,7 +732,7 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
         <button type="button" id="workCustomModeBtn" class="secondary" onclick="setBookingWorkMode('custom')">✍️ Type Custom Work</button>
       </div>
       <div id="bookingWorkSearchBox">
-        <input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" placeholder="Provider की Skill खोजें..." oninput="filterBookingWorkOptions(this.value)">
+        <input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" placeholder="इस Provider के काम खोजें..." onfocus="filterBookingWorkOptions(this.value)" oninput="filterBookingWorkOptions(this.value)">
         <datalist id="bookingWorkSuggestions"></datalist>
       </div>
       <div id="bookingWorkCustomBox" class="hidden">
@@ -2251,14 +2251,16 @@ async function loadBookingServices(){
     msg("Provider की सेवाएँ लोड नहीं हुईं: "+error.message,true);
     return;
   }
-  kcBookingAvailableSkills=(data||[]).filter(x=>x.service_id);
+  // Provider ने जो भी Skills जोड़ी हैं, सभी Search सुझावों में दिखाएँ।
+  // service_id खाली होने पर भी Skill को सूची से न हटाएँ।
+  kcBookingAvailableSkills=(data||[]).filter(x=>String(x.skill_name||"").trim());
   if(datalist) datalist.innerHTML=kcBookingAvailableSkills.map(x=>`<option value="${esc(x.skill_name)}"></option>`).join("");
   const search=document.getElementById("bookingWorkSearch");
   if(search) search.value="";
   const custom=document.getElementById("customBookingWork");
   if(custom) custom.value="";
   setBookingWorkMode("search");
-  if(priceBox) priceBox.textContent=kcBookingAvailableSkills.length?"Search में इसी Provider की Skills दिखाई देंगी।":"Provider ने अभी Skills नहीं जोड़ी हैं। आप Custom Work लिख सकते हैं।";
+  if(priceBox) priceBox.textContent=kcBookingAvailableSkills.length?"इस Provider के सभी काम Search में उपलब्ध हैं।":"Provider ने अभी कोई Skill नहीं जोड़ी है। आप Type Custom Work कर सकते हैं।";
 }
 
 async function removeProviderSkill(skillId){
