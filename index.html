@@ -576,6 +576,18 @@ body.kc-dark .kc-notification-item p{color:#cbd5e1}
 .kc-booking-provider-card .kc-provider-contact-line{margin-top:7px;font-size:13px;overflow-wrap:anywhere}
 .kc-change-provider-btn{margin:0 0 12px}
 body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-color:#374151}
+
+/* KaamConnect Reels */
+.kc-reels-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px 8px}
+.kc-reels-header h2{margin:0;font-size:22px}.kc-reels-header p{margin:5px 0 0;color:var(--muted,#64748b);font-size:13px}
+.kc-reels-tabs{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 14px;font-weight:700}
+.kc-reel-card{max-width:560px;margin:0 auto 18px;background:var(--card-bg,#fff);border:1px solid var(--border,#e5e7eb);border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.06)}
+.kc-reel-user{display:flex;align-items:center;gap:10px;padding:12px}.kc-reel-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#e2e8f0}.kc-reel-user strong{display:block}.kc-reel-user small{color:var(--muted,#64748b)}
+.kc-reel-video-wrap{background:#080808;display:flex;justify-content:center;max-height:72vh}.kc-reel-video{display:block;width:100%;max-height:72vh;object-fit:contain;background:#080808}
+.kc-reel-caption{padding:10px 13px 4px;white-space:pre-wrap;overflow-wrap:anywhere}.kc-reel-actions{display:flex;align-items:center;gap:8px;padding:8px 12px 12px}.kc-reel-actions button{padding:8px 12px}.kc-reel-comments{padding:0 12px 12px}.kc-reel-comments-list{max-height:150px;overflow:auto;font-size:13px}.kc-reel-comment-form{display:flex;gap:7px;margin-top:8px}.kc-reel-comment-form input{min-width:0;flex:1;margin:0}.kc-reel-comment-form button{white-space:nowrap}
+.kc-reel-composer{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px}.kc-reel-composer.hidden{display:none}.kc-reel-composer-card{width:min(100%,480px);max-height:90vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text,#111827);padding:18px;border-radius:18px}.kc-reel-composer-head{display:flex;align-items:center;justify-content:space-between}.kc-reel-composer-head h3{margin:0}.kc-reel-preview{width:100%;max-height:280px;object-fit:contain;background:#111;border-radius:12px;margin:10px 0}.kc-reel-composer-card textarea{width:100%;min-height:90px;margin-top:10px}
+@media(max-width:600px){.kc-reels-header{align-items:flex-start}.kc-reels-header h2{font-size:19px}.kc-reel-card{border-radius:14px;margin-left:-4px;margin-right:-4px}.kc-reel-video-wrap,.kc-reel-video{max-height:65vh}}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -710,36 +722,36 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
 
 </section>
 
-  <!-- EXPLORE -->
+  <!-- EXPLORE / KAAMCONNECT REELS -->
   <section id="explorePage" class="dashboard-page">
-    <div class="card">
-      <h2>Booking करें</h2>
-      <div id="bookingProviderCard" class="kc-booking-provider-card">
-        <b>Provider अभी नहीं चुना गया है।</b>
-        <p>Home से अपनी पसंद के Provider पर “Book Now” दबाएँ।</p>
-      </div>
-      <select id="providerSelect" class="hidden" aria-hidden="true" tabindex="-1" onchange="loadBookingServices()"></select>
-      <label>अपना काम चुनें</label>
-      <div class="kc-work-mode" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">
-        <button type="button" id="workSearchModeBtn" class="secondary" onclick="setBookingWorkMode('search')">🔍 Search</button>
-        <button type="button" id="workCustomModeBtn" class="secondary" onclick="setBookingWorkMode('custom')">✍️ Type Custom Work</button>
-      </div>
-      <div id="bookingWorkSearchBox">
-        <input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" placeholder="इस Provider के काम खोजें..." onfocus="filterBookingWorkOptions(this.value)" oninput="filterBookingWorkOptions(this.value)">
-        <datalist id="bookingWorkSuggestions"></datalist>
-      </div>
-      <div id="bookingWorkCustomBox" class="hidden">
-        <input id="customBookingWork" type="text" maxlength="100" placeholder="जैसे: घर की पानी की टंकी साफ करना">
-        <p class="small">अपना काम लिखें। Provider उसे देखकर Booking Accept या Reject कर सकता है।</p>
-      </div>
-      <div id="bookingServicePrice" class="small"></div>
-      <label>बुकिंग की तारीख</label>
-      <input id="bookingDate" type="date">
-      <label>पूरा पता</label>
-      <textarea id="bookingAddress" placeholder="अपना पता लिखें"></textarea>
-      <button onclick="createBooking()">Booking करें</button>
+    <div class="kc-reels-header">
+      <div><h2>🎬 KaamConnect Reels</h2><p>अपने हुनर और रोज़मर्रा के पल सबके साथ शेयर करें।</p></div>
+      <button type="button" onclick="openReelComposer()">＋ वीडियो डालें</button>
     </div>
+    <div class="kc-reels-tabs"><span>आपके लिए</span><button type="button" class="secondary" onclick="loadReels()">↻ Refresh</button></div>
+    <div id="reelsFeed"><div class="card">Reels लोड हो रही हैं...</div></div>
 
+    <div id="legacyBookingPanel" class="hidden" aria-hidden="true">
+      <div id="bookingProviderCard" class="kc-booking-provider-card"></div>
+      <select id="providerSelect" onchange="loadBookingServices()"></select>
+      <div id="bookingWorkSearchBox"><input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" onfocus="filterBookingWorkOptions(this.value)" oninput="filterBookingWorkOptions(this.value)"><datalist id="bookingWorkSuggestions"></datalist></div>
+      <div id="bookingWorkCustomBox" class="hidden"><input id="customBookingWork"></div>
+      <button id="workSearchModeBtn" type="button" onclick="setBookingWorkMode('search')"></button><button id="workCustomModeBtn" type="button" onclick="setBookingWorkMode('custom')"></button>
+      <div id="bookingServicePrice"></div><input id="bookingDate" type="date"><textarea id="bookingAddress"></textarea><button onclick="createBooking()">Booking करें</button>
+    </div>
+  </section>
+
+  <!-- REEL UPLOAD DIALOG -->
+  <section id="reelComposer" class="kc-reel-composer hidden" aria-label="वीडियो अपलोड">
+    <div class="kc-reel-composer-card">
+      <div class="kc-reel-composer-head"><h3>नया Reel बनाएं</h3><button type="button" class="secondary" onclick="closeReelComposer()">✕</button></div>
+      <p class="small">MP4 या WebM वीडियो चुनें। अधिकतम 50 MB।</p>
+      <input id="reelVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+      <video id="reelVideoPreview" class="kc-reel-preview hidden" controls playsinline></video>
+      <textarea id="reelCaption" maxlength="500" placeholder="वीडियो के बारे में कुछ लिखें... (वैकल्पिक)"></textarea>
+      <button id="reelUploadBtn" type="button" onclick="uploadReel()">वीडियो पोस्ट करें</button>
+      <p id="reelUploadMessage" class="small"></p>
+    </div>
   </section>
 
   <!-- BOOKINGS -->
@@ -1109,6 +1121,142 @@ function showOnly(id){
 }
 
 
+
+// ==============================
+// KAAMCONNECT REELS
+// ==============================
+let kcReelRows=[];
+let kcReelLikeMap={};
+let kcReelPreviewUrl=null;
+
+function openReelComposer(){
+  if(!currentUser){msg("पहले Login करें।",true);return;}
+  const modal=document.getElementById("reelComposer");
+  if(modal) modal.classList.remove("hidden");
+}
+function closeReelComposer(){
+  const modal=document.getElementById("reelComposer");
+  if(modal) modal.classList.add("hidden");
+  const input=document.getElementById("reelVideoFile");
+  const preview=document.getElementById("reelVideoPreview");
+  if(input) input.value="";
+  if(preview){preview.pause();preview.removeAttribute("src");preview.load();preview.classList.add("hidden");}
+  if(kcReelPreviewUrl){URL.revokeObjectURL(kcReelPreviewUrl);kcReelPreviewUrl=null;}
+  const caption=document.getElementById("reelCaption");if(caption) caption.value="";
+  const status=document.getElementById("reelUploadMessage");if(status) status.textContent="";
+}
+
+document.addEventListener("change",function(e){
+  if(e.target?.id!=="reelVideoFile") return;
+  const file=e.target.files?.[0];
+  const preview=document.getElementById("reelVideoPreview");
+  if(!file||!preview) return;
+  if(!["video/mp4","video/webm","video/quicktime"].includes(file.type)){
+    msg("केवल MP4, WebM या MOV वीडियो चुनें।",true);e.target.value="";return;
+  }
+  if(file.size>50*1024*1024){msg("वीडियो 50 MB से छोटा होना चाहिए।",true);e.target.value="";return;}
+  if(kcReelPreviewUrl) URL.revokeObjectURL(kcReelPreviewUrl);
+  kcReelPreviewUrl=URL.createObjectURL(file);preview.src=kcReelPreviewUrl;preview.dataset.duration="";preview.classList.remove("hidden");
+  preview.onloadedmetadata=()=>{preview.dataset.duration=String(preview.duration||0);if(preview.duration>60){msg("Reel 60 सेकंड या उससे छोटा होना चाहिए।",true);document.getElementById("reelVideoFile").value="";preview.classList.add("hidden");preview.removeAttribute("src");preview.load();}};
+});
+
+async function uploadReel(){
+  if(!currentUser){msg("पहले Login करें।",true);return;}
+  const file=document.getElementById("reelVideoFile")?.files?.[0];
+  const caption=(document.getElementById("reelCaption")?.value||"").trim();
+  const button=document.getElementById("reelUploadBtn");
+  const status=document.getElementById("reelUploadMessage");
+  if(!file){if(status)status.textContent="पहले वीडियो चुनें।";return;}
+  if(file.size>50*1024*1024){if(status)status.textContent="वीडियो 50 MB से छोटा रखें।";return;}
+  if(button){button.disabled=true;button.textContent="अपलोड हो रहा है...";}
+  if(status)status.textContent="वीडियो अपलोड हो रहा है, कृपया इंतजार करें...";
+  try{
+    const ext=file.type==="video/webm"?"webm":(file.type==="video/quicktime"?"mov":"mp4");
+    const path=currentUser.id+"/"+Date.now()+"_"+Math.random().toString(36).slice(2)+"."+ext;
+    const {error:uploadError}=await db.storage.from("reels-videos").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError) throw uploadError;
+    const {data:publicData}=db.storage.from("reels-videos").getPublicUrl(path);
+    const {error:insertError}=await db.from("reels").insert({user_id:currentUser.id,video_url:publicData.publicUrl,caption:caption}).select().single();
+    if(insertError){await db.storage.from("reels-videos").remove([path]);throw insertError;}
+    closeReelComposer();
+    msg("आपका Reel सफलतापूर्वक पोस्ट हो गया!");
+    await loadReels();
+  }catch(error){
+    console.error("Reel upload error:",error);
+    if(status)status.textContent="अपलोड नहीं हुआ: "+(error.message||"कृपया दोबारा कोशिश करें");
+  }finally{
+    if(button){button.disabled=false;button.textContent="वीडियो पोस्ट करें";}
+  }
+}
+
+async function loadReels(){
+  const box=document.getElementById("reelsFeed");if(!box)return;
+  if(!currentUser){box.innerHTML='<div class="card">Reels देखने के लिए Login करें।</div>';return;}
+  box.innerHTML='<div class="card">Reels लोड हो रही हैं...</div>';
+  try{
+    const {data,error}=await db.from("reels").select("id,user_id,video_url,caption,created_at").order("created_at",{ascending:false}).limit(40);
+    if(error)throw error;
+    kcReelRows=data||[];
+    if(!kcReelRows.length){box.innerHTML='<div class="card" style="text-align:center;padding:32px 16px"><div style="font-size:42px">🎬</div><h3>पहला Reel आप डालें!</h3><p>अपना हुनर, काम या कोई मजेदार वीडियो शेयर करें।</p><button onclick="openReelComposer()">＋ वीडियो डालें</button></div>';return;}
+    const ids=kcReelRows.map(r=>r.id);
+    const userIds=[...new Set(kcReelRows.map(r=>r.user_id))];
+    const [{data:profiles,error:profileError},{data:likes,error:likesError},{data:comments,error:commentsError},{data:myLikes,error:myLikesError}]=await Promise.all([
+      db.rpc("get_reel_user_profiles",{p_user_ids:userIds}),
+      db.from("reel_likes").select("reel_id,user_id").in("reel_id",ids),
+      db.from("reel_comments").select("id,reel_id,user_id,comment,created_at").in("reel_id",ids).order("created_at",{ascending:true}),
+      db.from("reel_likes").select("reel_id").eq("user_id",currentUser.id).in("reel_id",ids)
+    ]);
+    if(profileError)throw profileError;if(likesError)throw likesError;if(commentsError)throw commentsError;if(myLikesError)throw myLikesError;
+    const pmap={};(profiles||[]).forEach(p=>pmap[p.id]=p);
+    const likeCounts={};(likes||[]).forEach(l=>likeCounts[l.reel_id]=(likeCounts[l.reel_id]||0)+1);
+    kcReelLikeMap={};(myLikes||[]).forEach(l=>kcReelLikeMap[l.reel_id]=true);
+    const commentMap={};(comments||[]).forEach(c=>{(commentMap[c.reel_id]||(commentMap[c.reel_id]=[])).push({...c,profile:pmap[c.user_id]});});
+    box.innerHTML=kcReelRows.map(r=>{
+      const user=pmap[r.user_id]||{};const avatar=user.avatar_url?`<img class="kc-reel-avatar" src="${esc(user.avatar_url)}" alt="">`:'<div class="kc-reel-avatar" style="display:grid;place-items:center">👤</div>';
+      const commentHtml=(commentMap[r.id]||[]).map(c=>`<p><b>${esc(c.profile?.full_name||"User")}:</b> ${esc(c.comment)}</p>`).join("")||'<p class="small">अभी कोई Comment नहीं।</p>';
+      return `<article class="kc-reel-card" data-reel-id="${esc(r.id)}"><div class="kc-reel-user">${avatar}<div><strong>${esc(user.full_name||"KaamConnect User")}</strong><small>${esc(user.city||"KaamConnect User")} · ${new Date(r.created_at).toLocaleDateString("hi-IN")}</small></div></div><div class="kc-reel-video-wrap"><video class="kc-reel-video" src="${esc(r.video_url)}" controls playsinline preload="metadata" muted loop></video></div>${r.caption?`<div class="kc-reel-caption">${esc(r.caption)}</div>`:""}<div class="kc-reel-actions"><button type="button" class="${kcReelLikeMap[r.id]?"":"secondary"}" onclick="toggleReelLike('${esc(r.id)}',this)">${kcReelLikeMap[r.id]?"❤️":"🤍"} <span>${likeCounts[r.id]||0}</span></button><span>💬 ${(commentMap[r.id]||[]).length} Comments</span>${r.user_id===currentUser.id?`<button type="button" class="secondary" onclick="deleteReel('${esc(r.id)}')">🗑️ Delete</button>`:""}</div><div class="kc-reel-comments"><div class="kc-reel-comments-list">${commentHtml}</div><div class="kc-reel-comment-form"><input type="text" maxlength="300" placeholder="Comment लिखें..." id="reelComment_${esc(r.id)}"><button type="button" onclick="addReelComment('${esc(r.id)}')">Send</button></div></div></article>`;
+    }).join("");
+  }catch(error){
+    console.error("Load reels error:",error);
+    box.innerHTML='<div class="card"><b>Reels लोड नहीं हुईं।</b><p class="small">Supabase में Reels SQL चलाने के बाद Refresh करें।</p><p class="small">'+esc(error.message||"")+'</p><button onclick="loadReels()">दोबारा कोशिश करें</button></div>';
+  }
+}
+
+async function toggleReelLike(reelId,button){
+  if(!currentUser)return;
+  try{
+    if(kcReelLikeMap[reelId]){
+      const {error}=await db.from("reel_likes").delete().eq("reel_id",reelId).eq("user_id",currentUser.id);if(error)throw error;
+      delete kcReelLikeMap[reelId];
+    }else{
+      const {error}=await db.from("reel_likes").insert({reel_id:reelId,user_id:currentUser.id});if(error)throw error;
+      kcReelLikeMap[reelId]=true;
+    }
+    await loadReels();
+  }catch(error){msg("Like अपडेट नहीं हुआ: "+error.message,true);}
+}
+
+async function addReelComment(reelId){
+  if(!currentUser)return;
+  const input=document.getElementById("reelComment_"+reelId);const comment=(input?.value||"").trim();
+  if(!comment)return;
+  const {error}=await db.from("reel_comments").insert({reel_id:reelId,user_id:currentUser.id,comment});
+  if(error){msg("Comment नहीं जुड़ा: "+error.message,true);return;}
+  await loadReels();
+}
+
+async function deleteReel(reelId){
+  if(!currentUser||!confirm("क्या आप यह Reel Delete करना चाहते हैं?"))return;
+  const reel=kcReelRows.find(r=>String(r.id)===String(reelId));if(!reel)return;
+  try{
+    const {error}=await db.from("reels").delete().eq("id",reelId).eq("user_id",currentUser.id);if(error)throw error;
+    const marker="/storage/v1/object/public/reels-videos/";
+    const path=reel.video_url.includes(marker)?reel.video_url.split(marker)[1]:null;
+    if(path)await db.storage.from("reels-videos").remove([decodeURIComponent(path)]);
+    msg("Reel Delete हो गया।");await loadReels();
+  }catch(error){msg("Reel Delete नहीं हुआ: "+error.message,true);}
+}
+
 // Settings: local preferences
 function loadAppPreferences(){
   const language=document.getElementById("appLanguage");
@@ -1425,7 +1573,7 @@ async function markAllNotificationsRead(){
 let kcPageHistory=[];
 let kcCurrentPage="homePage";
 let kcIgnorePopState=false;
-const kcPageTitles={homePage:"Home",explorePage:"Booking",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications"};
+const kcPageTitles={homePage:"Home",explorePage:"KaamConnect Reels",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications"};
 
 function showPage(pageId,button,fromPopState=false){
   if(!document.getElementById(pageId)) return;
@@ -1448,6 +1596,7 @@ function showPage(pageId,button,fromPopState=false){
     backButton.classList.toggle("hidden",pageId==="homePage" || document.getElementById("mainDashboard")?.classList.contains("hidden"));
   }
   if(pageId==="bookingsPage"){ showBookingSection("incoming"); loadBookings(); }
+  if(pageId==="explorePage") loadReels();
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
@@ -1691,6 +1840,7 @@ async function loadApp(user){
 
   await loadServices();
   await loadProviders();
+  await loadReels();
   updateProviderAvailabilityUI();
   await loadProviderProfile();
   await loadProviderSkills();
@@ -2151,6 +2301,8 @@ function renderProviderSearchResults(query=""){
 }
 
 function selectProviderForBooking(providerId){
+  const legacyPanel=document.getElementById("legacyBookingPanel");
+  if(legacyPanel){legacyPanel.classList.remove("hidden");legacyPanel.setAttribute("aria-hidden","false");legacyPanel.style.cssText="display:block;background:var(--card-bg,#fff);padding:16px;border-radius:16px;margin:16px 0";}
   const provider=(providers||[]).find(p=>String(p.id)===String(providerId));
   if(!provider){msg("यह Provider अभी उपलब्ध नहीं है। कृपया दोबारा चुनें।",true);return;}
   const select=document.getElementById("providerSelect");
