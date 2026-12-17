@@ -1454,6 +1454,14 @@ const kcPageTitles={homePage:"Home",explorePage:"Booking",bookingsPage:"मे�
 function showPage(pageId,button,fromPopState=false){
   if(!document.getElementById(pageId)) return;
   const previous=document.querySelector(".dashboard-page.active")?.id||kcCurrentPage;
+
+  // Close the open chat whenever the user navigates to another dashboard page.
+  // This also removes its realtime subscription; the saved messages remain in the database.
+  if(previous!==pageId){
+    const chatPanel=document.getElementById("chatPanel");
+    if(chatPanel && !chatPanel.classList.contains("hidden")) closeChat();
+  }
+
   if(previous!==pageId && !fromPopState){
     kcPageHistory.push(previous);
     if(kcPageHistory.length>30) kcPageHistory.shift();
