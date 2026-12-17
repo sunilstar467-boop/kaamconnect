@@ -918,6 +918,27 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
 const SUPABASE_URL = "https://ibeoyucnidcieagsggbl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_RDZ0h2f4m0DEgmk7qRnj_g_qflNp_Hy";
 
+// UUID helper: works on mobile browsers that do not support crypto.randomUUID()
+function createKaamConnectUUID(){
+  const cryptoAPI = window.crypto || window.msCrypto;
+  if (cryptoAPI && typeof cryptoAPI.randomUUID === "function") {
+    return cryptoAPI.randomUUID();
+  }
+  if (cryptoAPI && typeof cryptoAPI.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    cryptoAPI.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+  }
+  // Last-resort compatibility fallback for very old browsers.
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY,
@@ -2340,7 +2361,7 @@ async function createBooking(){
       serviceName=chosen?.skill_name||"चुना हुआ काम";
     }
 
-    const bookingId=crypto.randomUUID();
+    const bookingId=createKaamConnectUUID();
     const {error}=await db.from("bookings").insert({
       id:bookingId,customer_id:currentUser.id,provider_id:providerId,
       service_id:serviceId,booking_date:date,address,status:"pending"
