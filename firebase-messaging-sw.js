@@ -1,5 +1,5 @@
 
-/* KaamConnect Firebase Cloud Messaging Service Worker */
+/* KaamConnect - Single Firebase Messaging Service Worker */
 
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
@@ -15,21 +15,33 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
 messaging.onBackgroundMessage((payload) => {
   const notification = payload.notification || {};
   const data = payload.data || {};
 
-  const title = notification.title || data.title || "KaamConnect";
+  // FCM automatically displays notification payloads.
+  // Manually display only data-only messages.
+  if (payload.notification) return;
 
-  const options = {
-    body: notification.body || data.body || "आपके अकाउंट में नया अपडेट आया है।",
-    data: { url: data.url || "./" },
-    tag: data.tag || "kaamconnect-update"
-  };
+  const title = data.title || "KaamConnect";
 
-  if (!payload.notification) {
-    return self.registration.showNotification(title, options);
-  }
+  return self.registration.showNotification(title, {
+    body: data.body || "आपके अकाउंट में नया अपडेट आया है।",
+    icon: "./icon-192.png",
+    vibrate: [200, 100, 200],
+    tag: data.tag || "kaamconnect-update",
+    data: {
+      url: data.url || self.registration.scope
+    }
+  });
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -37,23 +49,25 @@ self.addEventListener("notificationclick", (event) => {
 
   const target = new URL(
     event.notification.data?.url || "./",
-    self.location.origin
+    self.registration.scope
   ).href;
 
   event.waitUntil((async () => {
-    const clientsList = await clients.matchAll({
+    const clientsList = await self.clients.matchAll({
       type: "window",
       includeUncontrolled: true
     });
 
     for (const client of clientsList) {
-      if (client.url.startsWith(self.location.origin)) {
+      if (client.url.startsWith(self.registration.scope)) {
         await client.focus();
-        if ("navigate" in client) await client.navigate(target);
+        if (client.url !== target) {
+          await client.navigate(target);
+        }
         return;
       }
     }
 
-    if (clients.openWindow) await clients.openWindow(target);
+    await self.clients.openWindow(target);
   })());
 });
