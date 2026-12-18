@@ -1045,8 +1045,7 @@ async function enableNotifications(){
       return;
     }
 
-    await navigator.serviceWorker.register("./firebase-messaging-sw.js");
-const registration=await navigator.serviceWorker.ready;
+    const registration=await registerKaamConnectServiceWorker();
     const token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:registration});
     if(!token) throw new Error("Notification Token नहीं मिला।");
 
@@ -3413,11 +3412,32 @@ async function saveAccountProfile() {
 
 </script>
 <script>
+// Register exactly one Firebase service worker and reuse the same registration
+// when Firebase asks for the FCM token.
+let kcServiceWorkerRegistrationPromise = null;
+
+function registerKaamConnectServiceWorker(){
+  if (!("serviceWorker" in navigator)) {
+    return Promise.reject(new Error("इस Browser में Service Worker उपलब्ध नहीं है।"));
+  }
+
+  if (!kcServiceWorkerRegistrationPromise) {
+    kcServiceWorkerRegistrationPromise = navigator.serviceWorker
+      .register("./firebase-messaging-sw.js", { scope: "./" })
+      .catch((error) => {
+        kcServiceWorkerRegistrationPromise = null;
+        throw error;
+      });
+  }
+
+  return kcServiceWorkerRegistrationPromise;
+}
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./firebase-messaging-sw.js")
-      .then(() => console.log("KaamConnect Service Worker Ready"))
-      .catch((error) => console.error(error));
+    registerKaamConnectServiceWorker()
+      .then(() => console.log("KaamConnect Firebase Service Worker Ready"))
+      .catch((error) => console.error("KaamConnect Service Worker Error:", error));
   });
 }
   
