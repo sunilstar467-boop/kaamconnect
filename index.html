@@ -1529,11 +1529,6 @@ function sendAppFeedback(){
 }
 
 // In-app Notifications
-let kcLastSystemNotificationId = null;
-let kcNotificationBaselineReady = false;
-let kcNotificationBaselineUserId = null;
-let kcSystemNotificationBusy = false;
-
 async function showKaamConnectSystemNotification(row){
   try{
     if(!row || !currentUser || !("Notification" in window)) return;
@@ -1550,34 +1545,6 @@ async function showKaamConnectSystemNotification(row){
   }catch(error){ console.warn("System notification:", error); }
 }
 
-async function checkForNewKaamConnectNotification(){
-  if(!currentUser || kcSystemNotificationBusy) return;
-  kcSystemNotificationBusy = true;
-  try{
-    if(kcNotificationBaselineUserId !== currentUser.id){
-      kcNotificationBaselineUserId = currentUser.id;
-      kcNotificationBaselineReady = false;
-      kcLastSystemNotificationId = null;
-    }
-    const {data,error}=await db.from("notifications")
-      .select("id,title,body,type,booking_id,created_at")
-      .eq("user_id",currentUser.id)
-      .order("created_at",{ascending:false})
-      .limit(1);
-    if(error){ console.warn("System notification check:",error.message); return; }
-    const latest=(data||[])[0];
-    if(!latest){ kcNotificationBaselineReady=true; kcLastSystemNotificationId=null; return; }
-    if(!kcNotificationBaselineReady){
-      kcLastSystemNotificationId=latest.id;
-      kcNotificationBaselineReady=true;
-      return;
-    }
-    if(latest.id && latest.id !== kcLastSystemNotificationId){
-      kcLastSystemNotificationId=latest.id;
-      await showKaamConnectSystemNotification(latest);
-    }
-  }finally{ kcSystemNotificationBusy=false; }
-}
 
 async function refreshNotificationCount(){
   if(!currentUser) return;
@@ -1592,7 +1559,6 @@ async function refreshNotificationCount(){
     badge.textContent=total>99?"99+":String(total);
     badge.classList.toggle("hidden",total===0);
   }
-  await checkForNewKaamConnectNotification();
 }
 
 function openNotifications(){
