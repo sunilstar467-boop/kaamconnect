@@ -983,19 +983,8 @@ const messaging = firebase.messaging();
 
 const VAPID_KEY = "BPsoRuEu5qvHkLYsywiWNtjFFYVbqk7QJOli24Ek10KMFdGOSp5PDMiMZijJfRieA4hAzVkNZDAFlVM4kEMw_ZQ";
 
-// Foreground FCM messages are displayed as normal system notifications.
-// Android/browser notification sound remains controlled by device settings.
-if (messaging && typeof messaging.onMessage === "function") {
-  messaging.onMessage(async (payload) => {
-    const n = payload && payload.notification ? payload.notification : {};
-    const data = payload && payload.data ? payload.data : {};
-    await showKaamConnectSystemNotification({
-      id: data.id || ("fcm-" + Date.now()),
-      title: n.title || data.title || "KaamConnect",
-      body: n.body || data.body || "आपके अकाउंट में नया अपडेट आया है।"
-    });
-  });
-}
+// Foreground notifications are shown from the Supabase notifications table below.
+// Background notifications continue to be handled by firebase-messaging-sw.js.
 
 function notificationStorageKey(){
   return currentUser ? "kc_notifications_enabled_"+currentUser.id : "";
@@ -1546,6 +1535,41 @@ async function showKaamConnectSystemNotification(row){
 }
 
 
+// Foreground system-notification polling (one notification per new database row).
+let kcLastSystemNotificationId = null;
+let kcNotificationBaselineReady = false;
+let kcNotificationBaselineUserId = null;
+let kcSystemNotificationBusy = false;
+
+async function checkForNewKaamConnectNotification(){
+  if(!currentUser || kcSystemNotificationBusy) return;
+  kcSystemNotificationBusy = true;
+  try{
+    if(kcNotificationBaselineUserId !== currentUser.id){
+      kcNotificationBaselineUserId = currentUser.id;
+      kcNotificationBaselineReady = false;
+      kcLastSystemNotificationId = null;
+    }
+    const {data,error}=await db.from("notifications")
+      .select("id,title,body,type,booking_id,created_at")
+      .eq("user_id",currentUser.id)
+      .order("created_at",{ascending:false})
+      .limit(1);
+    if(error){ console.warn("System notification check:",error.message); return; }
+    const latest=(data||[])[0];
+    if(!latest){ kcNotificationBaselineReady=true; kcLastSystemNotificationId=null; return; }
+    if(!kcNotificationBaselineReady){
+      kcLastSystemNotificationId=latest.id;
+      kcNotificationBaselineReady=true;
+      return;
+    }
+    if(latest.id && latest.id !== kcLastSystemNotificationId){
+      kcLastSystemNotificationId=latest.id;
+      await showKaamConnectSystemNotification(latest);
+    }
+  }finally{ kcSystemNotificationBusy=false; }
+}
+
 async function refreshNotificationCount(){
   if(!currentUser) return;
   const {count,error}=await db.from("notifications")
@@ -1559,6 +1583,7 @@ async function refreshNotificationCount(){
     badge.textContent=total>99?"99+":String(total);
     badge.classList.toggle("hidden",total===0);
   }
+  await checkForNewKaamConnectNotification();
 }
 
 function openNotifications(){
@@ -2746,8 +2771,6 @@ function showBookingSection(section){
   if(outgoingTab){outgoingTab.classList.toggle("secondary",incoming);outgoingTab.setAttribute("aria-pressed",String(!incoming));}
 }
 
-// Automatic 5-second booking polling removed. Bookings refresh on page open or manual action.
-
 // Booking creation time shown in Indian Standard Time (IST)
 function formatBookingCreatedAt(value){
   if(!value) return "समय उपलब्ध नहीं";
@@ -3425,11 +3448,18 @@ saveAccountProfile = async function() {
 };
 
 
-/* =====================================
-   KAAMCONNECT LIVE DATA AUTO-REFRESH
-   Disabled: no repeated 5-second polling.
-   Data loads when a page opens or when the user manually refreshes.
-===================================== */
+// Notification-only background check. This does not refresh app pages.
+// Check unread count and display a system notification for a new database row.
+let kcNotificationPollTimer = null;
+function startKaamConnectNotificationPolling(){
+  if(kcNotificationPollTimer) return;
+  kcNotificationPollTimer = setInterval(()=>{
+    if(currentUser && !document.hidden){
+      refreshNotificationCount();
+    }
+  },10000);
+}
+startKaamConnectNotificationPolling();
 
 </script>
 </body>
