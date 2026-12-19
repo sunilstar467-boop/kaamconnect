@@ -2771,6 +2771,8 @@ function showBookingSection(section){
   if(outgoingTab){outgoingTab.classList.toggle("secondary",incoming);outgoingTab.setAttribute("aria-pressed",String(!incoming));}
 }
 
+let kcBookingsLoading=false;
+
 // Booking creation time shown in Indian Standard Time (IST)
 function formatBookingCreatedAt(value){
   if(!value) return "समय उपलब्ध नहीं";
