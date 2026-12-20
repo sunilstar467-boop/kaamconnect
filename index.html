@@ -674,6 +674,16 @@ body.kc-dark .kc-analytics-stat,body.kc-dark .kc-analytics-chart{background:#111
   </button>
 
 </nav>
+<section id="suspendedAccountPage" class="hidden" style="max-width:560px;margin:40px auto;padding:20px;">
+  <div class="card" style="text-align:center;padding:28px;">
+    <div style="font-size:48px;margin-bottom:12px;">🔒</div>
+    <h2>आपका अकाउंट Suspended है</h2>
+    <p>Admin ने आपके अकाउंट को अस्थायी रूप से Suspended किया है। अभी आप KaamConnect की सुविधाएँ इस्तेमाल नहीं कर सकते।</p>
+    <p class="small">अगर आपको लगता है कि यह गलती से हुआ है, तो KaamConnect Admin से संपर्क करें।</p>
+    <button onclick="logout()">Logout करें</button>
+  </div>
+</section>
+
 <section id="auth">
   <div class="card">
     <h2>KaamConnect में आपका स्वागत है</h2>
@@ -1227,7 +1237,7 @@ function localDate(){
 }
 
 function showOnly(id){
-  ["auth","mainDashboard"].forEach(x=>{
+  ["auth","mainDashboard","suspendedAccountPage"].forEach(x=>{
     const el=document.getElementById(x);
     if(el) el.classList.add("hidden");
   });
@@ -2122,6 +2132,28 @@ async function loadApp(user){
 
   clearMsg();
   currentUser=user;
+
+  // Suspended accounts are stopped before loading any dashboard data.
+  const {data:accountStatus,error:statusError}=await db.rpc("get_my_account_status");
+  if(statusError){
+    console.error("Account status check failed:",statusError);
+    showOnly("suspendedAccountPage");
+    const statusPage=document.getElementById("suspendedAccountPage");
+    if(statusPage){
+      const heading=statusPage.querySelector("h2");
+      const message=statusPage.querySelector("p");
+      if(heading) heading.textContent="अकाउंट की जाँच नहीं हो पाई";
+      if(message) message.textContent="सुरक्षा जाँच पूरी नहीं हो सकी। कृपया इंटरनेट जाँचकर Logout करें और दोबारा Login करें।";
+    }
+    return;
+  }
+  if(accountStatus==="suspended"){
+    currentProfile=null;
+    kcIsAdmin=false;
+    showOnly("suspendedAccountPage");
+    return;
+  }
+
   const meta=user.user_metadata||{};
 
   const {data:existing,error:findError}=await db
