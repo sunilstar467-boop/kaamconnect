@@ -593,6 +593,14 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
 body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark .kc-admin-stat span{color:#cbd5e1}body.kc-dark .kc-admin-stat strong{color:#93c5fd}
 @media(max-width:420px){.kc-admin-stats-grid{gap:8px}.kc-admin-stat{padding:13px}.kc-admin-stat strong{font-size:23px}}
 
+
+.kc-admin-user-search{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d7deea;border-radius:12px;font:inherit;margin:8px 0 14px;background:#fff;color:#172033}
+.kc-admin-user-card{border:1px solid #e3e8f0;border-radius:12px;padding:13px;margin:10px 0;background:#fff}
+.kc-admin-user-card h4{margin:0 0 5px;font-size:16px;color:#172033}
+.kc-admin-user-card p{margin:4px 0;color:#536174;font-size:13px;overflow-wrap:anywhere}
+.kc-admin-user-role{display:inline-block;border-radius:20px;padding:3px 9px;background:#eaf1ff;color:#2456a6;font-size:12px;font-weight:700;margin-top:6px}
+.kc-admin-users-list{max-height:620px;overflow:auto}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -939,6 +947,15 @@ body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark
       <div class="kc-admin-stat"><span>कुल Bookings</span><strong id="adminTotalBookings">—</strong></div>
       <div class="kc-admin-stat"><span>Pending Bookings</span><strong id="adminPendingBookings">—</strong></div>
     </div>
+  </div>
+  <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>👥 Users Management</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminUsers()">Refresh</button>
+    </div>
+    <input id="adminUsersSearch" class="kc-admin-user-search" type="search" placeholder="नाम, ईमेल, मोबाइल या शहर खोजें..." oninput="filterAdminUsers()">
+    <p id="adminUsersStatus" class="small">यूजर लोड हो रहे हैं...</p>
+    <div id="adminUsersList" class="kc-admin-users-list"></div>
   </div>
   <div class="kc-settings-card">
     <h3 class="kc-settings-section-title">🔐 Admin सुरक्षा</h3>
@@ -1564,7 +1581,7 @@ function showPage(pageId,button,fromPopState=false){
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
-  if(pageId==="adminPage") loadAdminDashboardStats();
+  if(pageId==="adminPage"){ loadAdminDashboardStats(); loadAdminUsers(); }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1792,6 +1809,45 @@ async function loadAdminDashboardStats(){
     console.error("Admin dashboard stats:",error);
     if(status) status.textContent="डेटा लोड नहीं हुआ: "+error.message;
   }
+}
+
+let kcAdminUsersCache=[];
+
+async function loadAdminUsers(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminUsersStatus");
+  const list=document.getElementById("adminUsersList");
+  if(status) status.textContent="यूजर लोड हो रहे हैं...";
+  if(list) list.innerHTML="";
+  try{
+    const {data,error}=await db.rpc("get_admin_users");
+    if(error) throw error;
+    kcAdminUsersCache=Array.isArray(data)?data:[];
+    filterAdminUsers();
+  }catch(error){
+    console.error("Admin users load:",error);
+    if(status) status.textContent="यूजर लोड नहीं हुए: "+error.message;
+  }
+}
+
+function filterAdminUsers(){
+  const list=document.getElementById("adminUsersList");
+  const status=document.getElementById("adminUsersStatus");
+  const search=(document.getElementById("adminUsersSearch")?.value||"").trim().toLowerCase();
+  if(!list) return;
+  const filtered=kcAdminUsersCache.filter(u=>[
+    u.full_name,u.email,u.phone,u.city,u.role
+  ].some(v=>String(v||"").toLowerCase().includes(search)));
+  if(status) status.textContent=`कुल ${kcAdminUsersCache.length} Users · ${filtered.length} दिखाई दे रहे हैं`;
+  if(!filtered.length){list.innerHTML='<p class="small">कोई यूजर नहीं मिला।</p>';return;}
+  list.innerHTML=filtered.map(u=>`<div class="kc-admin-user-card">
+    <h4>${esc(u.full_name||"नाम उपलब्ध नहीं")}</h4>
+    <p>✉️ ${esc(u.email||"ईमेल उपलब्ध नहीं")}</p>
+    <p>📱 ${esc(u.phone||"मोबाइल उपलब्ध नहीं")}</p>
+    <p>📍 ${esc(u.city||"शहर उपलब्ध नहीं")}</p>
+    <span class="kc-admin-user-role">${esc(u.role||"customer")==="provider"?"Provider":"Customer"}</span>
+    <p>📅 Joined: ${u.created_at?new Date(u.created_at).toLocaleDateString("hi-IN"):"जानकारी उपलब्ध नहीं"}</p>
+  </div>`).join("");
 }
 
 // Load App
