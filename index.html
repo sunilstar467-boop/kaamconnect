@@ -2272,6 +2272,104 @@ async function addProviderSkill(){
   msg("आपकी नई सेवा सफलतापूर्वक जुड़ गई!");
 }
 
+// Search text को एक समान बनाना
+function normalizeSearchText(value){
+  return String(value||"")
+    .toLocaleLowerCase()
+    .normalize("NFKC")
+    .replace(/[.,!?;:'"()[\]{}]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+
+// आम सेवाओं के Hindi, English और Hinglish नाम
+const serviceSearchSynonyms=[
+  ["plumber","plumbing","pipe repair","tap repair","nal","nal repair","nal thik","nal theek","nalasaz","नल","नल ठीक","नलसाज","पाइप","पाइप ठीक","पानी की टंकी"],
+  ["electrician","electrical","wiring","bijli","bijli mistri","bijli wala","बिजली","बिजली मिस्त्री","इलेक्ट्रीशियन","तार जोड़ना","वायरिंग"],
+  ["carpenter","wood work","furniture repair","badhai","badhई","बढ़ई","बढ़ई मिस्त्री","लकड़ी का काम","फर्नीचर"],
+  ["painter","painting","rangai","rangai putai","पेंटर","रंगाई","पुताई","दीवार रंगना"],
+  ["ac repair","air conditioner","ac mechanic","ac service","एसी","एसी रिपेयर","कूलर","कूलर रिपेयर"],
+  ["tractor repair","tractor mechanic","ट्रैक्टर","ट्रैक्टर मैकेनिक","ट्रैक्टर सुधारना"],
+  ["cctv","camera installation","सीसीटीवी","कैमरा लगाना","सिक्योरिटी कैमरा"],
+  ["solar","solar panel","solar installation","सोलर","सोलर पैनल","सौर ऊर्जा"],
+  ["cleaning","house cleaning","सफाई","घर की सफाई","सफाई कामगार"],
+  ["architect","building design","नक्शा","मकान का नक्शा","आर्किटेक्ट","घर डिजाइन"],
+  ["welder","welding","वेल्डिंग","वेल्डर","लोहे का काम"],
+  ["mobile repair","phone repair","मोबाइल रिपेयर","फोन ठीक करना","मोबाइल सुधारना"]
+];
+
+function levenshteinDistance(a,b){
+  if(a===b) return 0;
+  if(!a.length) return b.length;
+  if(!b.length) return a.length;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const curr=[i];
+    for(let j=1;j<=b.length;j++){
+      curr[j]=Math.min(
+        curr[j-1]+1,
+        prev[j]+1,
+        prev[j-1]+(a[i-1]===b[j-1]?0:1)
+      );
+    }
+    prev=curr;
+  }
+  return prev[b.length];
+}
+
+function getExpandedSearchTerms(query){
+  const q=normalizeSearchText(query);
+  const terms=new Set([q,...q.split(" ").filter(Boolean)]);
+
+  serviceSearchSynonyms.forEach(group=>{
+    const matches=group.some(term=>{
+      const t=normalizeSearchText(term);
+      return q===t || q.includes(t) || t.includes(q) ||
+        q.split(" ").some(word=>word.length>=3 && t.split(" ").includes(word));
+    });
+    if(matches) group.forEach(term=>terms.add(normalizeSearchText(term)));
+  });
+
+  return [...terms].filter(Boolean);
+}
+
+function providerMatchesSearch(provider,query){
+  const q=normalizeSearchText(query);
+  if(!q) return true;
+
+  const fields=[
+    provider.full_name,
+    provider.service_category,
+    provider.location,
+    provider.city,
+    provider.description,
+    ...(provider.custom_skills||[])
+  ].map(normalizeSearchText);
+
+  const combined=fields.join(" ");
+  const expanded=getExpandedSearchTerms(q);
+
+  // सीधा match या synonym match
+  if(expanded.some(term=>term.length>1 && combined.includes(term))) return true;
+
+  // शब्द-दर-शब्द approximate spelling match
+  const queryWords=q.split(" ").filter(word=>word.length>=3);
+  const fieldWords=combined.split(" ").filter(word=>word.length>=3);
+
+  return queryWords.some(word=>
+    fieldWords.some(candidate=>{
+      if(candidate.includes(word)||word.includes(candidate)) return true;
+      const allowed=word.length>=7?2:1;
+      return Math.abs(candidate.length-word.length)<=allowed &&
+        levenshteinDistance(word,candidate)<=allowed;
+    })
+  );
+}
+
+
+
+
 // Booking में काम खोजने या Custom काम लिखने का mode
 let kcBookingWorkMode="search";
 let kcBookingAvailableSkills=[];
