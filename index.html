@@ -1565,7 +1565,9 @@ async function checkForNewKaamConnectNotification(){
     }
     if(latest.id && latest.id !== kcLastSystemNotificationId){
       kcLastSystemNotificationId=latest.id;
-      await showKaamConnectSystemNotification(latest);
+      if (document.visibilityState === "visible") {
+  await showKaamConnectSystemNotification(latest);
+}
     }
   }finally{ kcSystemNotificationBusy=false; }
 }
