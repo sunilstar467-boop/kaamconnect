@@ -709,29 +709,22 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
   </div>
 
   <div class="kc-home-section">
-    <h3>⭐ Top Providers</h3>
-    
-    <div id="featuredUsers">Top Users लोड हो रहे हैं...</div>
-    
-  </div>
-
-  <div class="kc-home-section">
     <h3>👷 सभी उपलब्ध कामगार</h3>
     <div id="providerList">Providers लोड हो रहे हैं...</div>
   </div>
 
 </section>
 
-  <!-- EXPLORE / KAAMCONNECT REELS -->
+  <!-- EXPLORE / NEARBY PROVIDERS -->
   <section id="explorePage" class="dashboard-page">
-    <div class="kc-reels-header">
-      <div><h2>🎬 KaamConnect Reels</h2><p>अपने हुनर और रोज़मर्रा के पल सबके साथ शेयर करें।</p></div>
-      <button type="button" onclick="openReelComposer()">＋ वीडियो डालें</button>
+    <div class="kc-home-section">
+      <h2>🔍 आसपास के कामगार खोजें</h2>
+      <p class="small">अपनी Current Location से नज़दीकी कामगार देखें। आपकी सटीक लोकेशन दूसरे लोगों को नहीं दिखाई जाएगी।</p>
+      <button id="nearbySearchButton" type="button" onclick="loadNearbyProviders()">📍 मेरे पास के कामगार दिखाएँ</button>
+      <p id="nearbySearchStatus" class="small">Location लेने के लिए बटन दबाएँ।</p>
+      <input id="nearbyProviderSearchInput" type="search" placeholder="काम खोजें: Plumber, Electrician..." oninput="renderNearbyProviderResults(this.value)">
+      <div id="nearbyProviderList">Location लेकर नज़दीकी कामगार खोजें।</div>
     </div>
-    <div class="kc-reels-tabs"><span>आपके लिए</span><button type="button" class="secondary" onclick="loadReels()">↻ Refresh</button></div>
-    <div id="reelsFeed"><div class="card">Reels लोड हो रही हैं...</div></div>
-
-
   </section>
 
   <!-- SEPARATE BOOKING DETAILS PAGE -->
@@ -758,19 +751,6 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
       <textarea id="bookingAddress" rows="3" placeholder="मकान नंबर, गाँव, शहर, नजदीकी जगह या Current Location..."></textarea>
       <p class="small">Location लेने के लिए मोबाइल में अनुमति दें। सही पता/मकान नंबर यहाँ लिखकर जाँच लें।</p>
       <button id="bookingSubmitBtn" type="button" onclick="createBooking()">Confirm Booking</button>
-    </div>
-  </section>
-
-  <!-- REEL UPLOAD DIALOG -->
-  <section id="reelComposer" class="kc-reel-composer hidden" aria-label="वीडियो अपलोड">
-    <div class="kc-reel-composer-card">
-      <div class="kc-reel-composer-head"><h3>नया Reel बनाएं</h3><button type="button" class="secondary" onclick="closeReelComposer()">✕</button></div>
-      <p class="small">MP4 या WebM वीडियो चुनें। अधिकतम 50 MB।</p>
-      <input id="reelVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
-      <video id="reelVideoPreview" class="kc-reel-preview hidden" controls playsinline></video>
-      <textarea id="reelCaption" maxlength="500" placeholder="वीडियो के बारे में कुछ लिखें... (वैकल्पिक)"></textarea>
-      <button id="reelUploadBtn" type="button" onclick="uploadReel()">वीडियो पोस्ट करें</button>
-      <p id="reelUploadMessage" class="small"></p>
     </div>
   </section>
 
@@ -1144,141 +1124,6 @@ function showOnly(id){
 
 
 
-// ==============================
-// KAAMCONNECT REELS
-// ==============================
-let kcReelRows=[];
-let kcReelLikeMap={};
-let kcReelPreviewUrl=null;
-
-function openReelComposer(){
-  if(!currentUser){msg("पहले Login करें।",true);return;}
-  const modal=document.getElementById("reelComposer");
-  if(modal) modal.classList.remove("hidden");
-}
-function closeReelComposer(){
-  const modal=document.getElementById("reelComposer");
-  if(modal) modal.classList.add("hidden");
-  const input=document.getElementById("reelVideoFile");
-  const preview=document.getElementById("reelVideoPreview");
-  if(input) input.value="";
-  if(preview){preview.pause();preview.removeAttribute("src");preview.load();preview.classList.add("hidden");}
-  if(kcReelPreviewUrl){URL.revokeObjectURL(kcReelPreviewUrl);kcReelPreviewUrl=null;}
-  const caption=document.getElementById("reelCaption");if(caption) caption.value="";
-  const status=document.getElementById("reelUploadMessage");if(status) status.textContent="";
-}
-
-document.addEventListener("change",function(e){
-  if(e.target?.id!=="reelVideoFile") return;
-  const file=e.target.files?.[0];
-  const preview=document.getElementById("reelVideoPreview");
-  if(!file||!preview) return;
-  if(!["video/mp4","video/webm","video/quicktime"].includes(file.type)){
-    msg("केवल MP4, WebM या MOV वीडियो चुनें।",true);e.target.value="";return;
-  }
-  if(file.size>50*1024*1024){msg("वीडियो 50 MB से छोटा होना चाहिए।",true);e.target.value="";return;}
-  if(kcReelPreviewUrl) URL.revokeObjectURL(kcReelPreviewUrl);
-  kcReelPreviewUrl=URL.createObjectURL(file);preview.src=kcReelPreviewUrl;preview.dataset.duration="";preview.classList.remove("hidden");
-  preview.onloadedmetadata=()=>{preview.dataset.duration=String(preview.duration||0);if(preview.duration>60){msg("Reel 60 सेकंड या उससे छोटा होना चाहिए।",true);document.getElementById("reelVideoFile").value="";preview.classList.add("hidden");preview.removeAttribute("src");preview.load();}};
-});
-
-async function uploadReel(){
-  if(!currentUser){msg("पहले Login करें।",true);return;}
-  const file=document.getElementById("reelVideoFile")?.files?.[0];
-  const caption=(document.getElementById("reelCaption")?.value||"").trim();
-  const button=document.getElementById("reelUploadBtn");
-  const status=document.getElementById("reelUploadMessage");
-  if(!file){if(status)status.textContent="पहले वीडियो चुनें।";return;}
-  if(file.size>50*1024*1024){if(status)status.textContent="वीडियो 50 MB से छोटा रखें।";return;}
-  if(button){button.disabled=true;button.textContent="अपलोड हो रहा है...";}
-  if(status)status.textContent="वीडियो अपलोड हो रहा है, कृपया इंतजार करें...";
-  try{
-    const ext=file.type==="video/webm"?"webm":(file.type==="video/quicktime"?"mov":"mp4");
-    const path=currentUser.id+"/"+Date.now()+"_"+Math.random().toString(36).slice(2)+"."+ext;
-    const {error:uploadError}=await db.storage.from("reels-videos").upload(path,file,{contentType:file.type,upsert:false});
-    if(uploadError) throw uploadError;
-    const {data:publicData}=db.storage.from("reels-videos").getPublicUrl(path);
-    const {error:insertError}=await db.from("reels").insert({user_id:currentUser.id,video_url:publicData.publicUrl,caption:caption}).select().single();
-    if(insertError){await db.storage.from("reels-videos").remove([path]);throw insertError;}
-    closeReelComposer();
-    msg("आपका Reel सफलतापूर्वक पोस्ट हो गया!");
-    await loadReels();
-  }catch(error){
-    console.error("Reel upload error:",error);
-    if(status)status.textContent="अपलोड नहीं हुआ: "+(error.message||"कृपया दोबारा कोशिश करें");
-  }finally{
-    if(button){button.disabled=false;button.textContent="वीडियो पोस्ट करें";}
-  }
-}
-
-async function loadReels(){
-  const box=document.getElementById("reelsFeed");if(!box)return;
-  if(!currentUser){box.innerHTML='<div class="card">Reels देखने के लिए Login करें।</div>';return;}
-  box.innerHTML='<div class="card">Reels लोड हो रही हैं...</div>';
-  try{
-    const {data,error}=await db.from("reels").select("id,user_id,video_url,caption,created_at").order("created_at",{ascending:false}).limit(40);
-    if(error)throw error;
-    kcReelRows=data||[];
-    if(!kcReelRows.length){box.innerHTML='<div class="card" style="text-align:center;padding:32px 16px"><div style="font-size:42px">🎬</div><h3>पहला Reel आप डालें!</h3><p>अपना हुनर, काम या कोई मजेदार वीडियो शेयर करें।</p><button onclick="openReelComposer()">＋ वीडियो डालें</button></div>';return;}
-    const ids=kcReelRows.map(r=>r.id);
-    const userIds=[...new Set(kcReelRows.map(r=>r.user_id))];
-    const [{data:profiles,error:profileError},{data:likes,error:likesError},{data:comments,error:commentsError},{data:myLikes,error:myLikesError}]=await Promise.all([
-      db.rpc("get_reel_user_profiles",{p_user_ids:userIds}),
-      db.from("reel_likes").select("reel_id,user_id").in("reel_id",ids),
-      db.from("reel_comments").select("id,reel_id,user_id,comment,created_at").in("reel_id",ids).order("created_at",{ascending:true}),
-      db.from("reel_likes").select("reel_id").eq("user_id",currentUser.id).in("reel_id",ids)
-    ]);
-    if(profileError)throw profileError;if(likesError)throw likesError;if(commentsError)throw commentsError;if(myLikesError)throw myLikesError;
-    const pmap={};(profiles||[]).forEach(p=>pmap[p.id]=p);
-    const likeCounts={};(likes||[]).forEach(l=>likeCounts[l.reel_id]=(likeCounts[l.reel_id]||0)+1);
-    kcReelLikeMap={};(myLikes||[]).forEach(l=>kcReelLikeMap[l.reel_id]=true);
-    const commentMap={};(comments||[]).forEach(c=>{(commentMap[c.reel_id]||(commentMap[c.reel_id]=[])).push({...c,profile:pmap[c.user_id]});});
-    box.innerHTML=kcReelRows.map(r=>{
-      const user=pmap[r.user_id]||{};const avatar=user.avatar_url?`<img class="kc-reel-avatar" src="${esc(user.avatar_url)}" alt="">`:'<div class="kc-reel-avatar" style="display:grid;place-items:center">👤</div>';
-      const commentHtml=(commentMap[r.id]||[]).map(c=>`<p><b>${esc(c.profile?.full_name||"User")}:</b> ${esc(c.comment)}</p>`).join("")||'<p class="small">अभी कोई Comment नहीं।</p>';
-      return `<article class="kc-reel-card" data-reel-id="${esc(r.id)}"><div class="kc-reel-user">${avatar}<div><strong>${esc(user.full_name||"KaamConnect User")}</strong><small>${esc(user.city||"KaamConnect User")} · ${new Date(r.created_at).toLocaleDateString("hi-IN")}</small></div></div><div class="kc-reel-video-wrap"><video class="kc-reel-video" src="${esc(r.video_url)}" controls playsinline preload="metadata" muted loop></video></div>${r.caption?`<div class="kc-reel-caption">${esc(r.caption)}</div>`:""}<div class="kc-reel-actions"><button type="button" class="${kcReelLikeMap[r.id]?"":"secondary"}" onclick="toggleReelLike('${esc(r.id)}',this)">${kcReelLikeMap[r.id]?"❤️":"🤍"} <span>${likeCounts[r.id]||0}</span></button><span>💬 ${(commentMap[r.id]||[]).length} Comments</span>${r.user_id===currentUser.id?`<button type="button" class="secondary" onclick="deleteReel('${esc(r.id)}')">🗑️ Delete</button>`:""}</div><div class="kc-reel-comments"><div class="kc-reel-comments-list">${commentHtml}</div><div class="kc-reel-comment-form"><input type="text" maxlength="300" placeholder="Comment लिखें..." id="reelComment_${esc(r.id)}"><button type="button" onclick="addReelComment('${esc(r.id)}')">Send</button></div></div></article>`;
-    }).join("");
-  }catch(error){
-    console.error("Load reels error:",error);
-    box.innerHTML='<div class="card"><b>Reels लोड नहीं हुईं।</b><p class="small">Supabase में Reels SQL चलाने के बाद Refresh करें।</p><p class="small">'+esc(error.message||"")+'</p><button onclick="loadReels()">दोबारा कोशिश करें</button></div>';
-  }
-}
-
-async function toggleReelLike(reelId,button){
-  if(!currentUser)return;
-  try{
-    if(kcReelLikeMap[reelId]){
-      const {error}=await db.from("reel_likes").delete().eq("reel_id",reelId).eq("user_id",currentUser.id);if(error)throw error;
-      delete kcReelLikeMap[reelId];
-    }else{
-      const {error}=await db.from("reel_likes").insert({reel_id:reelId,user_id:currentUser.id});if(error)throw error;
-      kcReelLikeMap[reelId]=true;
-    }
-    await loadReels();
-  }catch(error){msg("Like अपडेट नहीं हुआ: "+error.message,true);}
-}
-
-async function addReelComment(reelId){
-  if(!currentUser)return;
-  const input=document.getElementById("reelComment_"+reelId);const comment=(input?.value||"").trim();
-  if(!comment)return;
-  const {error}=await db.from("reel_comments").insert({reel_id:reelId,user_id:currentUser.id,comment});
-  if(error){msg("Comment नहीं जुड़ा: "+error.message,true);return;}
-  await loadReels();
-}
-
-async function deleteReel(reelId){
-  if(!currentUser||!confirm("क्या आप यह Reel Delete करना चाहते हैं?"))return;
-  const reel=kcReelRows.find(r=>String(r.id)===String(reelId));if(!reel)return;
-  try{
-    const {error}=await db.from("reels").delete().eq("id",reelId).eq("user_id",currentUser.id);if(error)throw error;
-    const marker="/storage/v1/object/public/reels-videos/";
-    const path=reel.video_url.includes(marker)?reel.video_url.split(marker)[1]:null;
-    if(path)await db.storage.from("reels-videos").remove([decodeURIComponent(path)]);
-    msg("Reel Delete हो गया।");await loadReels();
-  }catch(error){msg("Reel Delete नहीं हुआ: "+error.message,true);}
-}
-
 // Settings: local preferences
 function loadAppPreferences(){
   const language=document.getElementById("appLanguage");
@@ -1301,8 +1146,8 @@ const KC_TRANSLATIONS = {
   "नया Password":"New Password","नया Password दोबारा लिखें":"Confirm New Password",
   "Password बदलें":"Change Password","काम खोजें":"Find a Service",
   "जैसे Plumber, Electrician, नल ठीक करना...":"e.g. Plumber, Electrician, tap repair...",
-  "⭐ Top Providers":"⭐ Top Providers","👷 सभी उपलब्ध कामगार":"👷 Available Service Providers",
-  "Top Users लोड हो रहे हैं...":"Loading top users...","Providers लोड हो रहे हैं...":"Loading providers...",
+"👷 सभी उपलब्ध कामगार":"👷 Available Service Providers",
+"Providers लोड हो रहे हैं...":"Loading providers...",
   "सेवा चुनें":"Choose a Service","सेवा":"Service","Service Provider चुनें":"Choose Service Provider",
   "बुकिंग की तारीख":"Booking Date","पूरा पता":"Full Address","अपना पता लिखें":"Enter your address",
   "Booking करें":"Book Now","मेरी भेजी हुई Bookings":"Bookings Sent","मुझे मिली हुई Bookings":"Bookings Received",
@@ -1651,7 +1496,7 @@ async function markAllNotificationsRead(){
 let kcPageHistory=[];
 let kcCurrentPage="homePage";
 let kcIgnorePopState=false;
-const kcPageTitles={homePage:"Home",explorePage:"KaamConnect Reels",bookingDetailsPage:"Booking Details",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications"};
+const kcPageTitles={homePage:"Home",explorePage:"आसपास के कामगार",bookingDetailsPage:"Booking Details",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications"};
 
 function showPage(pageId,button,fromPopState=false){
   if(!document.getElementById(pageId)) return;
@@ -1674,7 +1519,7 @@ function showPage(pageId,button,fromPopState=false){
     backButton.classList.toggle("hidden",pageId==="homePage" || document.getElementById("mainDashboard")?.classList.contains("hidden"));
   }
   if(pageId==="bookingsPage"){ showBookingSection("incoming"); loadBookings(); }
-  if(pageId==="explorePage") loadReels();
+  if(pageId==="explorePage") renderNearbyProviderResults(document.getElementById("nearbyProviderSearchInput")?.value||"");
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
@@ -1918,7 +1763,6 @@ async function loadApp(user){
 
   await loadServices();
   await loadProviders();
-  await loadReels();
   updateProviderAvailabilityUI();
   await loadProviderProfile();
   await loadProviderSkills();
@@ -1967,7 +1811,6 @@ async function loadProviderAvailability(){
   myProviderIsAvailable=!!mine?.is_available;
   myProviderAvailableUntil=mine?.available_until||null;
   renderProviderSearchResults(document.getElementById("providerSearchInput")?.value||"");
-  renderFeaturedUsers();
   updateProviderAvailabilityUI();
 }
 
@@ -2106,207 +1949,118 @@ async function loadProviders(){
     document.getElementById("providerSearchInput")?.value||""
   );
 
-  renderFeaturedUsers();
 }
 
 
 
-function renderFeaturedUsers(){
-  const box=document.getElementById("featuredUsers");
-  if(!box) return;
+// Nearby provider search: exact provider coordinates remain server-side.
+let kcNearbyDistanceMap={};
+let kcNearbyProviderIds=[];
+let kcNearbySearchActive=false;
 
-  const top=(providers||[])
-    .filter(p=>p.service_category||p.description||p.custom_skills?.length)
-    .sort((a,b)=>{
-      const ratingDiff=Number(b.average_rating||0)-Number(a.average_rating||0);
-      if(ratingDiff!==0) return ratingDiff;
-      return Number(b.review_count||0)-Number(a.review_count||0);
-    })
-    .slice(0,6);
+function providerMatchesNearbySearch(provider,query=""){
+  return providerMatchesSearch(provider,query);
+}
 
-  box.innerHTML=top.length?top.map(p=>`
-    <div class="kc-feature-card">
-
-      ${p.avatar_url
-        ? `<img class="kc-feature-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`
-        : `<div class="kc-feature-avatar">👤</div>`
-      }
-
-      <div class="kc-feature-info">
-        <h4>${esc(p.full_name||"KaamConnect User")}</h4>
-
-        <p class="kc-feature-category">
-          ${esc(p.service_category||"Service Provider")}
-        </p>
-
-        <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
-        ${providerAvailabilityBadge(p.id)}
-
-        <p>
-          ⭐ <b>${esc(p.average_rating||"0.0")} / 5</b>
-          (${esc(p.review_count||0)} Reviews)
-        </p>
+function renderNearbyProviderResults(query=""){
+  const target=document.getElementById("nearbyProviderList");
+  if(!target) return;
+  if(!kcNearbySearchActive){
+    target.textContent="Location लेकर नज़दीकी कामगार खोजें।";
+    return;
+  }
+  const nearby=(providers||[])
+    .filter(p=>kcNearbyDistanceMap[String(p.id)]!==undefined)
+    .filter(p=>providerMatchesNearbySearch(p,query))
+    .sort((a,b)=>kcNearbyDistanceMap[String(a.id)]-kcNearbyDistanceMap[String(b.id)]);
+  target.innerHTML=nearby.length?nearby.map(p=>`
+    <div class="kc-provider-card">
+      <div class="kc-provider-top">
+        ${p.avatar_url?`<img class="kc-provider-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`:`<div class="kc-provider-avatar">👤</div>`}
+        <div class="kc-provider-details">
+          <h3>${esc(p.full_name||"KaamConnect User")}</h3>
+          <span class="kc-provider-category">${esc(p.service_category||"Service Provider")}</span>
+          <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+          <p style="color:#16803c;font-weight:700">📏 ${kcNearbyDistanceMap[String(p.id)].toFixed(1)} km दूर</p>
+          ${providerAvailabilityBadge(p.id)}
+          <p class="kc-provider-rating">⭐ <b>${esc(p.average_rating||"0.0")} / 5</b> <span>(${esc(p.review_count||0)} Reviews)</span></p>
+        </div>
       </div>
-
-      <button onclick="selectProviderForBooking('${esc(p.id)}')">
-        Book करें →
-      </button>
-      <button class="kc-public-review-toggle" onclick="togglePublicProviderReviews('${esc(p.id)}',this)">
-        ⭐ Reviews देखें
-      </button>
+      <div class="kc-provider-info"><div><span>अनुभव</span><b>${esc(p.experience??0)} साल</b></div><div><span>सेवा शुल्क</span><b>₹${esc(p.price??"बताया नहीं")}</b></div></div>
+      ${p.custom_skills?.length?`<div class="kc-provider-skills"><b>Skills:</b> ${p.custom_skills.map(skill=>`<span class="skill-chip">${esc(skill)}</span>`).join(" ")}</div>`:""}
+      <p class="kc-provider-description">${esc(p.description||"अपनी सेवाओं के लिए उपलब्ध हैं।")}</p>
+      <button class="kc-provider-book-btn" onclick="selectProviderForBooking('${esc(p.id)}')">Book Now →</button>
+      <button class="kc-public-review-toggle" onclick="togglePublicProviderReviews('${esc(p.id)}',this)">⭐ Reviews देखें</button>
       <div class="kc-public-reviews hidden" id="publicReviews_${esc(p.id)}"></div>
-
     </div>
-  `).join(""):"अभी कोई Service Profile उपलब्ध नहीं है।";
+  `).join(""):"आपके आसपास 50 km के अंदर इस खोज से कोई कामगार नहीं मिला।";
 }
 
-// Search text को एक समान बनाना
-function normalizeSearchText(value){
-  return String(value||"")
-    .toLocaleLowerCase()
-    .normalize("NFKC")
-    .replace(/[.,!?;:'"()[\]{}]/g," ")
-    .replace(/\s+/g," ")
-    .trim();
-}
-
-
-// आम सेवाओं के Hindi, English और Hinglish नाम
-const serviceSearchSynonyms=[
-  ["plumber","plumbing","pipe repair","tap repair","nal","nal repair","nal thik","nal theek","nalasaz","नल","नल ठीक","नलसाज","पाइप","पाइप ठीक","पानी की टंकी"],
-  ["electrician","electrical","wiring","bijli","bijli mistri","bijli wala","बिजली","बिजली मिस्त्री","इलेक्ट्रीशियन","तार जोड़ना","वायरिंग"],
-  ["carpenter","wood work","furniture repair","badhai","badhई","बढ़ई","बढ़ई मिस्त्री","लकड़ी का काम","फर्नीचर"],
-  ["painter","painting","rangai","rangai putai","पेंटर","रंगाई","पुताई","दीवार रंगना"],
-  ["ac repair","air conditioner","ac mechanic","ac service","एसी","एसी रिपेयर","कूलर","कूलर रिपेयर"],
-  ["tractor repair","tractor mechanic","ट्रैक्टर","ट्रैक्टर मैकेनिक","ट्रैक्टर सुधारना"],
-  ["cctv","camera installation","सीसीटीवी","कैमरा लगाना","सिक्योरिटी कैमरा"],
-  ["solar","solar panel","solar installation","सोलर","सोलर पैनल","सौर ऊर्जा"],
-  ["cleaning","house cleaning","सफाई","घर की सफाई","सफाई कामगार"],
-  ["architect","building design","नक्शा","मकान का नक्शा","आर्किटेक्ट","घर डिजाइन"],
-  ["welder","welding","वेल्डिंग","वेल्डर","लोहे का काम"],
-  ["mobile repair","phone repair","मोबाइल रिपेयर","फोन ठीक करना","मोबाइल सुधारना"]
-];
-
-function levenshteinDistance(a,b){
-  if(a===b) return 0;
-  if(!a.length) return b.length;
-  if(!b.length) return a.length;
-  let prev=Array.from({length:b.length+1},(_,i)=>i);
-  for(let i=1;i<=a.length;i++){
-    const curr=[i];
-    for(let j=1;j<=b.length;j++){
-      curr[j]=Math.min(
-        curr[j-1]+1,
-        prev[j]+1,
-        prev[j-1]+(a[i-1]===b[j-1]?0:1)
-      );
+async function loadNearbyProviders(){
+  const button=document.getElementById("nearbySearchButton");
+  const status=document.getElementById("nearbySearchStatus");
+  if(!currentUser){msg("पहले Login करें।",true);return;}
+  if(!navigator.geolocation){if(status)status.textContent="इस Browser में Location सुविधा उपलब्ध नहीं है।";return;}
+  if(button){button.disabled=true;button.textContent="Location ली जा रही है...";}
+  if(status)status.textContent="कृपया Location की अनुमति दें...";
+  navigator.geolocation.getCurrentPosition(async position=>{
+    try{
+      const {data,error}=await db.rpc("get_nearby_providers",{
+        p_lat:position.coords.latitude,
+        p_lon:position.coords.longitude,
+        p_radius_km:50
+      });
+      if(error) throw error;
+      kcNearbyDistanceMap={};
+      (data||[]).forEach(row=>{kcNearbyDistanceMap[String(row.provider_id)]=Number(row.distance_km);});
+      kcNearbyProviderIds=Object.keys(kcNearbyDistanceMap);
+      kcNearbySearchActive=true;
+      const search=document.getElementById("nearbyProviderSearchInput")?.value||"";
+      renderNearbyProviderResults(search);
+      if(status)status.textContent=kcNearbyProviderIds.length?`${kcNearbyProviderIds.length} नज़दीकी कामगार मिले (50 km के अंदर)।`:`50 km के अंदर कोई कामगार नहीं मिला।`;
+    }catch(error){
+      console.error("Nearby provider search error:",error);
+      if(status)status.textContent="Nearby Search चालू नहीं हुई: "+error.message+" — Supabase SQL सेटअप जाँचें।";
+    }finally{
+      if(button){button.disabled=false;button.textContent="📍 मेरे पास के कामगार दिखाएँ";}
     }
-    prev=curr;
-  }
-  return prev[b.length];
+  },error=>{
+    const reason=error.code===1?"Location permission नहीं मिली।":error.code===2?"Location नहीं मिल पाई।":"Location लेने में समय समाप्त हुआ।";
+    if(status)status.textContent=reason;
+    if(button){button.disabled=false;button.textContent="📍 मेरे पास के कामगार दिखाएँ";}
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 
-function getExpandedSearchTerms(query){
-  const q=normalizeSearchText(query);
-  const terms=new Set([q,...q.split(" ").filter(Boolean)]);
-
-  serviceSearchSynonyms.forEach(group=>{
-    const matches=group.some(term=>{
-      const t=normalizeSearchText(term);
-      return q===t || q.includes(t) || t.includes(q) ||
-        q.split(" ").some(word=>word.length>=3 && t.split(" ").includes(word));
-    });
-    if(matches) group.forEach(term=>terms.add(normalizeSearchText(term)));
-  });
-
-  return [...terms].filter(Boolean);
-}
-
-function providerMatchesSearch(provider,query){
-  const q=normalizeSearchText(query);
-  if(!q) return true;
-
-  const fields=[
-    provider.full_name,
-    provider.service_category,
-    provider.location,
-    provider.city,
-    provider.description,
-    ...(provider.custom_skills||[])
-  ].map(normalizeSearchText);
-
-  const combined=fields.join(" ");
-  const expanded=getExpandedSearchTerms(q);
-
-  // सीधा match या synonym match
-  if(expanded.some(term=>term.length>1 && combined.includes(term))) return true;
-
-  // शब्द-दर-शब्द approximate spelling match
-  const queryWords=q.split(" ").filter(word=>word.length>=3);
-  const fieldWords=combined.split(" ").filter(word=>word.length>=3);
-
-  return queryWords.some(word=>
-    fieldWords.some(candidate=>{
-      if(candidate.includes(word)||word.includes(candidate)) return true;
-      const allowed=word.length>=7?2:1;
-      return Math.abs(candidate.length-word.length)<=allowed &&
-        levenshteinDistance(word,candidate)<=allowed;
-    })
-  );
-}
-
-
-
-async function togglePublicProviderReviews(providerId,button){
-  // Button के ठीक बाद वाला Panel लें ताकि Home और Search cards के IDs आपस में न टकराएँ।
-  const panel=button?.nextElementSibling || document.getElementById("publicReviews_"+providerId);
-  if(!panel) return;
-
-  const isOpen=!panel.classList.contains("hidden");
-  if(isOpen){
-    panel.classList.add("hidden");
-    if(button) button.textContent="⭐ Reviews देखें";
-    return;
-  }
-
-  panel.classList.remove("hidden");
-  if(button) button.textContent="Reviews बंद करें";
-
-  if(panel.dataset.loaded==="yes") return;
-  panel.textContent="Reviews लोड हो रहे हैं...";
-
-  const {data,error}=await db
-    .from("reviews")
-    .select("rating,review_text,created_at")
-    .eq("provider_id",providerId)
-    .order("created_at",{ascending:false})
-    .limit(50);
-
-  if(error){
-    panel.textContent="Reviews लोड नहीं हो सके। कृपया दोबारा कोशिश करें।";
-    console.error("Public reviews error:",error);
-    return;
-  }
-
-  const reviews=data||[];
-  if(!reviews.length){
-    panel.textContent="अभी इस Provider का कोई Review नहीं है।";
-    panel.dataset.loaded="yes";
-    return;
-  }
-
-  const average=reviews.reduce((sum,r)=>sum+Number(r.rating||0),0)/reviews.length;
-  panel.innerHTML=`
-    <div class="kc-review-summary">⭐ ${average.toFixed(1)} / 5 · ${reviews.length} Reviews</div>
-    ${reviews.map(r=>`
-      <div class="kc-public-review">
-        <b>${"⭐".repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</b>
-        <p>${esc(r.review_text||"ग्राहक ने केवल Rating दी है।")}</p>
-        <small>${esc(r.created_at?new Date(r.created_at).toLocaleDateString("hi-IN"):"")}</small>
-      </div>
-    `).join("")}
-  `;
-  panel.dataset.loaded="yes";
+async function saveProviderCurrentLocation(){
+  if(!currentUser){msg("पहले Login करें।",true);return;}
+  const button=document.getElementById("saveProviderGpsButton");
+  const status=document.getElementById("providerGpsStatus");
+  if(!navigator.geolocation){if(status)status.textContent="इस Browser में Location सुविधा उपलब्ध नहीं है।";return;}
+  if(button){button.disabled=true;button.textContent="Location सेव हो रही है...";}
+  if(status)status.textContent="Location की अनुमति दें...";
+  navigator.geolocation.getCurrentPosition(async position=>{
+    try{
+      const {data,error}=await db.from("provider_locations").upsert({
+        provider_id:currentUser.id,
+        latitude:position.coords.latitude,
+        longitude:position.coords.longitude,
+        updated_at:new Date().toISOString()
+      },{onConflict:"provider_id"}).select("provider_id").single();
+      if(error)throw error;
+      currentProfile=data;
+      if(status)status.textContent="✅ आपकी GPS Location सेव हो गई। आपकी सटीक लोकेशन सार्वजनिक नहीं होगी।";
+      msg("आपकी Current Location सेव हो गई!");
+    }catch(error){
+      console.error("Provider GPS save error:",error);
+      if(status)status.textContent="Location सेव नहीं हुई: "+error.message+" — पहले Supabase SQL चलाएँ।";
+    }finally{
+      if(button){button.disabled=false;button.textContent="📍 मेरी Current Location सेव करें";}
+    }
+  },error=>{
+    const reason=error.code===1?"Location permission नहीं मिली।":error.code===2?"Location नहीं मिल पाई।":"Location लेने में समय समाप्त हुआ।";
+    if(status)status.textContent=reason;
+    if(button){button.disabled=false;button.textContent="📍 मेरी Current Location सेव करें";}
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 
 function renderProviderSearchResults(query=""){
@@ -2330,6 +2084,7 @@ function renderProviderSearchResults(query=""){
             ${esc(p.service_category||"Service Provider")}
           </span>
           <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+          ${kcNearbyDistanceMap[String(p.id)]!==undefined?`<p class="small" style="color:#16803c;font-weight:700">📍 ${kcNearbyDistanceMap[String(p.id)].toFixed(1)} km दूर</p>`:""}
           ${providerAvailabilityBadge(p.id)}
 
           <p class="kc-provider-rating">
@@ -3120,6 +2875,8 @@ db.auth.onAuthStateChange((event,session)=>{
         <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
         <label>काम का क्षेत्र / गाँव</label>
         <input id="providerLocation" placeholder="जैसे Rajgarh">
+        <button type="button" class="secondary" id="saveProviderGpsButton" onclick="saveProviderCurrentLocation()">📍 मेरी Current Location सेव करें</button>
+        <p id="providerGpsStatus" class="small">इससे ग्राहक आपको दूरी के हिसाब से खोज पाएँगे। आपकी सटीक GPS लोकेशन सार्वजनिक नहीं होगी।</p>
         <label>काम का विवरण</label>
         <textarea id="providerDescription" placeholder="अपने काम और सेवाओं के बारे में लिखें"></textarea>
 
