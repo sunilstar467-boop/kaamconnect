@@ -967,6 +967,24 @@ body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark
     <div id="adminProvidersList" class="kc-admin-users-list"></div>
   </div>
   <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>📋 Bookings Management</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminBookings()">Refresh</button>
+    </div>
+    <input id="adminBookingsSearch" class="kc-admin-user-search" type="search" placeholder="Customer, कामगार, Service या Status खोजें..." oninput="filterAdminBookings()">
+    <div class="kc-settings-preference-row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+      <select id="adminBookingsStatusFilter" onchange="filterAdminBookings()" aria-label="Booking status filter">
+        <option value="all">सभी Status</option>
+        <option value="pending">Pending</option>
+        <option value="accepted">Accepted</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <p id="adminBookingsStatus" class="small">Bookings लोड हो रही हैं...</p>
+    <div id="adminBookingsList" class="kc-admin-users-list"></div>
+  </div>
+  <div class="kc-settings-card">
     <h3 class="kc-settings-section-title">🔐 Admin सुरक्षा</h3>
     <p class="small">Admin अधिकार Supabase में सुरक्षित रूप से जाँचे जाते हैं। सामान्य Profile से कोई भी खुद को Admin नहीं बना सकता।</p>
   </div>
@@ -1590,7 +1608,7 @@ function showPage(pageId,button,fromPopState=false){
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
-  if(pageId==="adminPage"){ loadAdminDashboardStats(); loadAdminUsers(); loadAdminProviders(); }
+  if(pageId==="adminPage"){ loadAdminDashboardStats(); loadAdminUsers(); loadAdminProviders(); loadAdminBookings(); }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1898,6 +1916,56 @@ function filterAdminProviders(){
     <p>${esc(p.description||"विवरण उपलब्ध नहीं")}</p>
     <span class="kc-admin-user-role">Provider</span>
   </div>`).join("");
+}
+
+let kcAdminBookingsCache=[];
+
+async function loadAdminBookings(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminBookingsStatus");
+  const list=document.getElementById("adminBookingsList");
+  if(status) status.textContent="Bookings लोड हो रही हैं...";
+  if(list) list.innerHTML="";
+  try{
+    const {data,error}=await db.rpc("get_admin_bookings");
+    if(error) throw error;
+    kcAdminBookingsCache=Array.isArray(data)?data:[];
+    filterAdminBookings();
+  }catch(error){
+    console.error("Admin bookings load:",error);
+    if(status) status.textContent="Bookings लोड नहीं हुईं: "+error.message;
+  }
+}
+
+function filterAdminBookings(){
+  const list=document.getElementById("adminBookingsList");
+  const status=document.getElementById("adminBookingsStatus");
+  const search=(document.getElementById("adminBookingsSearch")?.value||"").trim().toLowerCase();
+  const selectedStatus=document.getElementById("adminBookingsStatusFilter")?.value||"all";
+  if(!list) return;
+  const filtered=kcAdminBookingsCache.filter(b=>{
+    const matchesStatus=selectedStatus==="all"||String(b.status||"").toLowerCase()===selectedStatus;
+    const matchesSearch=[b.customer_name,b.customer_email,b.customer_phone,b.provider_name,b.provider_email,b.provider_phone,b.service_name,b.status,b.address,b.booking_date]
+      .some(v=>String(v||"").toLowerCase().includes(search));
+    return matchesStatus&&matchesSearch;
+  });
+  if(status) status.textContent=`कुल ${kcAdminBookingsCache.length} Bookings · ${filtered.length} दिखाई दे रही हैं`;
+  if(!filtered.length){list.innerHTML='<p class="small">कोई Booking नहीं मिली।</p>';return;}
+  list.innerHTML=filtered.map(b=>{
+    const statusLabel=String(b.status||"pending");
+    const date=b.booking_date?new Date(b.booking_date+"T00:00:00").toLocaleDateString("hi-IN"):"तारीख उपलब्ध नहीं";
+    return `<div class="kc-admin-user-card">
+      <h4>📋 ${esc(b.service_name||"Service")}</h4>
+      <p>👤 Customer: ${esc(b.customer_name||"नाम उपलब्ध नहीं")} · ${esc(b.customer_phone||"मोबाइल उपलब्ध नहीं")}</p>
+      <p>✉️ ${esc(b.customer_email||"ईमेल उपलब्ध नहीं")}</p>
+      <p>🧰 Provider: ${esc(b.provider_name||"नाम उपलब्ध नहीं")} · ${esc(b.provider_phone||"मोबाइल उपलब्ध नहीं")}</p>
+      <p>✉️ ${esc(b.provider_email||"ईमेल उपलब्ध नहीं")}</p>
+      <p>📅 काम की तारीख: ${esc(date)}</p>
+      <p>📍 पता: ${esc(b.address||"पता उपलब्ध नहीं")}</p>
+      <p>स्थिति: <strong>${esc(statusLabel)}</strong></p>
+      <p class="small">Booking ID: ${esc(b.id||"")}</p>
+    </div>`;
+  }).join("");
 }
 
 // Load App
