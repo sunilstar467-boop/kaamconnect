@@ -587,6 +587,11 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
 .kc-reel-caption{padding:10px 13px 4px;white-space:pre-wrap;overflow-wrap:anywhere}.kc-reel-actions{display:flex;align-items:center;gap:8px;padding:8px 12px 12px}.kc-reel-actions button{padding:8px 12px}.kc-reel-comments{padding:0 12px 12px}.kc-reel-comments-list{max-height:150px;overflow:auto;font-size:13px}.kc-reel-comment-form{display:flex;gap:7px;margin-top:8px}.kc-reel-comment-form input{min-width:0;flex:1;margin:0}.kc-reel-comment-form button{white-space:nowrap}
 .kc-reel-composer{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px}.kc-reel-composer.hidden{display:none}.kc-reel-composer-card{width:min(100%,480px);max-height:90vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text,#111827);padding:18px;border-radius:18px}.kc-reel-composer-head{display:flex;align-items:center;justify-content:space-between}.kc-reel-composer-head h3{margin:0}.kc-reel-preview{width:100%;max-height:280px;object-fit:contain;background:#111;border-radius:12px;margin:10px 0}.kc-reel-composer-card textarea{width:100%;min-height:90px;margin-top:10px}
 @media(max-width:600px){.kc-reels-header{align-items:flex-start}.kc-reels-header h2{font-size:19px}.kc-reel-card{border-radius:14px;margin-left:-4px;margin-right:-4px}.kc-reel-video-wrap,.kc-reel-video{max-height:65vh}}
+.kc-admin-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.kc-admin-stat{padding:17px;border:1px solid #e1e8f2;border-radius:14px;background:#f7faff;display:flex;flex-direction:column;gap:8px}
+.kc-admin-stat span{font-size:12px;color:#64748b}.kc-admin-stat strong{font-size:27px;color:#1459c7}
+body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark .kc-admin-stat span{color:#cbd5e1}body.kc-dark .kc-admin-stat strong{color:#93c5fd}
+@media(max-width:420px){.kc-admin-stats-grid{gap:8px}.kc-admin-stat{padding:13px}.kc-admin-stat strong{font-size:23px}}
 
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -861,6 +866,12 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
     
   </div>
 
+  <div id="adminAccessCard" class="kc-settings-card hidden">
+    <h3 class="kc-settings-section-title">🛡️ Admin</h3>
+    <p class="small">KaamConnect का Admin Dashboard</p>
+    <button type="button" class="kc-settings-action" onclick="showPage('adminPage',null)">Admin Panel खोलें</button>
+  </div>
+
   <div class="kc-settings-card">
     <h3 class="kc-settings-section-title">🛟 सहायता</h3>
     <div class="kc-settings-info-row">
@@ -907,6 +918,31 @@ body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-c
       <button class="secondary" onclick="markAllNotificationsRead()">सभी पढ़ें</button>
     </div>
     <div id="notificationsList">Notifications लोड हो रही हैं...</div>
+  </div>
+</section>
+
+<!-- ADMIN DASHBOARD: केवल Supabase से सत्यापित Admin को दिखेगा -->
+<section id="adminPage" class="dashboard-page">
+  <div class="kc-profile-hero">
+    <div class="kc-profile-hero-icon">🛡️</div>
+    <div><h2>Admin Dashboard</h2><p>KaamConnect प्रबंधन</p></div>
+  </div>
+  <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>📊 ऐप का Overview</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminDashboardStats()">Refresh</button>
+    </div>
+    <p id="adminStatsStatus" class="small">डेटा लोड हो रहा है...</p>
+    <div class="kc-admin-stats-grid">
+      <div class="kc-admin-stat"><span>कुल Users</span><strong id="adminTotalUsers">—</strong></div>
+      <div class="kc-admin-stat"><span>कामगार</span><strong id="adminTotalProviders">—</strong></div>
+      <div class="kc-admin-stat"><span>कुल Bookings</span><strong id="adminTotalBookings">—</strong></div>
+      <div class="kc-admin-stat"><span>Pending Bookings</span><strong id="adminPendingBookings">—</strong></div>
+    </div>
+  </div>
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">🔐 Admin सुरक्षा</h3>
+    <p class="small">Admin अधिकार Supabase में सुरक्षित रूप से जाँचे जाते हैं। सामान्य Profile से कोई भी खुद को Admin नहीं बना सकता।</p>
   </div>
 </section>
 
@@ -1496,9 +1532,14 @@ async function markAllNotificationsRead(){
 let kcPageHistory=[];
 let kcCurrentPage="homePage";
 let kcIgnorePopState=false;
-const kcPageTitles={homePage:"Home",explorePage:"आसपास के कामगार",bookingDetailsPage:"Booking Details",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications"};
+const kcPageTitles={homePage:"Home",explorePage:"आसपास के कामगार",bookingDetailsPage:"Booking Details",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications",adminPage:"Admin Dashboard"};
+let kcIsAdmin=false;
 
 function showPage(pageId,button,fromPopState=false){
+  if(pageId==="adminPage" && !kcIsAdmin){
+    msg("इस पेज को खोलने की अनुमति नहीं है।",true);
+    return;
+  }
   if(!document.getElementById(pageId)) return;
   const previous=document.querySelector(".dashboard-page.active")?.id||kcCurrentPage;
 
@@ -1523,6 +1564,7 @@ function showPage(pageId,button,fromPopState=false){
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
+  if(pageId==="adminPage") loadAdminDashboardStats();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1715,6 +1757,43 @@ async function logout(){
   msg("आप Logout हो गए हैं।");
 }
 
+// Admin अधिकार केवल Supabase के सुरक्षित Admin table/RPC से जाँचे जाते हैं।
+async function refreshAdminAccess(){
+  kcIsAdmin=false;
+  const card=document.getElementById("adminAccessCard");
+  if(card) card.classList.add("hidden");
+  if(!currentUser) return false;
+  try{
+    const {data,error}=await db.rpc("is_current_user_admin");
+    if(error) throw error;
+    kcIsAdmin=data===true;
+    if(card) card.classList.toggle("hidden",!kcIsAdmin);
+    return kcIsAdmin;
+  }catch(error){
+    console.warn("Admin access check:",error.message);
+    return false;
+  }
+}
+
+async function loadAdminDashboardStats(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminStatsStatus");
+  if(status) status.textContent="डेटा लोड हो रहा है...";
+  try{
+    const {data,error}=await db.rpc("get_admin_dashboard_stats");
+    if(error) throw error;
+    const stats=data||{};
+    document.getElementById("adminTotalUsers").textContent=Number(stats.total_users||0).toLocaleString("en-IN");
+    document.getElementById("adminTotalProviders").textContent=Number(stats.total_providers||0).toLocaleString("en-IN");
+    document.getElementById("adminTotalBookings").textContent=Number(stats.total_bookings||0).toLocaleString("en-IN");
+    document.getElementById("adminPendingBookings").textContent=Number(stats.pending_bookings||0).toLocaleString("en-IN");
+    if(status) status.textContent="Overview सफलतापूर्वक अपडेट हुआ।";
+  }catch(error){
+    console.error("Admin dashboard stats:",error);
+    if(status) status.textContent="डेटा लोड नहीं हुआ: "+error.message;
+  }
+}
+
 // Load App
 // Load App - Customer + Provider Both
 async function loadApp(user){
@@ -1756,6 +1835,7 @@ async function loadApp(user){
   }
 
   currentProfile=profile;
+  await refreshAdminAccess();
   showOnly("mainDashboard");
   const greeting="नमस्ते, "+(profile.full_name||"KaamConnect User");
   document.getElementById("dashboardWelcome").textContent=greeting;
