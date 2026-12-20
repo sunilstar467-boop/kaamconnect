@@ -958,6 +958,15 @@ body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark
     <div id="adminUsersList" class="kc-admin-users-list"></div>
   </div>
   <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>🧰 Providers Management</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminProviders()">Refresh</button>
+    </div>
+    <input id="adminProvidersSearch" class="kc-admin-user-search" type="search" placeholder="कामगार का नाम, काम, ईमेल या शहर खोजें..." oninput="filterAdminProviders()">
+    <p id="adminProvidersStatus" class="small">कामगार लोड हो रहे हैं...</p>
+    <div id="adminProvidersList" class="kc-admin-users-list"></div>
+  </div>
+  <div class="kc-settings-card">
     <h3 class="kc-settings-section-title">🔐 Admin सुरक्षा</h3>
     <p class="small">Admin अधिकार Supabase में सुरक्षित रूप से जाँचे जाते हैं। सामान्य Profile से कोई भी खुद को Admin नहीं बना सकता।</p>
   </div>
@@ -1581,7 +1590,7 @@ function showPage(pageId,button,fromPopState=false){
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
-  if(pageId==="adminPage"){ loadAdminDashboardStats(); loadAdminUsers(); }
+  if(pageId==="adminPage"){ loadAdminDashboardStats(); loadAdminUsers(); loadAdminProviders(); }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1847,6 +1856,47 @@ function filterAdminUsers(){
     <p>📍 ${esc(u.city||"शहर उपलब्ध नहीं")}</p>
     <span class="kc-admin-user-role">${esc(u.role||"customer")==="provider"?"Provider":"Customer"}</span>
     <p>📅 Joined: ${u.created_at?new Date(u.created_at).toLocaleDateString("hi-IN"):"जानकारी उपलब्ध नहीं"}</p>
+  </div>`).join("");
+}
+
+let kcAdminProvidersCache=[];
+
+async function loadAdminProviders(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminProvidersStatus");
+  const list=document.getElementById("adminProvidersList");
+  if(status) status.textContent="कामगार लोड हो रहे हैं...";
+  if(list) list.innerHTML="";
+  try{
+    const {data,error}=await db.rpc("get_admin_providers");
+    if(error) throw error;
+    kcAdminProvidersCache=Array.isArray(data)?data:[];
+    filterAdminProviders();
+  }catch(error){
+    console.error("Admin providers load:",error);
+    if(status) status.textContent="कामगार लोड नहीं हुए: "+error.message;
+  }
+}
+
+function filterAdminProviders(){
+  const list=document.getElementById("adminProvidersList");
+  const status=document.getElementById("adminProvidersStatus");
+  const search=(document.getElementById("adminProvidersSearch")?.value||"").trim().toLowerCase();
+  if(!list) return;
+  const filtered=kcAdminProvidersCache.filter(p=>[
+    p.full_name,p.email,p.phone,p.city,p.location,p.service_category,p.description,p.experience
+  ].some(v=>String(v??"").toLowerCase().includes(search)));
+  if(status) status.textContent=`कुल ${kcAdminProvidersCache.length} कामगार · ${filtered.length} दिखाई दे रहे हैं`;
+  if(!filtered.length){list.innerHTML='<p class="small">कोई कामगार नहीं मिला।</p>';return;}
+  list.innerHTML=filtered.map(p=>`<div class="kc-admin-user-card">
+    <h4>${esc(p.full_name||"नाम उपलब्ध नहीं")}</h4>
+    <p>🧰 काम: ${esc(p.service_category||"जानकारी उपलब्ध नहीं")}</p>
+    <p>✉️ ${esc(p.email||"ईमेल उपलब्ध नहीं")}</p>
+    <p>📱 ${esc(p.phone||"मोबाइल उपलब्ध नहीं")}</p>
+    <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+    <p>⭐ अनुभव: ${esc(p.experience??"जानकारी उपलब्ध नहीं")} साल · शुल्क: ₹${esc(p.price??"बताया नहीं")}</p>
+    <p>${esc(p.description||"विवरण उपलब्ध नहीं")}</p>
+    <span class="kc-admin-user-role">Provider</span>
   </div>`).join("");
 }
 
