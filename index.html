@@ -601,6 +601,23 @@ body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark
 .kc-admin-user-role{display:inline-block;border-radius:20px;padding:3px 9px;background:#eaf1ff;color:#2456a6;font-size:12px;font-weight:700;margin-top:6px}
 .kc-admin-users-list{max-height:620px;overflow:auto}
 
+
+.kc-analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.kc-analytics-stat{border:1px solid #e1e8f2;border-radius:12px;padding:13px;background:#f8fbff;display:flex;flex-direction:column;gap:5px}
+.kc-analytics-stat span{font-size:12px;color:#64748b}.kc-analytics-stat strong{font-size:24px;color:#1459c7}
+.kc-analytics-chart{margin-top:14px;padding:14px;border:1px solid #e3e8f0;border-radius:13px;background:#fff}
+.kc-analytics-chart h4{margin:0 0 12px;font-size:15px;color:#172033}
+.kc-analytics-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:end;min-height:130px}
+.kc-analytics-bar-item{min-width:0;text-align:center;font-size:10px;color:#64748b;display:flex;flex-direction:column;justify-content:end;gap:5px;height:130px}
+.kc-analytics-bar-stack{height:100px;display:flex;align-items:end;justify-content:center;gap:2px;border-bottom:1px solid #dbe3ef}
+.kc-analytics-bar{width:28%;min-height:2px;border-radius:4px 4px 0 0;background:#2878df}
+.kc-analytics-bar.providers{background:#18a879}.kc-analytics-bar.bookings{background:#f59e0b}
+.kc-analytics-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#64748b;margin-top:10px}
+.kc-analytics-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#2878df}.kc-analytics-dot.providers{background:#18a879}.kc-analytics-dot.bookings{background:#f59e0b}
+.kc-analytics-months{display:grid;gap:9px}.kc-analytics-month-row{display:grid;grid-template-columns:64px 1fr 34px;gap:8px;align-items:center;font-size:12px;color:#64748b}.kc-analytics-month-track{height:9px;background:#edf2f8;border-radius:20px;overflow:hidden}.kc-analytics-month-fill{height:100%;background:#2878df;border-radius:20px}
+body.kc-dark .kc-analytics-stat,body.kc-dark .kc-analytics-chart{background:#111827;border-color:#374151}body.kc-dark .kc-analytics-stat span,body.kc-dark .kc-analytics-chart h4{color:#cbd5e1}body.kc-dark .kc-analytics-stat strong{color:#93c5fd}body.kc-dark .kc-analytics-bar-item,body.kc-dark .kc-analytics-legend,body.kc-dark .kc-analytics-month-row{color:#cbd5e1}
+@media(max-width:420px){.kc-analytics-grid{gap:7px}.kc-analytics-stat{padding:10px}.kc-analytics-stat strong{font-size:21px}.kc-analytics-chart{padding:10px}}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -983,6 +1000,30 @@ body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark
     </div>
     <p id="adminBookingsStatus" class="small">Bookings लोड हो रही हैं...</p>
     <div id="adminBookingsList" class="kc-admin-users-list"></div>
+  </div>
+
+  <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>📈 Reports &amp; Analytics</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminAnalytics()">Refresh</button>
+    </div>
+    <p id="adminAnalyticsStatus" class="small">Analytics लोड हो रही है...</p>
+    <div class="kc-analytics-grid">
+      <div class="kc-analytics-stat"><span>Accepted Bookings</span><strong id="analyticsAccepted">—</strong></div>
+      <div class="kc-analytics-stat"><span>Completed Bookings</span><strong id="analyticsCompleted">—</strong></div>
+      <div class="kc-analytics-stat"><span>Rejected Bookings</span><strong id="analyticsRejected">—</strong></div>
+      <div class="kc-analytics-stat"><span>Pending Bookings</span><strong id="analyticsPending">—</strong></div>
+    </div>
+    <div class="kc-analytics-chart">
+      <h4>पिछले 7 दिनों की नई गतिविधि</h4>
+      <div id="adminDailyChart" class="kc-analytics-bars"></div>
+      <div class="kc-analytics-legend"><span><i class="kc-analytics-dot"></i>Users</span><span><i class="kc-analytics-dot providers"></i>Providers</span><span><i class="kc-analytics-dot bookings"></i>Bookings</span></div>
+    </div>
+    <div class="kc-analytics-chart">
+      <h4>पिछले 6 महीनों में नए Users</h4>
+      <div id="adminMonthlyChart" class="kc-analytics-months"></div>
+    </div>
+    <p class="small">नोट: अभी ऐप में ऑनलाइन Payment/Revenue डेटा उपलब्ध नहीं है, इसलिए Revenue रिपोर्ट शामिल नहीं है।</p>
   </div>
   <div class="kc-settings-card">
     <h3 class="kc-settings-section-title">🔐 Admin सुरक्षा</h3>
@@ -1608,7 +1649,7 @@ function showPage(pageId,button,fromPopState=false){
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
-  if(pageId==="adminPage"){ loadAdminDashboardStats(); loadAdminUsers(); loadAdminProviders(); loadAdminBookings(); }
+  if(pageId==="adminPage"){ loadAdminDashboardStats(); loadAdminUsers(); loadAdminProviders(); loadAdminBookings(); loadAdminAnalytics(); }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1835,6 +1876,45 @@ async function loadAdminDashboardStats(){
   }catch(error){
     console.error("Admin dashboard stats:",error);
     if(status) status.textContent="डेटा लोड नहीं हुआ: "+error.message;
+  }
+}
+
+
+async function loadAdminAnalytics(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminAnalyticsStatus");
+  if(status) status.textContent="Analytics लोड हो रही है...";
+  try{
+    const {data,error}=await db.rpc("get_admin_analytics");
+    if(error) throw error;
+    const a=data||{};
+    const fmt=v=>Number(v||0).toLocaleString("en-IN");
+    document.getElementById("analyticsAccepted").textContent=fmt(a.accepted_bookings);
+    document.getElementById("analyticsCompleted").textContent=fmt(a.completed_bookings);
+    document.getElementById("analyticsRejected").textContent=fmt(a.rejected_bookings);
+    document.getElementById("analyticsPending").textContent=fmt(a.pending_bookings);
+    const daily=Array.isArray(a.daily)?a.daily:[];
+    const maxDaily=Math.max(1,...daily.flatMap(d=>[Number(d.new_users||0),Number(d.new_providers||0),Number(d.new_bookings||0)]));
+    const dailyEl=document.getElementById("adminDailyChart");
+    if(dailyEl) dailyEl.innerHTML=daily.map(d=>{
+      const date=new Date(String(d.day).slice(0,10)+"T00:00:00");
+      const label=date.toLocaleDateString("hi-IN",{day:"numeric",month:"short"});
+      const bar=(v,cls)=>`<i class="kc-analytics-bar ${cls}" style="height:${Math.max(2,Number(v||0)/maxDaily*100)}%" title="${fmt(v)}"></i>`;
+      return `<div class="kc-analytics-bar-item"><span>${fmt(d.new_users)}</span><div class="kc-analytics-bar-stack">${bar(d.new_users,"")}${bar(d.new_providers,"providers")}${bar(d.new_bookings,"bookings")}</div><span>${esc(label)}</span></div>`;
+    }).join("")||"<p class='small'>अभी दैनिक डेटा उपलब्ध नहीं है।</p>";
+    const monthly=Array.isArray(a.monthly)?a.monthly:[];
+    const maxMonth=Math.max(1,...monthly.map(m=>Number(m.new_users||0)));
+    const monthEl=document.getElementById("adminMonthlyChart");
+    if(monthEl) monthEl.innerHTML=monthly.map(m=>{
+      const date=new Date(String(m.month).slice(0,10)+"T00:00:00");
+      const label=date.toLocaleDateString("hi-IN",{month:"short",year:"2-digit"});
+      const value=Number(m.new_users||0);
+      return `<div class="kc-analytics-month-row"><span>${esc(label)}</span><div class="kc-analytics-month-track"><div class="kc-analytics-month-fill" style="width:${value/maxMonth*100}%"></div></div><strong>${fmt(value)}</strong></div>`;
+    }).join("")||"<p class='small'>अभी मासिक डेटा उपलब्ध नहीं है।</p>";
+    if(status) status.textContent="Reports & Analytics सफलतापूर्वक अपडेट हुई।";
+  }catch(error){
+    console.error("Admin analytics:",error);
+    if(status) status.textContent="Analytics लोड नहीं हुई: "+error.message;
   }
 }
 
