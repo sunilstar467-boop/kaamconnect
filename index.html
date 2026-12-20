@@ -618,6 +618,13 @@ body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark
 body.kc-dark .kc-analytics-stat,body.kc-dark .kc-analytics-chart{background:#111827;border-color:#374151}body.kc-dark .kc-analytics-stat span,body.kc-dark .kc-analytics-chart h4{color:#cbd5e1}body.kc-dark .kc-analytics-stat strong{color:#93c5fd}body.kc-dark .kc-analytics-bar-item,body.kc-dark .kc-analytics-legend,body.kc-dark .kc-analytics-month-row{color:#cbd5e1}
 @media(max-width:420px){.kc-analytics-grid{gap:7px}.kc-analytics-stat{padding:10px}.kc-analytics-stat strong{font-size:21px}.kc-analytics-chart{padding:10px}}
 
+
+.kc-admin-user-details{margin-top:14px;padding:16px;border:1px solid var(--border-color,#d9e1ec);border-radius:14px;background:var(--card-bg,#fff)}
+.kc-admin-detail-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid rgba(120,130,150,.18);font-size:14px}
+.kc-admin-detail-row span{color:var(--muted,#667085);flex:0 0 38%}
+.kc-admin-detail-row strong{flex:1;text-align:right;overflow-wrap:anywhere;font-weight:600}
+@media(max-width:520px){.kc-admin-detail-row{display:block}.kc-admin-detail-row strong{display:block;text-align:left;margin-top:4px}}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -973,6 +980,7 @@ body.kc-dark .kc-analytics-stat,body.kc-dark .kc-analytics-chart{background:#111
     <input id="adminUsersSearch" class="kc-admin-user-search" type="search" placeholder="नाम, ईमेल, मोबाइल या शहर खोजें..." oninput="filterAdminUsers()">
     <p id="adminUsersStatus" class="small">यूजर लोड हो रहे हैं...</p>
     <div id="adminUsersList" class="kc-admin-users-list"></div>
+    <div id="adminUserDetails" class="kc-admin-user-details hidden" aria-live="polite"></div>
   </div>
   <div class="kc-settings-card">
     <div class="kc-settings-preference-row">
@@ -1927,7 +1935,7 @@ async function loadAdminUsers(){
   if(status) status.textContent="यूजर लोड हो रहे हैं...";
   if(list) list.innerHTML="";
   try{
-    const {data,error}=await db.rpc("get_admin_users");
+    const {data,error}=await db.rpc("get_admin_users_v2");
     if(error) throw error;
     kcAdminUsersCache=Array.isArray(data)?data:[];
     filterAdminUsers();
@@ -1935,6 +1943,35 @@ async function loadAdminUsers(){
     console.error("Admin users load:",error);
     if(status) status.textContent="यूजर लोड नहीं हुए: "+error.message;
   }
+}
+
+
+function showAdminUserDetails(userId){
+  const panel=document.getElementById("adminUserDetails");
+  if(!panel) return;
+  const u=kcAdminUsersCache.find(item=>String(item.user_id||"")===String(userId));
+  if(!u){panel.classList.add("hidden");return;}
+  const row=(label,value)=>`<div class="kc-admin-detail-row"><span>${label}</span><strong>${esc(value??"जानकारी उपलब्ध नहीं")||"जानकारी उपलब्ध नहीं"}</strong></div>`;
+  panel.innerHTML=`
+    <div class="kc-settings-preference-row">
+      <h3 style="margin:0">👤 User Details</h3>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="document.getElementById('adminUserDetails').classList.add('hidden')">बंद करें</button>
+    </div>
+    ${row("नाम",u.full_name)}
+    ${row("Email",u.email)}
+    ${row("मोबाइल",u.phone)}
+    ${row("शहर",u.city)}
+    ${row("पूरा स्थान",u.location)}
+    ${row("Account Type",u.role==="provider"?"Provider":"Customer")}
+    ${row("काम की Category",u.service_category)}
+    ${row("अनुभव",u.experience)}
+    ${row("सेवा शुल्क",u.price)}
+    ${row("विवरण",u.description)}
+    ${row("User ID",u.user_id)}
+    ${row("Account बनाया गया",u.created_at?new Date(u.created_at).toLocaleString("hi-IN"):"जानकारी उपलब्ध नहीं")}
+    <p class="small">यह केवल जानकारी देखने का पैनल है। यहाँ से यूज़र का अकाउंट या डेटा बदला नहीं जा सकता।</p>`;
+  panel.classList.remove("hidden");
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
 function filterAdminUsers(){
@@ -1954,6 +1991,7 @@ function filterAdminUsers(){
     <p>📍 ${esc(u.city||"शहर उपलब्ध नहीं")}</p>
     <span class="kc-admin-user-role">${esc(u.role||"customer")==="provider"?"Provider":"Customer"}</span>
     <p>📅 Joined: ${u.created_at?new Date(u.created_at).toLocaleDateString("hi-IN"):"जानकारी उपलब्ध नहीं"}</p>
+    <button type="button" class="secondary kc-settings-small-btn" onclick="showAdminUserDetails('${esc(u.user_id||"")}')">पूरी जानकारी देखें</button>
   </div>`).join("");
 }
 
