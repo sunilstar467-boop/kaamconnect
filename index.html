@@ -518,6 +518,14 @@ body.dashboard-active main{
 @media(max-width:480px){#profilePanel{padding:15px}.kc-profile-summary-photo{width:72px;height:72px;min-width:72px}.kc-profile-summary-text h3{font-size:17px}}
 
 
+/* SIMPLE, COMPACT PROFILE EDIT */
+.kc-edit-panel{max-width:620px;margin:0 auto 18px;padding:20px;border:1px solid #e4eaf5;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(30,55,100,.08)}
+.kc-edit-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}.kc-edit-top h2{margin:0 0 4px;color:#172b4d;font-size:21px}.kc-edit-top p{margin:0}.kc-edit-close{width:34px;height:34px;border:0;border-radius:10px;background:#f1f5f9;color:#475569;font-size:18px;cursor:pointer}
+.kc-edit-section-title{display:flex;align-items:center;gap:11px;padding:13px 0;border-top:1px solid #edf1f7;margin-top:8px}.kc-edit-section-title>span{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#edf3ff;font-size:19px}.kc-edit-section-title b,.kc-edit-section-title small{display:block}.kc-edit-section-title b{color:#263750;font-size:14px}.kc-edit-section-title small{margin-top:3px;color:#8491a5;font-size:11px}
+.kc-photo-edit-row{display:flex;align-items:center;gap:13px;padding:10px 0 17px}.kc-edit-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#eef2f8;border:2px solid #e4eaf5}.kc-photo-edit-copy{display:flex;flex-direction:column;gap:4px}.kc-photo-edit-copy b{font-size:13px;color:#334155}.kc-photo-edit-copy small{font-size:11px;color:#8491a5}.kc-photo-upload{display:inline-flex!important;align-self:flex-start;margin:3px 0 0!important;padding:6px 11px;border-radius:8px;background:#edf3ff;color:#245bb5!important;font-size:12px!important;cursor:pointer}
+.kc-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.kc-edit-field{min-width:0;margin-bottom:11px}.kc-edit-field label,#profilePanel .kc-extra-services label{display:block;margin:8px 0 6px;color:#475569;font-size:12px;font-weight:700}.kc-edit-field label span,#profilePanel label span{color:#94a3b8;font-weight:400}.kc-edit-field input,.kc-edit-field select,.kc-edit-field textarea,#profilePanel .kc-extra-services input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #e1e7f0;border-radius:10px;background:#f8faff;color:#263449;font:inherit;font-size:13px;outline:none}.kc-edit-field textarea{resize:vertical;min-height:58px}.kc-edit-field input:focus,.kc-edit-field select:focus,.kc-edit-field textarea:focus{border-color:#6b91dc;background:#fff;box-shadow:0 0 0 3px #477de01a}.kc-edit-full{grid-column:1/-1}.kc-edit-provider-toggle{margin:8px 0 13px;padding:13px;border:1px solid #dce8fa;border-radius:13px;background:#f5f8ff}.kc-edit-provider-toggle label{display:flex!important;align-items:center;gap:10px;margin:0!important;cursor:pointer}.kc-edit-toggle-icon{width:36px;height:36px;display:grid;place-items:center;background:#e5edff;border-radius:10px;font-size:18px}.kc-edit-provider-toggle label span:nth-child(2){flex:1}.kc-edit-provider-toggle b,.kc-edit-provider-toggle small{display:block}.kc-edit-provider-toggle b{font-size:13px;color:#263750}.kc-edit-provider-toggle small{margin-top:3px;font-size:11px;color:#7b8798}.kc-edit-provider-toggle input{width:19px;height:19px;accent-color:#2864ce}.kc-provider-edit-fields{padding-top:3px}.kc-location-btn{width:100%;padding:10px;border:1px solid #d9e5fa;border-radius:10px;background:#f3f7ff;color:#285db5;font-weight:700;cursor:pointer}.kc-edit-field>small{display:block;margin-top:6px;color:#8a96a8;font-size:11px}.kc-extra-services{margin:9px 0 5px;padding:12px;border:1px solid #e6ebf3;border-radius:11px}.kc-extra-services summary{font-size:12px;font-weight:700;color:#475569;cursor:pointer}.kc-extra-services summary span{font-weight:400;color:#94a3b8}.kc-extra-services p{margin:9px 0}.kc-extra-services .kc-profile-skill-btn{margin-top:10px}.kc-edit-actions{display:flex;gap:10px;margin-top:16px}.kc-edit-actions .kc-profile-primary-btn{flex:1;width:auto;margin:0}.kc-edit-cancel{padding:0 17px;border:1px solid #e2e8f0;border-radius:11px;background:#fff;color:#64748b;font-weight:700;cursor:pointer}#profileReviewsCard{max-width:620px;margin:0 auto 18px}#profileReviewsCard h3{margin-top:0;color:#263750}
+@media(max-width:480px){.kc-edit-panel{padding:15px}.kc-edit-grid{grid-template-columns:1fr}.kc-edit-full{grid-column:auto}.kc-edit-actions{position:sticky;bottom:8px;padding:8px;background:#ffffffed;border-radius:12px;box-shadow:0 -4px 16px #1e37600d}.kc-edit-actions .kc-profile-primary-btn{padding:12px}}
+
 /* SETTINGS PAGE */
 .kc-settings-card{background:#fff;border:1px solid #e7ecf5;border-radius:18px;padding:19px;margin:0 0 16px;box-shadow:0 5px 18px rgba(30,55,100,.06)}
 .kc-settings-row{display:flex;align-items:center;gap:13px;margin-bottom:15px}
@@ -3432,94 +3440,53 @@ db.auth.onAuthStateChange((event,session)=>{
 
   if (profilePage && !document.getElementById("profilePanel")) {
     profilePage.insertAdjacentHTML("afterbegin", `
-      <section id="profilePanel" class="card hidden">
-        <h2>👤 मेरी Profile</h2>
-        <p class="small">अपनी व्यक्तिगत जानकारी अपडेट करें।</p>
-
-        <label>Profile Photo</label>
-        <input
-          id="profilePhoto"
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          onchange="previewProfilePhoto()"
-        >
-
-        <img
-          id="profilePreview"
-          class="hidden"
-          alt="Profile Photo"
-          style="width:110px;height:110px;object-fit:cover;border-radius:50%;margin:10px 0;"
-        >
-
-        <label>पूरा नाम</label>
-        <input id="profileName" placeholder="अपना पूरा नाम">
-
-        <label>मोबाइल नंबर</label>
-        <input id="profilePhone" type="tel" maxlength="15" placeholder="मोबाइल नंबर">
-
-        <label>शहर / गाँव</label>
-        <input id="profileCity" placeholder="शहर या गाँव">
-
-        <label>पूरा पता</label>
-        <textarea id="profileAddress" placeholder="अपना पूरा पता"></textarea>
-
-        <div id="profileSkillsBox">
-          <label>आपकी Skills</label>
-          <textarea
-            id="profileSkills"
-            placeholder="जैसे: Plumbing, Wiring, Repairing"
-          ></textarea>
+      <section id="profilePanel" class="card hidden kc-edit-panel">
+        <div class="kc-edit-top">
+          <div><h2>Profile Edit करें</h2><p class="small">अपनी जानकारी आसानी से अपडेट करें।</p></div>
+          <button type="button" class="kc-edit-close" onclick="closeProfile()" aria-label="बंद करें">✕</button>
         </div>
 
-        <div class="kc-edit-divider"></div>
-        <label class="kc-provider-optin" style="display:flex;align-items:flex-start;gap:10px;margin:14px 0;font-weight:600;">
-          <input id="providerOptIn" type="checkbox" onchange="toggleProviderFields()" style="width:20px;height:20px;flex:0 0 auto;margin-top:2px;">
-          <span>मैं KaamConnect पर अपनी Services देना चाहता/चाहती हूँ।</span>
-        </label>
-        <div id="providerServiceFields" class="hidden">
-        <h3 class="kc-edit-heading">🛠️ मेरी Service जानकारी</h3>
-        <label>सेवा का प्रकार</label>
-        <select id="providerCategory">
-          <option>Plumber</option><option>Electrician</option>
-          <option>Carpenter</option><option>Painter</option>
-          <option>AC Repair</option><option>Architect</option>
-          <option>Cleaning</option><option>Other</option>
-        </select>
-        <label>अनुभव (साल)</label>
-        <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
-        <label>सेवा शुल्क (₹)</label>
-        <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
-        <label>काम का क्षेत्र / गाँव</label>
-        <input id="providerLocation" placeholder="जैसे Rajgarh">
-        <button type="button" class="secondary" id="saveProviderGpsButton" onclick="saveProviderCurrentLocation()">📍 मेरी Current Location सेव करें</button>
-        <p id="providerGpsStatus" class="small">इससे ग्राहक आपको दूरी के हिसाब से खोज पाएँगे। आपकी सटीक GPS लोकेशन सार्वजनिक नहीं होगी।</p>
-        <label>काम का विवरण</label>
-        <textarea id="providerDescription" placeholder="अपने काम और सेवाओं के बारे में लिखें"></textarea>
-
-        <div class="kc-edit-divider"></div>
-        <h3 class="kc-edit-heading">🛠️ मेरी सेवाएँ और कीमतें</h3>
-        <label>नई सेवा का नाम</label>
-        <input id="newProviderSkill" maxlength="60" placeholder="जैसे घर की लाइट ठीक करना, पंखा लगाना">
-        <label>इस सेवा की कीमत (₹) — वैकल्पिक</label>
-        <input id="newProviderSkillPrice" type="number" min="0" step="1" placeholder="खाली छोड़ सकते हैं">
-        <button type="button" class="kc-profile-skill-btn" onclick="addProviderSkill()">＋ सेवा जोड़ें</button>
-        <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
-        
-<div class="kc-edit-divider"></div>
-<h3 class="kc-edit-heading">⭐ मेरी Rating और Reviews</h3>
-<div id="providerReviews">
-  Reviews लोड हो रहे हैं...
-</div>
+        <div class="kc-edit-section-title"><span>👤</span><div><b>व्यक्तिगत जानकारी</b><small>आपकी पहचान और संपर्क विवरण</small></div></div>
+        <div class="kc-photo-edit-row">
+          <img id="profilePreview" class="kc-edit-avatar" alt="Profile Photo">
+          <div class="kc-photo-edit-copy"><b>Profile Photo</b><small>JPG, PNG या WEBP · अधिकतम 5 MB</small><label class="kc-photo-upload" for="profilePhoto">फोटो बदलें</label></div>
+          <input id="profilePhoto" type="file" accept="image/png,image/jpeg,image/webp" onchange="previewProfilePhoto()" hidden>
         </div>
 
-        <button id="profileSaveBtn" onclick="saveAccountProfile()">
-          Profile Save करें
-        </button>
+        <div class="kc-edit-grid">
+          <div class="kc-edit-field"><label for="profileName">पूरा नाम</label><input id="profileName" placeholder="अपना नाम लिखें"></div>
+          <div class="kc-edit-field"><label for="profilePhone">मोबाइल नंबर</label><input id="profilePhone" type="tel" maxlength="15" placeholder="मोबाइल नंबर"></div>
+          <div class="kc-edit-field"><label for="profileCity">शहर / गाँव</label><input id="profileCity" placeholder="शहर या गाँव"></div>
+          <div class="kc-edit-field kc-edit-full"><label for="profileAddress">पूरा पता <span>(वैकल्पिक)</span></label><textarea id="profileAddress" rows="2" placeholder="मोहल्ला, गाँव या नजदीकी जगह"></textarea></div>
+          <div class="kc-edit-field kc-edit-full" id="profileSkillsBox"><label for="profileSkills">मेरी Skills <span>(वैकल्पिक)</span></label><input id="profileSkills" placeholder="जैसे: Plumbing, Wiring, Repairing"></div>
+        </div>
 
-        <button class="secondary" onclick="closeProfile()">
-          बंद करें
-        </button>
+        <div class="kc-edit-provider-toggle">
+          <label for="providerOptIn"><span class="kc-edit-toggle-icon">🛠️</span><span><b>मैं अपनी Services देना चाहता हूँ</b><small>ग्राहक आपको खोजकर काम बुक कर सकेंगे।</small></span><input id="providerOptIn" type="checkbox" onchange="toggleProviderFields()"></label>
+        </div>
+
+        <div id="providerServiceFields" class="hidden kc-provider-edit-fields">
+          <div class="kc-edit-section-title"><span>🧰</span><div><b>मेरी Service जानकारी</b><small>ग्राहकों को आपके काम की जानकारी मिलेगी</small></div></div>
+          <div class="kc-edit-grid">
+            <div class="kc-edit-field kc-edit-full"><label for="providerCategory">आप कौन-सा काम करते हैं?</label><select id="providerCategory"><option>Plumber</option><option>Electrician</option><option>Carpenter</option><option>Painter</option><option>AC Repair</option><option>Architect</option><option>Cleaning</option><option>Other</option></select></div>
+            <div class="kc-edit-field"><label for="providerExperience">अनुभव (साल)</label><input id="providerExperience" type="number" min="0" placeholder="जैसे 3"></div>
+            <div class="kc-edit-field"><label for="providerPrice">शुरुआती फीस (₹)</label><input id="providerPrice" type="number" min="0" placeholder="वैकल्पिक"></div>
+            <div class="kc-edit-field kc-edit-full"><label for="providerLocation">काम का क्षेत्र / गाँव</label><input id="providerLocation" placeholder="जैसे Rajgarh"></div>
+            <div class="kc-edit-field kc-edit-full"><button type="button" class="kc-location-btn" id="saveProviderGpsButton" onclick="saveProviderCurrentLocation()">📍 Current Location सेव करें</button><small id="providerGpsStatus">आपकी सटीक GPS लोकेशन सार्वजनिक नहीं होगी।</small></div>
+            <div class="kc-edit-field kc-edit-full"><label for="providerDescription">अपने काम के बारे में</label><textarea id="providerDescription" rows="3" placeholder="आप कौन-कौन से काम अच्छी तरह कर सकते हैं?"></textarea></div>
+          </div>
+          <details class="kc-extra-services"><summary>अलग-अलग Services और उनकी कीमतें <span>(वैकल्पिक)</span></summary>
+            <p class="small">यहाँ अपनी अतिरिक्त सेवाएँ जोड़ सकते हैं।</p>
+            <label for="newProviderSkill">सेवा का नाम</label><input id="newProviderSkill" maxlength="60" placeholder="जैसे पंखा लगाना">
+            <label for="newProviderSkillPrice">कीमत (₹) <span>वैकल्पिक</span></label><input id="newProviderSkillPrice" type="number" min="0" step="1" placeholder="खाली छोड़ सकते हैं">
+            <button type="button" class="kc-profile-skill-btn" onclick="addProviderSkill()">＋ सेवा जोड़ें</button>
+            <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
+          </details>
+        </div>
+
+        <div class="kc-edit-actions"><button id="profileSaveBtn" class="kc-profile-primary-btn" onclick="saveAccountProfile()">बदलाव सेव करें</button><button type="button" class="kc-edit-cancel" onclick="closeProfile()">रद्द करें</button></div>
       </section>
+      <section id="profileReviewsCard" class="kc-profile-main-card hidden"><h3>⭐ मेरी Rating और Reviews</h3><div id="providerReviews">Reviews लोड हो रहे हैं...</div></section>
     `);
   }
 })();
@@ -3568,8 +3535,10 @@ function openProfile() {
   }
 
   document.getElementById("profilePanel").classList.remove("hidden");
+  const reviewsCard=document.getElementById("profileReviewsCard");
+  if(reviewsCard) reviewsCard.classList.add("hidden");
   updateProviderAvailabilityUI();
-  loadProviderReviews(currentUser.id);
+  if(p.role === "provider" || p.service_category) loadProviderReviews(currentUser.id);
 
   document.getElementById("profilePanel").scrollIntoView({
     behavior: "smooth",
@@ -3624,6 +3593,10 @@ async function loadProviderReviews(providerId){
   // 3. PROFILE CLOSE करना
 function closeProfile() {
   document.getElementById("profilePanel").classList.add("hidden");
+  const reviewsCard=document.getElementById("profileReviewsCard");
+  if(reviewsCard && currentProfile && (currentProfile.role === "provider" || currentProfile.service_category)){
+    reviewsCard.classList.remove("hidden");
+  }
 }
 
 
