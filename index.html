@@ -845,6 +845,7 @@ body.kc-dark .kc-analytics-stat,body.kc-dark .kc-analytics-chart{background:#111
   <div class="kc-profile-main-card kc-profile-view-card">
     <div id="dashboardProfileCard"></div>
     <button class="kc-profile-primary-btn" onclick="openProfile()">✏️ Profile Edit करें</button>
+    <button id="becomeProviderBtn" class="secondary" type="button" onclick="becomeProvider()" style="margin-top:10px;">🛠️ KaamConnect पर अपनी Services दें</button>
   </div>
 </section>
 
@@ -3050,9 +3051,22 @@ async function createBooking(){
 // Become Provider
 // Become Provider - Same Account
 async function becomeProvider(){
-  showPage("explorePage",document.querySelector("#bottomNav button:nth-child(2)"));
-  document.getElementById("providerCategory").scrollIntoView({behavior:"smooth",block:"center"});
+  openProfile();
+  const optIn=document.getElementById("providerOptIn");
+  if(optIn){
+    optIn.checked=true;
+    toggleProviderFields();
+  }
+  document.getElementById("providerCategory")?.scrollIntoView({behavior:"smooth",block:"center"});
 }
+// Show or hide the provider-only profile fields without changing the account type.
+function toggleProviderFields(){
+  const checkbox=document.getElementById("providerOptIn");
+  const fields=document.getElementById("providerServiceFields");
+  if(!checkbox||!fields) return;
+  fields.classList.toggle("hidden",!checkbox.checked);
+}
+
 // Provider Profile
 async function loadProviderProfile(){
   if(!currentUser) return;
@@ -3458,6 +3472,11 @@ db.auth.onAuthStateChange((event,session)=>{
         </div>
 
         <div class="kc-edit-divider"></div>
+        <label class="kc-provider-optin" style="display:flex;align-items:flex-start;gap:10px;margin:14px 0;font-weight:600;">
+          <input id="providerOptIn" type="checkbox" onchange="toggleProviderFields()" style="width:20px;height:20px;flex:0 0 auto;margin-top:2px;">
+          <span>मैं KaamConnect पर अपनी Services देना चाहता/चाहती हूँ।</span>
+        </label>
+        <div id="providerServiceFields" class="hidden">
         <h3 class="kc-edit-heading">🛠️ मेरी Service जानकारी</h3>
         <label>सेवा का प्रकार</label>
         <select id="providerCategory">
@@ -3491,7 +3510,7 @@ db.auth.onAuthStateChange((event,session)=>{
 <div id="providerReviews">
   Reviews लोड हो रहे हैं...
 </div>
-
+        </div>
 
         <button id="profileSaveBtn" onclick="saveAccountProfile()">
           Profile Save करें
@@ -3526,6 +3545,11 @@ function openProfile() {
   document.getElementById("providerPrice").value = p.price ?? "";
   document.getElementById("providerLocation").value = p.location || "";
   document.getElementById("providerDescription").value = p.description || "";
+  const providerOptIn=document.getElementById("providerOptIn");
+  if(providerOptIn){
+    providerOptIn.checked = p.role === "provider" || !!p.service_category;
+    toggleProviderFields();
+  }
   document.getElementById("newProviderSkill").value = "";
   if(document.getElementById("newProviderSkillPrice")) document.getElementById("newProviderSkillPrice").value = "";
 
@@ -3647,6 +3671,12 @@ async function saveAccountProfile() {
   const city = document.getElementById("profileCity").value.trim();
   const address = document.getElementById("profileAddress").value.trim();
   const skills = document.getElementById("profileSkills").value.trim();
+  const providerEnabled = !!document.getElementById("providerOptIn")?.checked;
+  const providerCategory = document.getElementById("providerCategory")?.value || "";
+  const providerExperience = Number(document.getElementById("providerExperience")?.value || 0);
+  const providerPriceRaw = document.getElementById("providerPrice")?.value ?? "";
+  const providerLocation = document.getElementById("providerLocation")?.value.trim() || "";
+  const providerDescription = document.getElementById("providerDescription")?.value.trim() || "";
   const file = document.getElementById("profilePhoto").files[0];
 
   if (!name) {
@@ -3657,6 +3687,25 @@ async function saveAccountProfile() {
   if (file && file.size > 5 * 1024 * 1024) {
     msg("फोटो का आकार 5 MB से कम रखें।", true);
     return;
+  }
+
+  if(providerEnabled){
+    if(!providerCategory){
+      msg("अपनी Service का प्रकार चुनें।",true);
+      return;
+    }
+    if(!Number.isFinite(providerExperience)||providerExperience<0){
+      msg("अनुभव सही भरें।",true);
+      return;
+    }
+    if(providerPriceRaw!==""&&(!Number.isFinite(Number(providerPriceRaw))||Number(providerPriceRaw)<0)){
+      msg("सेवा शुल्क सही भरें।",true);
+      return;
+    }
+    if(!providerLocation&&!city){
+      msg("काम का क्षेत्र / गाँव या शहर भरें।",true);
+      return;
+    }
   }
 
   const saveButton = document.getElementById("profileSaveBtn");
@@ -3706,6 +3755,17 @@ async function saveAccountProfile() {
     // हर User अपनी Skills भी जोड़ सकता है
     updateData.skills = skills;
 
+    // Provider details are saved in the same profiles update, so the user
+    // does not need a separate, currently disconnected Save button.
+    if(providerEnabled){
+      updateData.role = "provider";
+      updateData.service_category = providerCategory;
+      updateData.experience = providerExperience;
+      updateData.price = providerPriceRaw === "" ? null : Number(providerPriceRaw);
+      updateData.location = providerLocation || city;
+      updateData.description = providerDescription;
+    }
+
     const { data, error } = await db
       .from("profiles")
       .update(updateData)
@@ -3716,6 +3776,14 @@ async function saveAccountProfile() {
     if (error) throw error;
 
     currentProfile = data;
+
+    if(providerEnabled){
+      await loadProviders();
+      updateProviderAvailabilityUI();
+    }
+    updateDashboardProfileCard();
+    const becomeProviderButton=document.getElementById("becomeProviderBtn");
+    if(becomeProviderButton) becomeProviderButton.style.display=data.role==="provider"?"none":"";
 
     // Dashboard पर नया नाम दिखाना
     const customerWelcome = document.getElementById("customerWelcome");
@@ -3786,6 +3854,8 @@ function updateDashboardProfileCard() {
   const name=esc(currentProfile.full_name||"KaamConnect User");
   const photo=currentProfile.avatar_url||"https://ui-avatars.com/api/?name=User&background=2563eb&color=ffffff";
   const p=currentProfile;
+  const becomeProviderButton=document.getElementById("becomeProviderBtn");
+  if(becomeProviderButton) becomeProviderButton.style.display=p.role==="provider"?"none":"";
   const service=p.service_category ? `<p class="kc-profile-detail">🛠️ ${esc(p.service_category)}${p.experience!=null?` · ${esc(String(p.experience))} साल अनुभव`:""}</p>` : "";
   const skills=p.skills ? `<p class="kc-profile-detail">💡 ${esc(p.skills)}</p>` : "";
   box.innerHTML=`
