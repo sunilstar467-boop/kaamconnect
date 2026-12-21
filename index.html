@@ -1,0 +1,3831 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <link rel="manifest" href="./manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KaamConnect</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#172033}
+header{background:#1459c7;color:white;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h2{margin:0;font-size:20px}
+.kc-header-user{display:flex;align-items:center;gap:10px;min-width:0}
+.kc-header-user h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#globalBackButton{margin:0;padding:8px 12px;min-width:40px;background:#ffffff;color:#1459c7;font-size:20px}
+@media(max-width:600px){header{padding:12px}.kc-header-user h2{font-size:17px}}
+main{max-width:950px;margin:25px auto;padding:0 14px}
+.card{background:white;padding:20px;border-radius:14px;margin-bottom:16px;box-shadow:0 3px 14px #0000000c}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 13px;border:1px solid #ccd5e3;border-radius:8px;font-size:15px}
+button{background:#1459c7;color:white;border:0;padding:12px 17px;border-radius:8px;font-size:15px;cursor:pointer;margin:5px 3px 5px 0}
+button.secondary{background:#e8effb;color:#1459c7}
+button.danger{background:#b83232}
+button:disabled{opacity:.6;cursor:not-allowed}
+.small{color:#68758a;font-size:13px}
+.item{border:1px solid #e1e7f0;padding:14px;border-radius:10px;margin:10px 0}
+.hidden{display:none}
+h3{margin-top:0}
+#message{padding:12px;border-radius:8px;margin:12px 0;display:none;overflow-wrap:anywhere}
+.good{background:#e2f8e9;color:#176b32}
+.bad{background:#ffe8e8;color:#a52222}
+.skill-chip{display:inline-flex;align-items:center;gap:7px;background:#e8effb;color:#1459c7;border-radius:20px;padding:7px 11px;margin:5px 5px 5px 0;font-size:14px}
+.skill-chip button{margin:0;padding:3px 7px;background:#b83232;font-size:12px}
+.search-hint{font-size:13px;color:#68758a;margin-top:-6px;margin-bottom:10px}
+@media(max-width:600px){header{padding:15px}main{margin:15px auto}.card{padding:15px}}
+/* KaamConnect New Dashboard Navigation */
+
+#bottomNav{
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100%;
+  background:#ffffff;
+  border-top:1px solid #e1e7f0;
+  display:none;
+  justify-content:space-around;
+  align-items:center;
+  padding:10px 5px calc(10px + env(safe-area-inset-bottom));
+  z-index:999;
+  box-shadow:0 -3px 12px rgba(0,0,0,0.06);
+}
+
+#bottomNav button{
+  background:transparent;
+  color:#68758a;
+  padding:7px 12px;
+  margin:0;
+  font-size:13px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  flex:1;
+}
+
+#bottomNav button.active{
+  color:#1459c7;
+  font-weight:bold;
+}
+
+#bottomNav button span{
+  font-size:21px;
+}
+
+body.dashboard-active main{
+  padding-bottom:90px;
+}
+
+.dashboard-page{
+  display:none;
+}
+
+.dashboard-page.active{
+  display:block;
+}
+
+#mainDashboard{padding-bottom:12px}
+.dashboard-page{display:none}
+.dashboard-page.active{display:block}
+#bottomNav{left:0;right:0;width:100%;}
+#featuredUsers .item{background:#fbfdff}
+@media(max-width:600px){
+  #bottomNav button{padding:8px 4px;font-size:12px}
+  #bottomNav button span{font-size:20px}
+}
+
+
+.kc-home-hero{
+  background:linear-gradient(135deg,#123c80,#2878d8);
+  color:white;
+  padding:25px 20px;
+  border-radius:18px;
+  margin-bottom:16px;
+  box-shadow:0 5px 18px rgba(25,85,160,.16);
+}
+.kc-tag{
+  font-size:11px;
+  letter-spacing:1.5px;
+  opacity:.85;
+  font-weight:700;
+}
+.kc-home-hero h2{
+  font-size:24px;
+  margin:12px 0 8px;
+}
+.kc-home-hero p{
+  font-size:14px;
+  line-height:1.6;
+}
+.kc-notify-btn{
+  background:white;
+  color:#1459c7;
+  border:0;
+  border-radius:10px;
+  padding:11px 16px;
+  font-weight:700;
+  margin-top:10px;
+}
+.kc-home-search,
+.kc-home-section{
+  background:white;
+  border:1px solid #e5eaf2;
+  border-radius:16px;
+  padding:18px;
+  margin-bottom:16px;
+  box-shadow:0 3px 12px rgba(20,40,80,.05);
+}
+.kc-home-search h3,
+.kc-home-section h3{
+  margin:0 0 7px;
+  color:#172b4d;
+}
+.kc-home-search p{
+  color:#718096;
+  font-size:13px;
+}
+.kc-home-search input{
+  width:100%;
+  box-sizing:border-box;
+  padding:14px;
+  border:1px solid #cbd5e1;
+  border-radius:11px;
+  font-size:15px;
+  margin-top:10px;
+  outline:none;
+}
+.kc-home-search input:focus{
+  border-color:#2878d8;
+  box-shadow:0 0 0 3px rgba(40,120,216,.12);
+}
+.kc-home-search .search-hint{
+  font-size:12px;
+  margin-top:10px;
+}
+.kc-home-section h3{
+  color:#172b4d;
+}
+.kc-feature-card{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  border:1px solid #e5eaf2;
+  border-radius:13px;
+  padding:13px;
+  margin-bottom:11px;
+  background:#fbfdff;
+  flex-wrap:wrap;
+}
+.kc-feature-avatar{
+  width:45px;
+  height:45px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:#e8f1ff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:22px;
+}
+.kc-feature-info{
+  flex:1;
+  min-width:120px;
+}
+.kc-feature-info h4{
+  margin:0 0 5px;
+  color:#172b4d;
+}
+.kc-feature-info p{
+  margin:3px 0;
+  font-size:12px;
+  color:#64748b;
+}
+.kc-feature-info .kc-feature-category{
+  color:#1764c0;
+  font-weight:700;
+}
+.kc-feature-card button{
+  border:0;
+  border-radius:9px;
+  background:#1764c0;
+  color:white;
+  padding:10px 14px;
+  font-weight:600;
+}
+.kc-subscription-note{
+  background:#f2f7ff;
+  color:#42658e;
+  border-radius:9px;
+  padding:10px;
+  font-size:12px;
+  margin-bottom:0;
+}
+
+
+.kc-provider-card{
+  background:#fff;
+  border:1px solid #e1e8f2;
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:15px;
+  box-shadow:0 4px 14px rgba(20,40,80,.06);
+}
+.kc-provider-top{
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
+.kc-provider-avatar{
+  width:55px;
+  height:55px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:#e8f1ff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:27px;
+}
+.kc-provider-details{
+  min-width:0;
+}
+.kc-provider-details h3{
+  margin:0 0 5px;
+  color:#172b4d;
+}
+.kc-provider-details p{
+  margin:5px 0 0;
+  font-size:12px;
+  color:#64748b;
+}
+.kc-provider-category{
+  color:#1764c0;
+  font-size:13px;
+  font-weight:700;
+}
+.kc-provider-info{
+  display:flex;
+  gap:12px;
+  margin-top:15px;
+  padding:12px;
+  background:#f5f8fd;
+  border-radius:10px;
+}
+.kc-provider-info div{
+  flex:1;
+}
+.kc-provider-info span{
+  display:block;
+  color:#718096;
+  font-size:11px;
+  margin-bottom:5px;
+}
+.kc-provider-info b{
+  color:#172b4d;
+  font-size:14px;
+}
+.kc-provider-skills{
+  margin-top:13px;
+  font-size:13px;
+  line-height:2.2;
+}
+.kc-provider-description{
+  color:#64748b;
+  font-size:13px;
+  line-height:1.5;
+  margin:12px 0;
+}
+/* PUBLIC PROVIDER REVIEWS */
+.kc-public-review-toggle{width:100%;margin-top:10px;background:#eef4ff;color:#1459c7;font-weight:700}
+.kc-public-reviews{margin-top:10px;padding:12px;border:1px solid #e5eaf2;border-radius:12px;background:#fbfdff}
+.kc-public-review{padding:10px 0;border-bottom:1px solid #e8edf5}
+.kc-public-review:last-child{border-bottom:0}
+.kc-public-review p{margin:6px 0;color:#475569;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.kc-public-review small{color:#94a3b8;font-size:11px}
+.kc-review-summary{font-weight:700;color:#243858;margin-bottom:8px}
+
+.kc-provider-book-btn{
+  width:100%;
+  background:#1764c0;
+  color:white;
+  border:0;
+  border-radius:10px;
+  padding:13px;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+
+.kc-provider-photo,
+.kc-feature-photo{
+  width:55px;
+  height:55px;
+  min-width:55px;
+  border-radius:50%;
+  object-fit:cover;
+  border:2px solid #e5edfa;
+  background:#e8f1ff;
+}
+.kc-feature-photo{
+  width:45px;
+  height:45px;
+  min-width:45px;
+}
+
+
+
+/* KAAMCONNECT COLORFUL PROFILE */
+
+.kc-profile-hero{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:24px 20px;
+  margin-bottom:18px;
+  border-radius:22px;
+  color:white;
+  background:linear-gradient(135deg,#1459c7,#6938d3,#a43bd2);
+  box-shadow:0 8px 22px rgba(70,65,180,.2);
+}
+
+.kc-profile-hero h2{
+  color:white;
+  margin:5px 0;
+  font-size:25px;
+}
+
+.kc-profile-hero p{
+  color:#eeeaff;
+  margin:0;
+  font-size:13px;
+}
+
+.kc-profile-hero-icon{
+  width:65px;
+  height:65px;
+  min-width:65px;
+  display:grid;
+  place-items:center;
+  border-radius:20px;
+  background:#ffffff25;
+  font-size:34px;
+}
+
+.kc-profile-tag{
+  font-size:10px;
+  letter-spacing:2px;
+  font-weight:800;
+  color:#e2d8ff;
+}
+
+.kc-profile-main-card{
+  background:#fff;
+  border:1px solid #e7ecf5;
+  border-radius:19px;
+  padding:19px;
+  margin-bottom:17px;
+  box-shadow:0 5px 18px rgba(30,55,100,.07);
+}
+
+.kc-profile-card-heading{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:18px;
+}
+
+.kc-profile-card-heading h3{
+  margin:0 0 4px;
+  color:#172b4d;
+  font-size:17px;
+}
+
+.kc-profile-card-heading p{
+  margin:0;
+  color:#718096;
+  font-size:12px;
+}
+
+.kc-profile-icon{
+  width:46px;
+  height:46px;
+  min-width:46px;
+  display:grid;
+  place-items:center;
+  border-radius:14px;
+  font-size:23px;
+}
+
+.kc-profile-icon.blue{background:#e5efff}
+.kc-profile-icon.purple{background:#f0e8ff}
+.kc-profile-icon.orange{background:#fff0df}
+.kc-profile-icon.green{background:#e2f8ed}
+
+.kc-profile-main-card label{
+  display:block;
+  margin:14px 0 7px;
+  color:#344563;
+  font-size:13px;
+  font-weight:700;
+}
+
+.kc-profile-main-card input,
+.kc-profile-main-card select,
+.kc-profile-main-card textarea{
+  width:100%;
+  box-sizing:border-box;
+  padding:12px 13px;
+  border:1px solid #dce4f0;
+  border-radius:11px;
+  background:#f8faff;
+  color:#24344d;
+  outline:none;
+  font-size:14px;
+}
+
+.kc-profile-main-card input:focus,
+.kc-profile-main-card select:focus,
+.kc-profile-main-card textarea:focus{
+  border-color:#477de0;
+  background:#fff;
+  box-shadow:0 0 0 3px #477de01a;
+}
+
+.kc-profile-main-card textarea{
+  min-height:100px;
+  resize:vertical;
+}
+
+.kc-profile-primary-btn,
+.kc-profile-secondary-btn,
+.kc-profile-skill-btn{
+  width:100%;
+  margin-top:16px;
+  padding:13px;
+  border:0;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.kc-profile-primary-btn{
+  color:white;
+  background:linear-gradient(120deg,#1764d5,#6844d9);
+}
+
+.kc-profile-secondary-btn{
+  color:#5637b7;
+  background:#f0eaff;
+}
+
+.kc-profile-skill-btn{
+  color:white;
+  background:linear-gradient(120deg,#0caa75,#078d9c);
+}
+
+.kc-profile-primary-btn:hover,
+.kc-profile-secondary-btn:hover,
+.kc-profile-skill-btn:hover{
+  filter:brightness(.96);
+}
+
+@media(max-width:480px){
+  .kc-profile-hero{padding:19px 15px}
+  .kc-profile-hero h2{font-size:22px}
+  .kc-profile-main-card{padding:15px}
+}
+
+
+/* CLEAN SINGLE PROFILE VIEW + EDIT */
+.kc-profile-view-card{max-width:620px;margin:0 auto;background:#fff}
+.kc-profile-summary{display:flex;align-items:center;gap:16px;padding:8px 2px 18px}
+.kc-profile-summary-photo{width:88px;height:88px;min-width:88px;border-radius:50%;object-fit:cover;border:3px solid #e2eaff;background:#eef3ff}
+.kc-profile-summary-text{min-width:0;overflow-wrap:anywhere}
+.kc-profile-summary-text h3{margin:0 0 8px;color:#172b4d;font-size:20px}
+.kc-profile-detail{margin:5px 0;color:#64748b;font-size:13px;line-height:1.5}
+#profilePanel{max-width:620px;margin:0 auto 18px;padding:20px;border:1px solid #e4eaf5;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(30,55,100,.09)}
+#profilePanel>h2{margin:0 0 5px;color:#172b4d}
+#profilePanel>label{display:block;margin:14px 0 7px;color:#344563;font-size:13px;font-weight:700}
+#profilePanel>input:not([type=file]),#profilePanel>textarea,#profilePanel>select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce4f0;border-radius:11px;background:#f8faff;font-size:14px}
+#profilePanel>textarea{min-height:75px}
+#profilePanel #profilePreview{display:block;width:100px;height:100px;object-fit:cover;border-radius:50%;margin:12px auto;border:3px solid #e2eaff}
+.kc-edit-divider{height:1px;background:#e9eef6;margin:22px 0}
+.kc-edit-heading{margin:0 0 10px;color:#253b61;font-size:16px}
+#providerSkillsList{margin-top:12px}
+@media(max-width:480px){#profilePanel{padding:15px}.kc-profile-summary-photo{width:72px;height:72px;min-width:72px}.kc-profile-summary-text h3{font-size:17px}}
+
+
+/* SETTINGS PAGE */
+.kc-settings-card{background:#fff;border:1px solid #e7ecf5;border-radius:18px;padding:19px;margin:0 0 16px;box-shadow:0 5px 18px rgba(30,55,100,.06)}
+.kc-settings-row{display:flex;align-items:center;gap:13px;margin-bottom:15px}
+.kc-settings-icon{width:48px;height:48px;min-width:48px;border-radius:15px;background:#e9efff;display:grid;place-items:center;font-size:24px}
+.kc-settings-copy h3{margin:0 0 5px;color:#172b4d}
+.kc-settings-copy p{margin:0 0 7px;color:#718096;font-size:13px;line-height:1.5}
+.kc-settings-status{font-size:12px;font-weight:700;color:#a16207}
+.kc-settings-status.enabled{color:#16803c}
+.kc-settings-status.disabled{color:#b45309}
+.kc-settings-action{width:100%;background:linear-gradient(135deg,#1459c7,#6938d3);font-weight:700}
+.kc-settings-note{line-height:1.5;margin:12px 0 0}
+@media(max-width:600px){#bottomNav button{font-size:11px;padding:7px 2px}.kc-settings-card{padding:16px}}
+
+/* EXPANDED SETTINGS */
+.kc-settings-section-title{margin:0 0 16px;color:#172b4d;font-size:17px}
+.kc-settings-label{display:block;font-size:13px;font-weight:700;margin:8px 0;color:#344563}
+.kc-settings-select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #dce4f0;border-radius:11px;background:#f8faff;font-size:14px}
+.kc-settings-preference-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kc-settings-preference-row strong{color:#243858;font-size:14px}
+.kc-settings-preference-row p{margin:5px 0 0;line-height:1.45}
+.kc-settings-small-btn{width:auto;min-width:88px;white-space:nowrap;padding:9px 12px}
+.kc-settings-wide-btn{width:100%;margin-top:8px}
+.kc-settings-divider{height:1px;background:#e9eef6;margin:16px 0}
+.kc-settings-info-row p{margin:5px 0 0}
+.kc-switch{position:relative;display:inline-flex;width:48px;height:27px;flex:0 0 48px}
+.kc-switch input{opacity:0;width:0;height:0}
+.kc-switch-track{position:absolute;inset:0;border-radius:30px;background:#cbd5e1;cursor:pointer;transition:.2s}
+.kc-switch-track:before{content:"";position:absolute;width:21px;height:21px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #64748b}
+.kc-switch input:checked+.kc-switch-track{background:#2563eb}
+.kc-switch input:checked+.kc-switch-track:before{transform:translateX(21px)}
+body.kc-dark{background:#111827!important;color:#e5e7eb}
+body.kc-dark header,body.kc-dark .card,body.kc-dark .kc-settings-card,body.kc-dark #profilePanel,body.kc-dark .kc-profile-main-card{background:#1f2937!important;color:#e5e7eb!important;border-color:#374151!important}
+body.kc-dark h1,body.kc-dark h2,body.kc-dark h3,body.kc-dark strong,body.kc-dark .kc-settings-section-title,body.kc-dark .kc-settings-copy h3,body.kc-dark .kc-settings-preference-row strong{color:#f3f4f6!important}
+body.kc-dark p,body.kc-dark .small,body.kc-dark label{color:#cbd5e1!important}
+body.kc-dark input,body.kc-dark select,body.kc-dark textarea{background:#111827!important;color:#f9fafb!important;border-color:#4b5563!important}
+body.kc-dark #bottomNav{background:#1f2937!important;border-color:#374151!important}
+body.kc-dark .kc-settings-divider{background:#374151}
+@media(max-width:480px){.kc-settings-preference-row{align-items:flex-start}.kc-settings-small-btn{min-width:76px;padding:8px}.kc-settings-section-title{font-size:16px}}
+
+
+.kc-header-actions{display:flex;align-items:center;gap:8px}
+.kc-notification-bell{position:relative;width:42px;height:42px;padding:8px;border-radius:13px;background:#eef4ff;color:#1459c7;display:inline-flex;align-items:center;justify-content:center}
+.kc-notification-count{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#e53935;color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center}
+.kc-notification-item{background:#fff;border:1px solid #e5eaf2;border-radius:15px;padding:14px;margin:12px 0;cursor:pointer}
+.kc-notification-item.unread{border-color:#8bb5ff;background:#f3f7ff}
+.kc-notification-item p{margin:6px 0;color:#536176;line-height:1.45}
+.kc-notification-meta{font-size:12px;color:#7b8798}
+.kc-notification-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+body.kc-dark .kc-notification-item{background:#1f2937;color:#f3f4f6;border-color:#374151}
+body.kc-dark .kc-notification-item.unread{background:#172b49;border-color:#477bc5}
+body.kc-dark .kc-notification-item p{color:#cbd5e1}
+
+
+.kc-booking-provider-card{padding:14px;margin:10px 0 12px;border:1px solid #cfe0fb;border-radius:13px;background:#f4f8ff;color:#203653;line-height:1.55}
+.kc-booking-provider-card p{margin:5px 0 0;color:#60718a;font-size:13px}
+.kc-booking-provider-card .kc-provider-contact-line{margin-top:7px;font-size:13px;overflow-wrap:anywhere}
+.kc-change-provider-btn{margin:0 0 12px}
+body.kc-dark .kc-booking-provider-card{background:#1f2937;color:#f3f4f6;border-color:#374151}
+
+/* KaamConnect Reels */
+.kc-reels-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px 8px}
+.kc-reels-header h2{margin:0;font-size:22px}.kc-reels-header p{margin:5px 0 0;color:var(--muted,#64748b);font-size:13px}
+.kc-reels-tabs{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 14px;font-weight:700}
+.kc-reel-card{max-width:560px;margin:0 auto 18px;background:var(--card-bg,#fff);border:1px solid var(--border,#e5e7eb);border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.06)}
+.kc-reel-user{display:flex;align-items:center;gap:10px;padding:12px}.kc-reel-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#e2e8f0}.kc-reel-user strong{display:block}.kc-reel-user small{color:var(--muted,#64748b)}
+.kc-reel-video-wrap{background:#080808;display:flex;justify-content:center;max-height:72vh}.kc-reel-video{display:block;width:100%;max-height:72vh;object-fit:contain;background:#080808}
+.kc-reel-caption{padding:10px 13px 4px;white-space:pre-wrap;overflow-wrap:anywhere}.kc-reel-actions{display:flex;align-items:center;gap:8px;padding:8px 12px 12px}.kc-reel-actions button{padding:8px 12px}.kc-reel-comments{padding:0 12px 12px}.kc-reel-comments-list{max-height:150px;overflow:auto;font-size:13px}.kc-reel-comment-form{display:flex;gap:7px;margin-top:8px}.kc-reel-comment-form input{min-width:0;flex:1;margin:0}.kc-reel-comment-form button{white-space:nowrap}
+.kc-reel-composer{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px}.kc-reel-composer.hidden{display:none}.kc-reel-composer-card{width:min(100%,480px);max-height:90vh;overflow:auto;background:var(--card-bg,#fff);color:var(--text,#111827);padding:18px;border-radius:18px}.kc-reel-composer-head{display:flex;align-items:center;justify-content:space-between}.kc-reel-composer-head h3{margin:0}.kc-reel-preview{width:100%;max-height:280px;object-fit:contain;background:#111;border-radius:12px;margin:10px 0}.kc-reel-composer-card textarea{width:100%;min-height:90px;margin-top:10px}
+@media(max-width:600px){.kc-reels-header{align-items:flex-start}.kc-reels-header h2{font-size:19px}.kc-reel-card{border-radius:14px;margin-left:-4px;margin-right:-4px}.kc-reel-video-wrap,.kc-reel-video{max-height:65vh}}
+.kc-admin-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.kc-admin-stat{padding:17px;border:1px solid #e1e8f2;border-radius:14px;background:#f7faff;display:flex;flex-direction:column;gap:8px}
+.kc-admin-stat span{font-size:12px;color:#64748b}.kc-admin-stat strong{font-size:27px;color:#1459c7}
+body.kc-dark .kc-admin-stat{background:#111827;border-color:#374151}body.kc-dark .kc-admin-stat span{color:#cbd5e1}body.kc-dark .kc-admin-stat strong{color:#93c5fd}
+@media(max-width:420px){.kc-admin-stats-grid{gap:8px}.kc-admin-stat{padding:13px}.kc-admin-stat strong{font-size:23px}}
+
+
+.kc-admin-user-search{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d7deea;border-radius:12px;font:inherit;margin:8px 0 14px;background:#fff;color:#172033}
+.kc-admin-user-card{border:1px solid #e3e8f0;border-radius:12px;padding:13px;margin:10px 0;background:#fff}
+.kc-admin-user-card h4{margin:0 0 5px;font-size:16px;color:#172033}
+.kc-admin-user-card p{margin:4px 0;color:#536174;font-size:13px;overflow-wrap:anywhere}
+.kc-admin-status{display:inline-block;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:700;margin:7px 6px 7px 0}.kc-admin-status.active{background:#dcfce7;color:#166534}.kc-admin-status.suspended{background:#fee2e2;color:#991b1b}.kc-admin-action-btn{margin:6px 6px 0 0;padding:7px 10px;font-size:12px}
+.kc-admin-user-role{display:inline-block;border-radius:20px;padding:3px 9px;background:#eaf1ff;color:#2456a6;font-size:12px;font-weight:700;margin-top:6px}
+.kc-admin-users-list{max-height:620px;overflow:auto}
+
+
+.kc-analytics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.kc-analytics-stat{border:1px solid #e1e8f2;border-radius:12px;padding:13px;background:#f8fbff;display:flex;flex-direction:column;gap:5px}
+.kc-analytics-stat span{font-size:12px;color:#64748b}.kc-analytics-stat strong{font-size:24px;color:#1459c7}
+.kc-analytics-chart{margin-top:14px;padding:14px;border:1px solid #e3e8f0;border-radius:13px;background:#fff}
+.kc-analytics-chart h4{margin:0 0 12px;font-size:15px;color:#172033}
+.kc-analytics-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:end;min-height:130px}
+.kc-analytics-bar-item{min-width:0;text-align:center;font-size:10px;color:#64748b;display:flex;flex-direction:column;justify-content:end;gap:5px;height:130px}
+.kc-analytics-bar-stack{height:100px;display:flex;align-items:end;justify-content:center;gap:2px;border-bottom:1px solid #dbe3ef}
+.kc-analytics-bar{width:28%;min-height:2px;border-radius:4px 4px 0 0;background:#2878df}
+.kc-analytics-bar.providers{background:#18a879}.kc-analytics-bar.bookings{background:#f59e0b}
+.kc-analytics-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#64748b;margin-top:10px}
+.kc-analytics-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#2878df}.kc-analytics-dot.providers{background:#18a879}.kc-analytics-dot.bookings{background:#f59e0b}
+.kc-analytics-months{display:grid;gap:9px}.kc-analytics-month-row{display:grid;grid-template-columns:64px 1fr 34px;gap:8px;align-items:center;font-size:12px;color:#64748b}.kc-analytics-month-track{height:9px;background:#edf2f8;border-radius:20px;overflow:hidden}.kc-analytics-month-fill{height:100%;background:#2878df;border-radius:20px}
+body.kc-dark .kc-analytics-stat,body.kc-dark .kc-analytics-chart{background:#111827;border-color:#374151}body.kc-dark .kc-analytics-stat span,body.kc-dark .kc-analytics-chart h4{color:#cbd5e1}body.kc-dark .kc-analytics-stat strong{color:#93c5fd}body.kc-dark .kc-analytics-bar-item,body.kc-dark .kc-analytics-legend,body.kc-dark .kc-analytics-month-row{color:#cbd5e1}
+@media(max-width:420px){.kc-analytics-grid{gap:7px}.kc-analytics-stat{padding:10px}.kc-analytics-stat strong{font-size:21px}.kc-analytics-chart{padding:10px}}
+
+
+.kc-admin-user-details{margin-top:14px;padding:16px;border:1px solid var(--border-color,#d9e1ec);border-radius:14px;background:var(--card-bg,#fff)}
+.kc-admin-detail-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid rgba(120,130,150,.18);font-size:14px}
+.kc-admin-detail-row span{color:var(--muted,#667085);flex:0 0 38%}
+.kc-admin-detail-row strong{flex:1;text-align:right;overflow-wrap:anywhere;font-weight:600}
+@media(max-width:520px){.kc-admin-detail-row{display:block}.kc-admin-detail-row strong{display:block;text-align:left;margin-top:4px}}
+
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+</head>
+
+<body>
+<header>
+  <div class="kc-header-user">
+    <button id="globalBackButton" type="button" class="secondary hidden" onclick="goBackPage()" aria-label="वापस">←</button>
+    <h2 id="headerUserName">KaamConnect</h2>
+  </div>
+  <div class="kc-header-actions">
+    <button id="notificationBell" class="kc-notification-bell hidden" title="Notifications" onclick="openNotifications()" aria-label="Notifications">🔔<span id="notificationCount" class="kc-notification-count hidden">0</span></button>
+    <button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<main>
+<div id="message"></div>
+<!-- Bottom Navigation -->
+<nav id="bottomNav">
+
+  <button class="active" onclick="showPage('homePage',this)">
+    <span>🏠</span>
+    Home
+  </button>
+
+  <button onclick="showPage('explorePage',this)">
+    <span>🔍</span>
+    Explore
+  </button>
+
+  <button onclick="showPage('bookingsPage',this)">
+    <span>📅</span>
+    Bookings
+  </button>
+
+  <button onclick="showPage('profilePage',this)">
+    <span>👤</span>
+    Profile
+  </button>
+
+  <button onclick="showPage('settingsPage',this)">
+    <span>⚙️</span>
+    Settings
+  </button>
+
+</nav>
+<section id="suspendedAccountPage" class="hidden" style="max-width:560px;margin:40px auto;padding:20px;">
+  <div class="card" style="text-align:center;padding:28px;">
+    <div style="font-size:48px;margin-bottom:12px;">🔒</div>
+    <h2>आपका अकाउंट Suspended है</h2>
+    <p>Admin ने आपके अकाउंट को अस्थायी रूप से Suspended किया है। अभी आप KaamConnect की सुविधाएँ इस्तेमाल नहीं कर सकते।</p>
+    <p class="small">अगर आपको लगता है कि यह गलती से हुआ है, तो KaamConnect Admin से संपर्क करें।</p>
+    <button onclick="logout()">Logout करें</button>
+  </div>
+</section>
+
+<section id="auth">
+  <div class="card">
+    <h2>KaamConnect में आपका स्वागत है</h2>
+    
+
+    <div id="loginBox">
+      <h3>Login</h3>
+      <input id="loginEmail" type="email" placeholder="Email address">
+      <input id="loginPassword" type="password" placeholder="Password">
+      <button onclick="login()">Login करें</button>
+      <button class="secondary" onclick="showRegister()">नया अकाउंट बनाएँ</button>
+      <button class="secondary" onclick="forgotPassword()">Password भूल गए?</button>
+    </div>
+
+    <div id="registerBox" class="hidden">
+      <h3>Registration</h3>
+      <input id="regName" placeholder="पूरा नाम">
+      <input id="regPhone" placeholder="मोबाइल नंबर">
+      <input id="regCity" placeholder="शहर / गाँव">
+      <input id="regEmail" type="email" placeholder="Email address">
+      <input id="regPassword" type="password" placeholder="Password (कम से कम 6 अक्षर)">
+      <button onclick="register()">Register करें</button>
+      <button class="secondary" onclick="showLogin()">पहले से अकाउंट है? Login</button>
+    </div>
+
+    <div id="resetBox" class="hidden">
+      <h3>नया Password बनाएँ</h3>
+      <p class="small">अपना नया Password दो बार भरें।</p>
+      <input id="newPassword" type="password" placeholder="नया Password">
+      <input id="confirmPassword" type="password" placeholder="नया Password दोबारा लिखें">
+      <button onclick="saveNewPassword()">Password बदलें</button>
+    </div>
+  </div>
+</section>
+
+<section id="mainDashboard" class="hidden">
+  <!-- HOME -->
+  
+<section id="homePage" class="dashboard-page active">
+
+  <div class="kc-home-hero">
+    
+    <h2 id="dashboardWelcome">KaamConnect</h2>
+    
+  </div>
+
+  <div class="kc-home-search">
+    <h3>🔍 काम खोजें</h3>
+    
+    <input
+      id="providerSearchInput"
+      type="search"
+      placeholder="जैसे Plumber, Electrician, नल ठीक करना..."
+      list="providerSearchSuggestions"
+      oninput="renderProviderSearchResults(this.value)"
+    >
+    
+    <datalist id="providerSearchSuggestions">
+      <option value="Plumber"></option>
+      <option value="नल ठीक करने वाला"></option>
+      <option value="Nal repair"></option>
+      <option value="Electrician"></option>
+      <option value="बिजली मिस्त्री"></option>
+      <option value="Carpenter"></option>
+      <option value="बढ़ई"></option>
+      <option value="AC repair"></option>
+      <option value="Tractor repair"></option>
+      <option value="CCTV installation"></option>
+      <option value="Solar panel installation"></option>
+    </datalist>
+  </div>
+
+  <div class="kc-home-section">
+    <h3>👷 सभी उपलब्ध कामगार</h3>
+    <div id="providerList">Providers लोड हो रहे हैं...</div>
+  </div>
+
+</section>
+
+  <!-- EXPLORE / NEARBY PROVIDERS -->
+  <section id="explorePage" class="dashboard-page">
+    <div class="kc-home-section">
+      <h2>🔍 आसपास के कामगार खोजें</h2>
+      <p class="small">अपनी Current Location से नज़दीकी कामगार देखें। आपकी सटीक लोकेशन दूसरे लोगों को नहीं दिखाई जाएगी।</p>
+      <button id="nearbySearchButton" type="button" onclick="loadNearbyProviders()">📍 मेरे पास के कामगार दिखाएँ</button>
+      <p id="nearbySearchStatus" class="small">Location लेने के लिए बटन दबाएँ।</p>
+      <input id="nearbyProviderSearchInput" type="search" placeholder="काम खोजें: Plumber, Electrician..." oninput="renderNearbyProviderResults(this.value)">
+      <div id="nearbyProviderList">Location लेकर नज़दीकी कामगार खोजें।</div>
+    </div>
+  </section>
+
+  <!-- SEPARATE BOOKING DETAILS PAGE -->
+  <section id="bookingDetailsPage" class="dashboard-page">
+    <div class="card">
+      <button type="button" class="secondary" onclick="showPage('homePage',document.querySelector('#bottomNav button:nth-child(1)'))">← वापस Home</button>
+      <h2>📋 Booking Details</h2>
+      <p class="small">Provider को Booking भेजने के लिए नीचे जानकारी भरें।</p>
+      <div id="bookingProviderCard" class="kc-booking-provider-card"></div>
+      <div id="bookingCustomerCard" class="kc-booking-provider-card" style="margin-top:12px"></div>
+      <select id="providerSelect" class="hidden" aria-hidden="true" tabindex="-1" onchange="loadBookingServices()"></select>
+      <label for="bookingWorkSearch">कौन-सा काम करवाना है?</label>
+      <div id="bookingWorkSearchBox"><input id="bookingWorkSearch" type="search" list="bookingWorkSuggestions" placeholder="काम का नाम खोजें" onfocus="filterBookingWorkOptions(this.value)" oninput="filterBookingWorkOptions(this.value)"><datalist id="bookingWorkSuggestions"></datalist></div>
+      <div id="bookingWorkCustomBox" class="hidden"><input id="customBookingWork" placeholder="अपना काम लिखें"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+        <button id="workSearchModeBtn" type="button" onclick="setBookingWorkMode('search')">Provider की Services</button>
+        <button id="workCustomModeBtn" type="button" class="secondary" onclick="setBookingWorkMode('custom')">अन्य काम लिखें</button>
+      </div>
+      <div id="bookingServicePrice" class="small"></div>
+      <label for="bookingDate">काम करवाने की तारीख</label>
+      <input id="bookingDate" type="date">
+      <label for="bookingAddress">📍 आपका काम वाला Location / पूरा पता</label>
+      <button type="button" class="secondary" onclick="useCustomerCurrentLocation()">◎ मेरी Current Location लो</button>
+      <textarea id="bookingAddress" rows="3" placeholder="मकान नंबर, गाँव, शहर, नजदीकी जगह या Current Location..."></textarea>
+      <p class="small">Location लेने के लिए मोबाइल में अनुमति दें। सही पता/मकान नंबर यहाँ लिखकर जाँच लें।</p>
+      <button id="bookingSubmitBtn" type="button" onclick="createBooking()">Confirm Booking</button>
+    </div>
+  </section>
+
+  <!-- BOOKINGS -->
+  <section id="bookingsPage" class="dashboard-page">
+    <div class="card">
+      <h2>मेरी Bookings</h2>
+      <div class="booking-section-tabs" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px;">
+        <button id="incomingBookingsTab" type="button" onclick="showBookingSection('incoming')">📥 मुझे मिली Bookings</button>
+        <button id="outgoingBookingsTab" type="button" class="secondary" onclick="showBookingSection('outgoing')">📤 मेरे द्वारा भेजी गई Bookings</button>
+      </div>
+      <div id="providerBookingsSection">
+        <h3>📥 मुझे मिली हुई Bookings</h3>
+        <p class="small">Customers द्वारा भेजी गई Bookings यहाँ दिखेंगी।</p>
+        <div id="providerBookings"></div>
+      </div>
+      <div id="customerBookingsSection" hidden>
+        <h3>📤 मेरे द्वारा भेजी गई Bookings</h3>
+        <div id="customerBookings"></div>
+      </div>
+    </div>
+  </section>
+
+ 
+<!-- PROFILE -->
+<section id="profilePage" class="dashboard-page">
+  <div class="kc-profile-hero">
+    <div class="kc-profile-hero-icon">👤</div>
+    <div>
+      
+      <h2>मेरी Profile</h2>
+      
+    </div>
+  </div>
+
+  <div id="providerAvailabilityCard" class="kc-profile-main-card" style="margin-bottom:14px;display:none;">
+    <h3>🟢 मेरी काम की Availability</h3>
+    <p id="myAvailabilityStatus" style="font-weight:700;margin:8px 0;">स्थिति जाँची जा रही है...</p>
+    <p class="small">Available करने पर आप अगले 24 घंटे तक काम के लिए उपलब्ध दिखेंगे। चाहें तो कभी भी बंद कर सकते हैं।</p>
+    <button id="availabilityToggleButton" type="button" onclick="toggleProviderAvailability()">लोड हो रहा है...</button>
+    <p id="availabilityExpiryText" class="small"></p>
+  </div>
+
+  <div class="kc-profile-main-card kc-profile-view-card">
+    <div id="dashboardProfileCard"></div>
+    <button class="kc-profile-primary-btn" onclick="openProfile()">✏️ Profile Edit करें</button>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settingsPage" class="dashboard-page">
+  <div class="kc-profile-hero kc-settings-hero">
+    <div class="kc-profile-hero-icon">⚙️</div>
+    <div>
+      
+      <h2>Settings</h2>
+      
+    </div>
+  </div>
+
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">🌐 सामान्य</h3>
+    <label class="kc-settings-label" for="appLanguage">भाषा</label>
+    <select id="appLanguage" class="kc-settings-select" onchange="saveAppLanguage(this.value)">
+      <option value="hi">हिंदी</option>
+      <option value="en">English</option>
+    </select>
+    
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-preference-row">
+      <div><strong>🌙 Dark Mode</strong></div>
+      <button id="themeToggleBtn" class="secondary kc-settings-small-btn" onclick="toggleAppTheme()">Dark Mode चालू करें</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-preference-row">
+      <div><strong>📳 Vibration</strong></div>
+      <label class="kc-switch"><input id="vibrationToggle" type="checkbox" onchange="saveVibrationSetting(this.checked)"><span class="kc-switch-track"></span></label>
+    </div>
+  </div>
+
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">🔔 Notifications</h3>
+    <div class="kc-settings-row">
+      <div class="kc-settings-icon">🔔</div>
+      <div class="kc-settings-copy">
+        <h3>Notifications</h3>
+        
+        <span id="notificationStatus" class="kc-settings-status">स्थिति जाँची जा रही है...</span>
+      </div>
+    </div>
+    <button id="notificationActionBtn" class="kc-settings-action" onclick="toggleNotifications()">Notifications चालू करें</button>
+    
+  </div>
+
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">👤 Account</h3>
+    <div class="kc-settings-preference-row">
+      <div><strong>Profile</strong></div>
+      <button class="secondary kc-settings-small-btn" onclick="openProfile()">Edit</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-preference-row">
+      <div><strong>🔐 Password</strong></div>
+      <button class="secondary kc-settings-small-btn" onclick="sendPasswordResetFromSettings()">Reset</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <button class="danger kc-settings-wide-btn" onclick="logout()">↪ Logout</button>
+    
+  </div>
+
+  <div id="adminAccessCard" class="kc-settings-card hidden">
+    <h3 class="kc-settings-section-title">🛡️ Admin</h3>
+    <p class="small">KaamConnect का Admin Dashboard</p>
+    <button type="button" class="kc-settings-action" onclick="showPage('adminPage',null)">Admin Panel खोलें</button>
+  </div>
+
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">🛟 सहायता</h3>
+    <div class="kc-settings-info-row">
+      <strong>❓ Help Center</strong>
+      <p class="small">सहायता के लिए हमें ईमेल करें: sachinbhilala93@gmail.com</p>
+    </div>
+    <button class="secondary kc-settings-wide-btn" onclick="openSupportEmail()">ईमेल से सहायता लें</button>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-info-row">
+      <strong>🐞 समस्या बताएँ</strong>
+      <p class="small">ऐप की समस्या या अपना सुझाव भेजें।</p>
+    </div>
+    <button class="secondary kc-settings-wide-btn" onclick="sendAppFeedback()">Feedback लिखें</button>
+  </div>
+
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">⭐ KaamConnect</h3>
+    <div class="kc-settings-preference-row">
+      <div><strong>Rate App</strong></div>
+      <button class="secondary kc-settings-small-btn" onclick="rateApp()">Rate</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-preference-row">
+      <div><strong>📤 Share App</strong></div>
+      <button class="secondary kc-settings-small-btn" onclick="shareApp()">Share</button>
+    </div>
+    <div class="kc-settings-divider"></div>
+    <p class="small">App Version: 1.0.0</p>
+    
+    
+  </div>
+</section>
+
+
+<!-- NOTIFICATIONS -->
+<section id="notificationsPage" class="dashboard-page">
+  <div class="kc-profile-hero">
+    <div class="kc-profile-hero-icon">🔔</div>
+    <div><h2>Notifications</h2></div>
+  </div>
+  <div class="card">
+    <div class="kc-notification-actions">
+      <button class="secondary" onclick="loadNotifications()">Refresh</button>
+      <button class="secondary" onclick="markAllNotificationsRead()">सभी पढ़ें</button>
+    </div>
+    <div id="notificationsList">Notifications लोड हो रही हैं...</div>
+  </div>
+</section>
+
+<!-- ADMIN DASHBOARD: केवल Supabase से सत्यापित Admin को दिखेगा -->
+<section id="adminPage" class="dashboard-page">
+  <div class="kc-profile-hero">
+    <div class="kc-profile-hero-icon">🛡️</div>
+    <div><h2>Admin Dashboard</h2><p>KaamConnect प्रबंधन</p></div>
+  </div>
+  <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>📊 ऐप का Overview</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminDashboardStats()">Refresh</button>
+    </div>
+    <p id="adminStatsStatus" class="small">डेटा लोड हो रहा है...</p>
+    <div class="kc-admin-stats-grid">
+      <div class="kc-admin-stat"><span>कुल Users</span><strong id="adminTotalUsers">—</strong></div>
+      <div class="kc-admin-stat"><span>कामगार</span><strong id="adminTotalProviders">—</strong></div>
+      <div class="kc-admin-stat"><span>कुल Bookings</span><strong id="adminTotalBookings">—</strong></div>
+      <div class="kc-admin-stat"><span>Pending Bookings</span><strong id="adminPendingBookings">—</strong></div>
+    </div>
+  </div>
+  <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>👥 Users Management</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminUsers()">Refresh</button>
+    </div>
+    <input id="adminUsersSearch" class="kc-admin-user-search" type="search" placeholder="नाम, ईमेल, मोबाइल या शहर खोजें..." oninput="filterAdminUsers()">
+    <p id="adminUsersStatus" class="small">यूजर लोड हो रहे हैं...</p>
+    <div id="adminUsersList" class="kc-admin-users-list"></div>
+    <div id="adminUserDetails" class="kc-admin-user-details hidden" aria-live="polite"></div>
+  </div>
+  <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>🧰 Providers Management</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminProviders()">Refresh</button>
+    </div>
+    <input id="adminProvidersSearch" class="kc-admin-user-search" type="search" placeholder="कामगार का नाम, काम, ईमेल या शहर खोजें..." oninput="filterAdminProviders()">
+    <p id="adminProvidersStatus" class="small">कामगार लोड हो रहे हैं...</p>
+    <div id="adminProvidersList" class="kc-admin-users-list"></div>
+  </div>
+  <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>📋 Bookings Management</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminBookings()">Refresh</button>
+    </div>
+    <input id="adminBookingsSearch" class="kc-admin-user-search" type="search" placeholder="Customer, कामगार, Service या Status खोजें..." oninput="filterAdminBookings()">
+    <div class="kc-settings-preference-row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+      <select id="adminBookingsStatusFilter" onchange="filterAdminBookings()" aria-label="Booking status filter">
+        <option value="all">सभी Status</option>
+        <option value="pending">Pending</option>
+        <option value="accepted">Accepted</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <p id="adminBookingsStatus" class="small">Bookings लोड हो रही हैं...</p>
+    <div id="adminBookingsList" class="kc-admin-users-list"></div>
+  </div>
+
+  <div class="kc-settings-card">
+    <div class="kc-settings-preference-row">
+      <strong>📈 Reports &amp; Analytics</strong>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="loadAdminAnalytics()">Refresh</button>
+    </div>
+    <p id="adminAnalyticsStatus" class="small">Analytics लोड हो रही है...</p>
+    <div class="kc-analytics-grid">
+      <div class="kc-analytics-stat"><span>Accepted Bookings</span><strong id="analyticsAccepted">—</strong></div>
+      <div class="kc-analytics-stat"><span>Completed Bookings</span><strong id="analyticsCompleted">—</strong></div>
+      <div class="kc-analytics-stat"><span>Rejected Bookings</span><strong id="analyticsRejected">—</strong></div>
+      <div class="kc-analytics-stat"><span>Pending Bookings</span><strong id="analyticsPending">—</strong></div>
+    </div>
+    <div class="kc-analytics-chart">
+      <h4>पिछले 7 दिनों की नई गतिविधि</h4>
+      <div id="adminDailyChart" class="kc-analytics-bars"></div>
+      <div class="kc-analytics-legend"><span><i class="kc-analytics-dot"></i>Users</span><span><i class="kc-analytics-dot providers"></i>Providers</span><span><i class="kc-analytics-dot bookings"></i>Bookings</span></div>
+    </div>
+    <div class="kc-analytics-chart">
+      <h4>पिछले 6 महीनों में नए Users</h4>
+      <div id="adminMonthlyChart" class="kc-analytics-months"></div>
+    </div>
+    <p class="small">नोट: अभी ऐप में ऑनलाइन Payment/Revenue डेटा उपलब्ध नहीं है, इसलिए Revenue रिपोर्ट शामिल नहीं है।</p>
+  </div>
+  <div class="kc-settings-card">
+    <h3 class="kc-settings-section-title">🔐 Admin सुरक्षा</h3>
+    <p class="small">Admin अधिकार Supabase में सुरक्षित रूप से जाँचे जाते हैं। सामान्य Profile से कोई भी खुद को Admin नहीं बना सकता।</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+const SUPABASE_URL = "https://ibeoyucnidcieagsggbl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RDZ0h2f4m0DEgmk7qRnj_g_qflNp_Hy";
+
+// UUID helper: works on mobile browsers that do not support crypto.randomUUID()
+function createKaamConnectUUID(){
+  const cryptoAPI = window.crypto || window.msCrypto;
+  if (cryptoAPI && typeof cryptoAPI.randomUUID === "function") {
+    return cryptoAPI.randomUUID();
+  }
+  if (cryptoAPI && typeof cryptoAPI.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    cryptoAPI.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+  }
+  // Last-resort compatibility fallback for very old browsers.
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  }
+);
+// Firebase Notification Setup
+const firebaseConfig = {
+  apiKey: "AIzaSyBW1Kwg9NcLI0-SktQ7zabNvSS39MsGuP0",
+  authDomain: "kaamconnect-1e376.firebaseapp.com",
+  projectId: "kaamconnect-1e376",
+  storageBucket: "kaamconnect-1e376.firebasestorage.app",
+  messagingSenderId: "439599170063",
+  appId: "1:439599170063:web:d268b5750eb89ec37c597a"
+};
+
+firebase.initializeApp(firebaseConfig);
+const messaging = firebase.messaging();
+
+const VAPID_KEY = "BPsoRuEu5qvHkLYsywiWNtjFFYVbqk7QJOli24Ek10KMFdGOSp5PDMiMZijJfRieA4hAzVkNZDAFlVM4kEMw_ZQ";
+
+// Foreground notifications are shown from the Supabase notifications table below.
+// Background notifications continue to be handled by firebase-messaging-sw.js.
+
+function notificationStorageKey(){
+  return currentUser ? "kc_notifications_enabled_"+currentUser.id : "";
+}
+
+function refreshNotificationSettings(){
+  const status=document.getElementById("notificationStatus");
+  const button=document.getElementById("notificationActionBtn");
+  if(!status || !button) return;
+
+  const permission=("Notification" in window) ? Notification.permission : "unsupported";
+  const enabled=!!(currentUser && localStorage.getItem(notificationStorageKey())==="yes");
+
+  if(permission==="unsupported"){
+    status.textContent="यह ब्राउज़र Push Notifications सपोर्ट नहीं करता।";
+    status.className="kc-settings-status disabled";
+    button.textContent="Notifications उपलब्ध नहीं";
+    button.disabled=true;
+  }else if(enabled && permission==="granted"){
+    status.textContent="चालू हैं · इस डिवाइस पर अनुमति मिली हुई है";
+    status.className="kc-settings-status enabled";
+    button.textContent="🔕 Notifications बंद करें";
+    button.disabled=false;
+  }else if(permission==="denied"){
+    status.textContent="ब्राउज़र में Notifications Block हैं। Browser Settings से Allow करें।";
+    status.className="kc-settings-status disabled";
+    button.textContent="Browser Settings में Allow करें";
+    button.disabled=true;
+  }else{
+    status.textContent="बंद हैं";
+    status.className="kc-settings-status disabled";
+    button.textContent="🔔 Notifications चालू करें";
+    button.disabled=false;
+  }
+}
+
+async function enableNotifications(){
+  try{
+    if(!currentUser){alert("पहले Login करें।");return;}
+    if(!("Notification" in window)) throw new Error("यह ब्राउज़र Notifications सपोर्ट नहीं करता।");
+    if(!window.isSecureContext) throw new Error("Notifications के लिए HTTPS वेबसाइट खोलें।");
+
+    const permission=await Notification.requestPermission();
+    if(permission!=="granted"){
+      refreshNotificationSettings();
+      alert("Notification की अनुमति नहीं मिली।");
+      return;
+    }
+
+    const registration=await registerKaamConnectServiceWorker();
+    const token=await messaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:registration});
+    if(!token) throw new Error("Notification Token नहीं मिला।");
+
+    const {error}=await db.from("push_subscriptions").upsert({
+      user_id:currentUser.id,
+      subscription:{token:token}
+    },{onConflict:"user_id"});
+    if(error) throw error;
+
+    localStorage.setItem(notificationStorageKey(),"yes");
+    refreshNotificationSettings();
+    alert("Notifications सफलतापूर्वक चालू हो गए!");
+  }catch(error){
+    console.error(error);
+    alert("Notification चालू नहीं हुए: "+error.message);
+    refreshNotificationSettings();
+  }
+}
+
+async function disableNotifications(){
+  try{
+    if(!currentUser) return;
+    // Remove this user's saved push subscription from the app database.
+    const {error}=await db.from("push_subscriptions").delete().eq("user_id",currentUser.id);
+    if(error) throw error;
+
+    // Also remove the current browser's Firebase token when possible.
+    try{ await messaging.deleteToken(); }catch(tokenError){console.warn("Firebase token removal:",tokenError);}
+    localStorage.removeItem(notificationStorageKey());
+    refreshNotificationSettings();
+    alert("इस डिवाइस पर KaamConnect Notifications बंद कर दिए गए हैं।");
+  }catch(error){
+    console.error(error);
+    alert("Notifications बंद नहीं हो पाए: "+error.message);
+  }
+}
+
+async function toggleNotifications(){
+  const enabled=!!(currentUser && localStorage.getItem(notificationStorageKey())==="yes");
+  if(enabled) await disableNotifications();
+  else await enableNotifications();
+}
+
+let currentUser = null;
+let currentProfile = null;
+let services = [];
+let providers = [];
+
+let recoveryMode =
+  new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
+
+function msg(text,bad=false){
+  const box=document.getElementById("message");
+  box.textContent=text;
+  box.className=bad?"bad":"good";
+  box.style.display="block";
+  window.scrollTo(0,0);
+}
+
+function clearMsg(){
+  document.getElementById("message").style.display="none";
+}
+
+function esc(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function localDate(){
+  const d=new Date();
+  const year=d.getFullYear();
+  const month=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  return `${year}-${month}-${day}`;
+}
+
+function showOnly(id){
+  ["auth","mainDashboard","suspendedAccountPage"].forEach(x=>{
+    const el=document.getElementById(x);
+    if(el) el.classList.add("hidden");
+  });
+
+  const target=document.getElementById(id);
+  if(target) target.classList.remove("hidden");
+
+  const loggedIn=id==="mainDashboard";
+  const backButton=document.getElementById("globalBackButton");
+  if(backButton) backButton.classList.toggle("hidden",!loggedIn || kcCurrentPage==="homePage");
+  document.getElementById("logoutBtn").classList.toggle("hidden",!loggedIn);
+  const bell=document.getElementById("notificationBell");
+  if(bell) bell.classList.toggle("hidden",!loggedIn);
+  document.getElementById("bottomNav").style.display=loggedIn?"flex":"none";
+  document.body.classList.toggle("dashboard-active",loggedIn);
+
+  if(loggedIn){
+    kcPageHistory=[];
+    kcCurrentPage="homePage";
+    const active=document.querySelector("#bottomNav button.active");
+    showPage("homePage",active||document.querySelector("#bottomNav button"),true);
+  }
+}
+
+
+
+// Settings: local preferences
+function loadAppPreferences(){
+  const language=document.getElementById("appLanguage");
+  const vibration=document.getElementById("vibrationToggle");
+  if(language) language.value=localStorage.getItem("kc_app_language")||"hi";
+  applyAppLanguage();
+  if(vibration) vibration.checked=localStorage.getItem("kc_vibration_enabled")==="yes";
+  document.body.classList.toggle("kc-dark",localStorage.getItem("kc_theme")==="dark");
+  refreshThemeButton();
+}
+
+const KC_TRANSLATIONS = {
+  "Home":"होम","Explore":"खोजें","Bookings":"बुकिंग","Profile":"प्रोफ़ाइल","Settings":"सेटिंग्स",
+  "Logout":"लॉगआउट","Login":"लॉगिन","Login करें":"लॉगिन करें","नया अकाउंट बनाएँ":"Create Account",
+  "पहले से अकाउंट है? Login":"Already have an account? Login","Registration":"रजिस्ट्रेशन",
+  "Email address":"ईमेल पता","Password":"पासवर्ड","Password भूल गए?":"Forgot Password?",
+  "Password (कम से कम 6 अक्षर)":"Password (at least 6 characters)","पूरा नाम":"Full Name",
+  "मोबाइल नंबर":"Mobile Number","शहर / गाँव":"City / Village","शहर या गाँव":"City or Village",
+  "नया Password बनाएँ":"Create New Password","अपना नया Password दो बार भरें।":"Enter your new password twice.",
+  "नया Password":"New Password","नया Password दोबारा लिखें":"Confirm New Password",
+  "Password बदलें":"Change Password","काम खोजें":"Find a Service",
+  "जैसे Plumber, Electrician, नल ठीक करना...":"e.g. Plumber, Electrician, tap repair...",
+"👷 सभी उपलब्ध कामगार":"👷 Available Service Providers",
+"Providers लोड हो रहे हैं...":"Loading providers...",
+  "सेवा चुनें":"Choose a Service","सेवा":"Service","Service Provider चुनें":"Choose Service Provider",
+  "बुकिंग की तारीख":"Booking Date","पूरा पता":"Full Address","अपना पता लिखें":"Enter your address",
+  "Booking करें":"Book Now","मेरी भेजी हुई Bookings":"Bookings Sent","मुझे मिली हुई Bookings":"Bookings Received",
+  "मेरी Profile":"My Profile","✏️ Profile Edit करें":"✏️ Edit Profile","Profile Edit करें":"Edit Profile",
+  "Settings":"Settings","🌐 सामान्य":"🌐 General","भाषा":"Language","हिंदी":"Hindi","English":"English",
+  "🌙 Dark Mode":"🌙 Dark Mode","Dark Mode चालू करें":"Enable Dark Mode","☀️ Light Mode करें":"Enable Light Mode",
+  "📳 Vibration":"📳 Vibration","🔔 Notifications":"🔔 Notifications","Notifications":"Notifications",
+  "स्थिति जाँची जा रही है...":"Checking status...","Notifications चालू करें":"Enable Notifications",
+  "👤 Account":"👤 Account","Edit":"Edit","🔐 Password":"🔐 Password","Reset":"Reset",
+  "↪ Logout":"↪ Log out","🛟 सहायता":"🛟 Help & Support","❓ Help Center":"❓ Help Center",
+  "ईमेल से सहायता लें":"Contact Support by Email","सहायता के लिए हमें ईमेल करें: sachinbhilala93@gmail.com":"Email us for support: sachinbhilala93@gmail.com",
+  "ऐप की समस्या या अपना सुझाव भेजें।":"Send an app issue or suggestion.",
+  "🐞 समस्या बताएँ":"🐞 Report a Problem","Feedback लिखें":"Send Feedback","⭐ KaamConnect":"⭐ KaamConnect",
+  "Rate App":"Rate App","Rate":"Rate","📤 Share App":"📤 Share App","Share":"Share",
+  "बंद करें":"Close","Profile Photo":"Profile Photo","अपनी व्यक्तिगत जानकारी अपडेट करें।":"Update your personal information.",
+  "सेवा का प्रकार":"Service Category","अनुभव (साल)":"Experience (years)","सेवा शुल्क (₹)":"Service Fee (₹)",
+  "काम का क्षेत्र / गाँव":"Service Area / Village","काम का विवरण":"Service Description",
+  "अपने काम और सेवाओं के बारे में लिखें":"Describe your work and services",
+  "🛠️ मेरी सेवाएँ और कीमतें":"💡 Additional Skills","नई सेवा जोड़ें":"Add a New Skill",
+  "＋ Skill जोड़ें":"＋ Add Skill","Skills लोड हो रही हैं...":"Loading skills...",
+  "Profile Save करें":"Save Profile","बंद करें":"Close","अपना पूरा नाम":"Enter your full name",
+  "अपना पूरा पता":"Enter your full address","जैसे: Plumbing, Wiring, Repairing":"e.g. Plumbing, Wiring, Repairing",
+  "अपनी शुरुआती कीमत":"Starting price","अपने काम और सेवाओं के बारे में लिखें":"Describe your work and services",
+  "जैसे Solar Repair, CCTV fitting":"e.g. Solar Repair, CCTV fitting",
+  "अभी कोई Service उपलब्ध नहीं है":"No services available yet",
+  "अभी कोई Provider उपलब्ध नहीं है":"No providers available yet",
+  "अभी कोई Service Profile उपलब्ध नहीं है।":"No service profiles available yet.",
+  "अभी कोई Booking नहीं आई है।":"No bookings received yet.",
+  "स्वागत है":"Welcome","स्थान उपलब्ध नहीं":"Location unavailable",
+  "मोबाइल नंबर जोड़ें":"Add mobile number","शहर / गाँव जोड़ें":"Add city / village",
+  "कामगार खोजें":"Find workers","काम पाएँ":"Find work",
+  "अपना पूरा नाम भरें।":"Please enter your full name.","कृपया Feedback लिखें।":"Please enter your feedback.",
+  "केवल JPG, PNG या WEBP फोटो चुनें।":"Choose a JPG, PNG, or WEBP image only.",
+  "फोटो का आकार 5 MB से कम रखें।":"Keep the photo size under 5 MB.",
+  "Save हो रहा है...":"Saving...","आपकी Profile सफलतापूर्वक Update हो गई!":"Your profile was updated successfully!",
+  "Booking की स्थिति बदल गई।":"Booking status updated.","आप Logout हो गए हैं।":"You have logged out.",
+  "आपकी राय हमारे लिए महत्वपूर्ण है। Feedback विकल्प से अपना सुझाव भेजें। Play Store पर प्रकाशित होने के बाद यहाँ Rating Link जोड़ा जाएगा।":"Your feedback matters. Send us a suggestion using Feedback. A rating link will be added after the app is published on the Play Store.",
+  "यह ब्राउज़र Push Notifications सपोर्ट नहीं करता।":"This browser does not support push notifications.",
+  "चालू हैं · इस डिवाइस पर अनुमति मिली हुई है":"Enabled · Permission granted on this device",
+  "ब्राउज़र में Notifications Block हैं। Browser Settings से Allow करें।":"Notifications are blocked in your browser. Allow them in browser settings.",
+  "बंद हैं":"Disabled","Browser Settings में Allow करें":"Allow in browser settings",
+  "🔕 Notifications बंद करें":"🔕 Disable Notifications","🔔 Notifications चालू करें":"🔔 Enable Notifications",
+  'अनुभव':'Experience',
+  'साल':'years',
+  'सेवा शुल्क':'Service Fee',
+  'बताया नहीं':'Not specified',
+  'Skills:':'Skills:',
+  'अपनी सेवाओं के लिए उपलब्ध हैं।':'Available for your services.',
+  'Book करें →':'Book →',
+  'इस खोज से कोई Provider नहीं मिला। दूसरी spelling या शब्द से खोजें।':'No provider found. Try another spelling or search term.',
+  'अभी कोई Provider उपलब्ध नहीं है।':'No providers available yet.',
+  'Provider चुन लिया गया है। अब तारीख और पता भरकर Booking करें।':'Provider selected. Enter the date and address to book.',
+  'Custom Skills लोड नहीं हुईं:':'Could not load custom skills:',
+  'हटाएँ':'Remove',
+  'अभी कोई Custom Skill नहीं जोड़ी गई है।':'No custom skills added yet.',
+  'Skill का नाम 2 से 60 अक्षरों के बीच लिखें।':'Skill name must be between 2 and 60 characters.',
+  'यह Skill पहले से जुड़ी हुई है।':'This skill has already been added.',
+  'Skill नहीं जुड़ी:':'Could not add skill:',
+  'नई Skill सफलतापूर्वक जोड़ दी गई!':'New skill added successfully!',
+  'Skill हटाई नहीं गई:':'Could not remove skill:',
+  'Skill हटा दी गई।':'Skill removed.',
+  'सभी Booking जानकारी भरें।':'Please fill in all booking details.',
+  'पुरानी तारीख नहीं चुन सकते।':'You cannot select a past date.',
+  'Booking नहीं हुई:':'Booking failed:',
+  'आपकी Booking भेज दी गई है!':'Your booking has been sent!',
+  'अनुभव और शुल्क सही भरें।':'Enter valid experience and service fee.',
+  'Profile Save नहीं हुई:':'Profile could not be saved:',
+  'आपकी Service Profile Save हो गई! अब दूसरे लोग आपको खोज सकेंगे।':'Your service profile has been saved. Others can now find you.',
+  'Bookings लोड नहीं हुई:':'Could not load bookings:',
+  'Provider:':'Provider:',
+  'तारीख:':'Date:',
+  'स्थिति:':'Status:',
+  'पता:':'Address:',
+  'ग्राहक:':'Customer:',
+  'आपने अभी कोई Booking नहीं की है।':'You have not made any bookings yet.',
+  'Accept':'Accept',
+  'Reject':'Reject',
+  'Completed':'Completed',
+  'Booking Update नहीं हुई:':'Booking could not be updated:',
+  'स्थान उपलब्ध नहीं':'Location unavailable',
+  'सभी उपलब्ध कामगार':'All Available Workers',
+  'नमस्ते':'Hello',
+  'Service Provider':'Service Provider',
+  'मेरी अतिरिक्त Skills':'My Additional Skills',
+  'मेरी Service जानकारी':'My Service Information',
+  'अनुभव (साल)':'Experience (years)',
+  'सेवा का प्रकार':'Service Category',
+  'मोबाइल नंबर':'Mobile Number',
+  'शहर / गाँव':'City / Village'
+};
+const KC_REVERSE_TRANSLATIONS = Object.fromEntries(
+  Object.entries(KC_TRANSLATIONS).map(([hi,en])=>[en,hi])
+);
+const KC_DEVANAGARI_RE=/[\u0900-\u097F]/;
+const KC_HI_TO_EN=Object.fromEntries(
+  Object.entries(KC_TRANSLATIONS).filter(([key])=>KC_DEVANAGARI_RE.test(key))
+);
+const KC_EN_TO_HI={
+  ...Object.fromEntries(Object.entries(KC_HI_TO_EN).map(([hi,en])=>[en,hi])),
+  ...Object.fromEntries(Object.entries(KC_TRANSLATIONS).filter(([key,val])=>!KC_DEVANAGARI_RE.test(key)&&KC_DEVANAGARI_RE.test(val)))
+};
+function kcTranslateText(value,language){
+  const trimmed=value.trim();
+  if(!trimmed) return value;
+  const map=language==="en"?KC_HI_TO_EN:KC_EN_TO_HI;
+  if(map[trimmed]) return value.replace(trimmed,map[trimmed]);
+  const dynamicRules=language==="en"
+    ? [[/^नमस्ते,\s*/,"Hello, "],[/^स्वागत है,\s*/,"Welcome, "]]
+    : [[/^Hello,\s*/,"नमस्ते, "],[/^Welcome,\s*/,"स्वागत है, "]];
+  for(const [pattern,replacement] of dynamicRules){
+    if(pattern.test(trimmed)) return value.replace(trimmed,trimmed.replace(pattern,replacement));
+  }
+  return value;
+}
+function kcTranslateElement(root,language){
+  if(!root) return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const textNodes=[];
+  while(walker.nextNode()) textNodes.push(walker.currentNode);
+  textNodes.forEach(node=>{node.nodeValue=kcTranslateText(node.nodeValue,language);});
+  const attrs=["placeholder","title","aria-label"];
+  const elements=root.nodeType===1?[root,...root.querySelectorAll("*")]:root.querySelectorAll?.("*")||[];
+  elements.forEach(el=>attrs.forEach(attr=>{
+    if(el.hasAttribute(attr)) el.setAttribute(attr,kcTranslateText(el.getAttribute(attr),language));
+  }));
+}
+function applyAppLanguage(){
+  const language=localStorage.getItem("kc_app_language")||"hi";
+  document.documentElement.lang=language;
+  kcTranslateElement(document.body,language);
+  const selector=document.getElementById("appLanguage");
+  if(selector) selector.value=language;
+}
+let kcLanguageObserverStarted=false;
+function startLanguageObserver(){
+  if(kcLanguageObserverStarted || !document.body) return;
+  kcLanguageObserverStarted=true;
+  const observer=new MutationObserver(records=>{
+    const language=localStorage.getItem("kc_app_language")||"hi";
+    records.forEach(record=>{
+      record.addedNodes.forEach(node=>{
+        if(node.nodeType===Node.ELEMENT_NODE || node.nodeType===Node.TEXT_NODE){
+          if(node.nodeType===Node.TEXT_NODE) node.nodeValue=kcTranslateText(node.nodeValue,language);
+          else kcTranslateElement(node,language);
+        }
+      });
+    });
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+}
+function saveAppLanguage(value){
+  localStorage.setItem("kc_app_language",value);
+  applyAppLanguage();
+}
+
+function refreshThemeButton(){
+  const button=document.getElementById("themeToggleBtn");
+  if(button) button.textContent=document.body.classList.contains("kc-dark") ? "☀️ Light Mode करें" : "🌙 Dark Mode चालू करें";
+}
+
+function toggleAppTheme(){
+  const dark=document.body.classList.toggle("kc-dark");
+  localStorage.setItem("kc_theme",dark?"dark":"light");
+  refreshThemeButton();
+}
+
+function saveVibrationSetting(enabled){
+  localStorage.setItem("kc_vibration_enabled",enabled?"yes":"no");
+}
+
+applyAppLanguage();
+startLanguageObserver();
+
+function kcFeedback(){
+  if(localStorage.getItem("kc_vibration_enabled")==="yes" && navigator.vibrate) navigator.vibrate(25);
+}
+
+async function sendPasswordResetFromSettings(){
+  if(!currentUser || !currentUser.email){alert("पहले Login करें।");return;}
+  const {error}=await db.auth.resetPasswordForEmail(currentUser.email,{redirectTo:window.location.origin+window.location.pathname});
+  if(error){alert("Password reset link नहीं भेजा जा सका: "+error.message);return;}
+  alert("Password बदलने का लिंक आपके Email पर भेज दिया गया है।");
+}
+
+async function shareApp(){
+  const shareData={title:"KaamConnect",text:"KaamConnect पर कामगार खोजें और अपने हुनर से काम पाएँ।",url:window.location.href};
+  try{
+    if(navigator.share) await navigator.share(shareData);
+    else if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(shareData.url);alert("App का लिंक कॉपी हो गया।");}
+    else alert("इस लिंक को कॉपी करके शेयर करें: "+shareData.url);
+  }catch(error){if(error.name!=="AbortError") alert("Share नहीं हो पाया। लिंक: "+shareData.url);}
+}
+
+function rateApp(){
+  alert("आपकी राय हमारे लिए महत्वपूर्ण है। Feedback विकल्प से अपना सुझाव भेजें। Play Store पर प्रकाशित होने के बाद यहाँ Rating Link जोड़ा जाएगा।");
+}
+
+const KAAMCONNECT_SUPPORT_EMAIL="sachinbhilala93@gmail.com";
+
+function openSupportEmail(){
+  const subject=encodeURIComponent("KaamConnect Help & Support");
+  const body=encodeURIComponent("नमस्ते KaamConnect Support Team,\n\nमुझे सहायता चाहिए।\n\nApp URL: "+window.location.href);
+  window.location.href="mailto:"+KAAMCONNECT_SUPPORT_EMAIL+"?subject="+subject+"&body="+body;
+}
+
+function sendAppFeedback(){
+  const feedback=prompt("KaamConnect के बारे में अपनी समस्या या सुझाव लिखें:");
+  if(feedback===null) return;
+  if(!feedback.trim()){alert("कृपया Feedback लिखें।");return;}
+  const subject=encodeURIComponent("KaamConnect Feedback");
+  const body=encodeURIComponent(feedback.trim()+"\n\nApp URL: "+window.location.href);
+  window.location.href="mailto:"+KAAMCONNECT_SUPPORT_EMAIL+"?subject="+subject+"&body="+body;
+}
+
+// In-app Notifications
+async function showKaamConnectSystemNotification(row){
+  try{
+    if(!row || !currentUser || !("Notification" in window)) return;
+    if(Notification.permission !== "granted") return;
+    if(localStorage.getItem(notificationStorageKey()) !== "yes") return;
+    if(!("serviceWorker" in navigator)) return;
+    const registration = await registerKaamConnectServiceWorker();
+    await registration.showNotification(row.title || "KaamConnect", {
+      body: row.body || "आपके अकाउंट में नया अपडेट आया है।",
+      tag: "kaamconnect-" + row.id,
+      data: { url: window.location.origin + window.location.pathname + "#notificationsPage" },
+      renotify: false
+    });
+  }catch(error){ console.warn("System notification:", error); }
+}
+
+
+// Foreground notifications: Supabase Realtime for instant updates + polling fallback.
+let kcLastSystemNotificationId = null;
+let kcNotificationBaselineReady = false;
+let kcNotificationBaselineUserId = null;
+let kcSystemNotificationBusy = false;
+let kcNotificationRealtimeChannel = null;
+let kcNotificationRealtimeUserId = null;
+let kcSeenNotificationIds = new Set();
+
+function resetKaamConnectNotificationTracking(userId){
+  if(kcNotificationRealtimeChannel){
+    try{ db.removeChannel(kcNotificationRealtimeChannel); }catch(error){ console.warn(error); }
+    kcNotificationRealtimeChannel = null;
+  }
+  kcNotificationRealtimeUserId = null;
+  kcNotificationBaselineUserId = userId || null;
+  kcNotificationBaselineReady = false;
+  kcLastSystemNotificationId = null;
+  kcSeenNotificationIds = new Set();
+}
+
+async function refreshNotificationBadgeOnly(){
+  if(!currentUser) return;
+  const {count,error}=await db.from("notifications")
+    .select("id",{count:"exact",head:true})
+    .eq("user_id",currentUser.id)
+    .eq("is_read",false);
+  if(error){ console.warn("Notification count:",error.message); return; }
+  const badge=document.getElementById("notificationCount");
+  if(badge){
+    const total=count||0;
+    badge.textContent=total>99?"99+":String(total);
+    badge.classList.toggle("hidden",total===0);
+  }
+}
+
+async function handleNewKaamConnectNotification(row){
+  if(!row || !row.id || !currentUser) return;
+  if(row.user_id && row.user_id !== currentUser.id) return;
+  const rowId=String(row.id);
+  if(kcSeenNotificationIds.has(rowId)) return;
+  kcSeenNotificationIds.add(rowId);
+  if(kcSeenNotificationIds.size>200){
+    kcSeenNotificationIds.delete(kcSeenNotificationIds.values().next().value);
+  }
+  await showKaamConnectSystemNotification(row);
+  if(document.getElementById("notificationsPage")?.classList.contains("active")){
+    await loadNotifications();
+  }else{
+    await refreshNotificationBadgeOnly();
+  }
+}
+
+function startKaamConnectNotificationRealtime(){
+  if(!currentUser || !db.channel) return;
+  if(kcNotificationRealtimeChannel && kcNotificationRealtimeUserId===currentUser.id) return;
+  if(kcNotificationRealtimeChannel){
+    try{ db.removeChannel(kcNotificationRealtimeChannel); }catch(error){ console.warn(error); }
+  }
+  const userId=currentUser.id;
+  kcNotificationRealtimeUserId=userId;
+  kcNotificationRealtimeChannel=db
+    .channel("kc-notifications-"+userId)
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"notifications",
+      filter:"user_id=eq."+userId
+    },payload=>{
+      if(currentUser && currentUser.id===userId){
+        handleNewKaamConnectNotification(payload.new);
+      }
+    })
+    .subscribe(status=>{
+      if(status==="CHANNEL_ERROR" || status==="TIMED_OUT"){
+        console.warn("Notification Realtime unavailable; polling fallback remains active.");
+      }
+    });
+}
+
+async function checkForNewKaamConnectNotification(){
+  if(!currentUser || kcSystemNotificationBusy) return;
+  kcSystemNotificationBusy = true;
+  try{
+    if(kcNotificationBaselineUserId !== currentUser.id){
+      resetKaamConnectNotificationTracking(currentUser.id);
+    }
+    const {data,error}=await db.from("notifications")
+      .select("id,user_id,title,body,type,booking_id,created_at")
+      .eq("user_id",currentUser.id)
+      .order("created_at",{ascending:false})
+      .limit(1);
+    if(error){ console.warn("System notification check:",error.message); return; }
+    const latest=(data||[])[0];
+    if(!latest){
+      kcNotificationBaselineReady=true;
+      kcLastSystemNotificationId=null;
+      startKaamConnectNotificationRealtime();
+      return;
+    }
+    if(!kcNotificationBaselineReady){
+      kcLastSystemNotificationId=latest.id;
+      kcSeenNotificationIds.add(String(latest.id));
+      kcNotificationBaselineReady=true;
+      startKaamConnectNotificationRealtime();
+      return;
+    }
+    if(latest.id && latest.id!==kcLastSystemNotificationId){
+      kcLastSystemNotificationId=latest.id;
+      await handleNewKaamConnectNotification(latest);
+    }
+    startKaamConnectNotificationRealtime();
+  }finally{ kcSystemNotificationBusy=false; }
+}
+
+async function refreshNotificationCount(){
+  if(!currentUser) return;
+  await refreshNotificationBadgeOnly();
+  await checkForNewKaamConnectNotification();
+}
+
+function openNotifications(){
+  showPage("notificationsPage",null);
+}
+
+function notificationDate(value){
+  if(!value) return "";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("hi-IN",{dateStyle:"medium",timeStyle:"short"});
+}
+
+async function loadNotifications(){
+  const target=document.getElementById("notificationsList");
+  if(!currentUser){if(target) target.textContent="पहले Login करें।";return;}
+  if(target) target.textContent="Notifications लोड हो रही हैं...";
+  const {data,error}=await db.from("notifications")
+    .select("id,title,body,type,booking_id,is_read,created_at")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(50);
+  if(error){
+    if(target) target.textContent="Notifications लोड नहीं हुईं: "+error.message;
+    console.error(error);return;
+  }
+  const rows=(data||[]).slice().sort((a,b)=>{
+    const da=new Date(a.created_at||a.booking_date||0).getTime();
+    const dbb=new Date(b.created_at||b.booking_date||0).getTime();
+    return dbb-da;
+  });
+  if(!target) return;
+  target.innerHTML=rows.length?rows.map(n=>`
+    <div class="kc-notification-item ${n.is_read?"":"unread"}" onclick="openNotificationItem('${esc(n.id)}','${esc(n.booking_id||"")}')">
+      <strong>${esc(n.title||"KaamConnect")}</strong>
+      <p>${esc(n.body||"")}</p>
+      <div class="kc-notification-meta">${esc(notificationDate(n.created_at))} · ${n.is_read?"पढ़ी गई":"नई"}</div>
+    </div>
+  `).join(""):"अभी कोई Notification नहीं है।";
+  await refreshNotificationCount();
+}
+
+async function openNotificationItem(id,bookingId){
+  const {error}=await db.from("notifications").update({is_read:true})
+    .eq("id",id).eq("user_id",currentUser.id);
+  if(error) console.warn("Notification read update:",error.message);
+  await refreshNotificationCount();
+  if(bookingId){
+    showPage("bookingsPage",document.querySelector("#bottomNav button:nth-child(3)"));
+  }else{
+    await loadNotifications();
+  }
+}
+
+async function markAllNotificationsRead(){
+  if(!currentUser) return;
+  const {error}=await db.from("notifications").update({is_read:true})
+    .eq("user_id",currentUser.id).eq("is_read",false);
+  if(error){alert("Notifications अपडेट नहीं हुईं: "+error.message);return;}
+  await loadNotifications();
+}
+
+let kcPageHistory=[];
+let kcCurrentPage="homePage";
+let kcIgnorePopState=false;
+const kcPageTitles={homePage:"Home",explorePage:"आसपास के कामगार",bookingDetailsPage:"Booking Details",bookingsPage:"मेरी Bookings",profilePage:"मेरी Profile",settingsPage:"Settings",notificationsPage:"Notifications",adminPage:"Admin Dashboard"};
+let kcIsAdmin=false;
+
+function showPage(pageId,button,fromPopState=false){
+  if(pageId==="adminPage" && !kcIsAdmin){
+    msg("इस पेज को खोलने की अनुमति नहीं है।",true);
+    return;
+  }
+  if(!document.getElementById(pageId)) return;
+  const previous=document.querySelector(".dashboard-page.active")?.id||kcCurrentPage;
+
+  if(previous!==pageId && !fromPopState){
+    kcPageHistory.push(previous);
+    if(kcPageHistory.length>30) kcPageHistory.shift();
+    try{history.pushState({kcPage:pageId},"",location.pathname+location.search+"#"+pageId);}catch(e){}
+  }
+  kcCurrentPage=pageId;
+  kcFeedback();
+  document.querySelectorAll(".dashboard-page").forEach(page=>{
+    page.classList.toggle("active",page.id===pageId);
+  });
+  document.querySelectorAll("#bottomNav button").forEach(btn=>btn.classList.remove("active"));
+  if(button) button.classList.add("active");
+  const backButton=document.getElementById("globalBackButton");
+  if(backButton){
+    backButton.classList.toggle("hidden",pageId==="homePage" || document.getElementById("mainDashboard")?.classList.contains("hidden"));
+  }
+  if(pageId==="bookingsPage"){ showBookingSection("incoming"); loadBookings(); }
+  if(pageId==="explorePage") renderNearbyProviderResults(document.getElementById("nearbyProviderSearchInput")?.value||"");
+  if(pageId==="profilePage") updateDashboardProfileCard();
+  if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
+  if(pageId==="notificationsPage") loadNotifications();
+  if(pageId==="adminPage"){ loadAdminDashboardStats(); loadAdminUsers(); loadAdminProviders(); loadAdminBookings(); loadAdminAnalytics(); }
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function goBackPage(fromPopState=false){
+  if(kcPageHistory.length){
+    const previous=kcPageHistory.pop();
+    const navButton=[...document.querySelectorAll("#bottomNav button")].find(btn=>btn.getAttribute("onclick")?.includes("'"+previous+"'"));
+    if(!fromPopState){
+      kcIgnorePopState=true;
+      try{history.back();}catch(e){kcIgnorePopState=false;}
+    }
+    showPage(previous,navButton,true);
+    return;
+  }
+  if(kcCurrentPage!=="homePage") showPage("homePage",document.querySelector("#bottomNav button"),true);
+}
+
+window.addEventListener("popstate",()=>{
+  if(kcIgnorePopState){kcIgnorePopState=false;return;}
+  if(kcPageHistory.length) goBackPage(true);
+  else if(kcCurrentPage!=="homePage") showPage("homePage",document.querySelector("#bottomNav button"),true);
+});
+
+function showRegister(){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("resetBox").classList.add("hidden");
+  document.getElementById("registerBox").classList.remove("hidden");
+}
+
+function showLogin(){
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("resetBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+  showOnly("auth");
+}
+
+function showReset(){
+  showOnly("auth");
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("resetBox").classList.remove("hidden");
+}
+
+// Registration
+async function register(){
+  clearMsg();
+
+  const name=document.getElementById("regName").value.trim();
+  const phone=document.getElementById("regPhone").value.trim();
+  const city=document.getElementById("regCity").value.trim();
+  const role="customer"; // हर अकाउंट सेवा ले भी सकता है और दे भी सकता है
+  const email=document.getElementById("regEmail").value.trim();
+  const password=document.getElementById("regPassword").value;
+
+  if(!name||!email||!password){
+    msg("नाम, Email और Password भरें।",true);
+    return;
+  }
+
+  if(password.length<6){
+    msg("Password कम से कम 6 अक्षर का होना चाहिए।",true);
+    return;
+  }
+
+  const {data,error}=await db.auth.signUp({
+    email,password,
+    options:{
+      data:{full_name:name,phone,city,role}
+    }
+  });
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  if(data.session){
+    await loadApp(data.user);
+  }else{
+    msg("Registration हो गया! Email confirmation लिंक खोलें, फिर Login करें।");
+    showLogin();
+  }
+}
+
+// Login
+async function login(){
+  clearMsg();
+
+  const email=document.getElementById("loginEmail").value.trim();
+  const password=document.getElementById("loginPassword").value;
+
+  if(!email||!password){
+    msg("Email और Password भरें।",true);
+    return;
+  }
+
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  recoveryMode=false;
+  await loadApp(data.user);
+}
+
+// Forgot Password
+async function forgotPassword(){
+  clearMsg();
+
+  const email=document.getElementById("loginEmail").value.trim();
+
+  if(!email){
+    msg("पहले Login वाले बॉक्स में अपना Email लिखें।",true);
+    return;
+  }
+
+  const {error}=await db.auth.resetPasswordForEmail(email,{
+    redirectTo:window.location.origin+window.location.pathname
+  });
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  msg("Password reset लिंक आपके Gmail पर भेज दिया गया है।");
+}
+
+// Save New Password
+async function saveNewPassword(){
+  clearMsg();
+
+  const password=document.getElementById("newPassword").value;
+  const confirm=document.getElementById("confirmPassword").value;
+
+  if(password.length<6){
+    msg("नया Password कम से कम 6 अक्षर का रखें।",true);
+    return;
+  }
+
+  if(password!==confirm){
+    msg("दोनों Password एक जैसे नहीं हैं।",true);
+    return;
+  }
+
+  const {data:sessionData}=await db.auth.getSession();
+
+  if(!sessionData.session){
+    msg("Reset link का Session नहीं मिला। Gmail से नया Reset Link मँगाएँ।",true);
+    return;
+  }
+
+  const {error}=await db.auth.updateUser({password});
+
+  if(error){
+    msg("Password बदलने में समस्या: "+error.message,true);
+    return;
+  }
+
+  recoveryMode=false;
+  await db.auth.signOut();
+
+  currentUser=null;
+  currentProfile=null;
+
+  document.getElementById("newPassword").value="";
+  document.getElementById("confirmPassword").value="";
+  document.getElementById("loginPassword").value="";
+
+  showLogin();
+  msg("Password सफलतापूर्वक बदल गया। अब नए Password से Login करें।");
+}
+
+// Logout
+async function logout(){
+  const {error}=await db.auth.signOut();
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  currentUser=null;
+  currentProfile=null;
+  recoveryMode=false;
+
+  showLogin();
+  msg("आप Logout हो गए हैं।");
+}
+
+// Admin अधिकार केवल Supabase के सुरक्षित Admin table/RPC से जाँचे जाते हैं।
+async function refreshAdminAccess(){
+  kcIsAdmin=false;
+  const card=document.getElementById("adminAccessCard");
+  if(card) card.classList.add("hidden");
+  if(!currentUser) return false;
+  try{
+    const {data,error}=await db.rpc("is_current_user_admin");
+    if(error) throw error;
+    kcIsAdmin=data===true;
+    if(card) card.classList.toggle("hidden",!kcIsAdmin);
+    return kcIsAdmin;
+  }catch(error){
+    console.warn("Admin access check:",error.message);
+    return false;
+  }
+}
+
+async function loadAdminDashboardStats(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminStatsStatus");
+  if(status) status.textContent="डेटा लोड हो रहा है...";
+  try{
+    const {data,error}=await db.rpc("get_admin_dashboard_stats");
+    if(error) throw error;
+    const stats=data||{};
+    document.getElementById("adminTotalUsers").textContent=Number(stats.total_users||0).toLocaleString("en-IN");
+    document.getElementById("adminTotalProviders").textContent=Number(stats.total_providers||0).toLocaleString("en-IN");
+    document.getElementById("adminTotalBookings").textContent=Number(stats.total_bookings||0).toLocaleString("en-IN");
+    document.getElementById("adminPendingBookings").textContent=Number(stats.pending_bookings||0).toLocaleString("en-IN");
+    if(status) status.textContent="Overview सफलतापूर्वक अपडेट हुआ।";
+  }catch(error){
+    console.error("Admin dashboard stats:",error);
+    if(status) status.textContent="डेटा लोड नहीं हुआ: "+error.message;
+  }
+}
+
+
+async function loadAdminAnalytics(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminAnalyticsStatus");
+  if(status) status.textContent="Analytics लोड हो रही है...";
+  try{
+    const {data,error}=await db.rpc("get_admin_analytics");
+    if(error) throw error;
+    const a=data||{};
+    const fmt=v=>Number(v||0).toLocaleString("en-IN");
+    document.getElementById("analyticsAccepted").textContent=fmt(a.accepted_bookings);
+    document.getElementById("analyticsCompleted").textContent=fmt(a.completed_bookings);
+    document.getElementById("analyticsRejected").textContent=fmt(a.rejected_bookings);
+    document.getElementById("analyticsPending").textContent=fmt(a.pending_bookings);
+    const daily=Array.isArray(a.daily)?a.daily:[];
+    const maxDaily=Math.max(1,...daily.flatMap(d=>[Number(d.new_users||0),Number(d.new_providers||0),Number(d.new_bookings||0)]));
+    const dailyEl=document.getElementById("adminDailyChart");
+    if(dailyEl) dailyEl.innerHTML=daily.map(d=>{
+      const date=new Date(String(d.day).slice(0,10)+"T00:00:00");
+      const label=date.toLocaleDateString("hi-IN",{day:"numeric",month:"short"});
+      const bar=(v,cls)=>`<i class="kc-analytics-bar ${cls}" style="height:${Math.max(2,Number(v||0)/maxDaily*100)}%" title="${fmt(v)}"></i>`;
+      return `<div class="kc-analytics-bar-item"><span>${fmt(d.new_users)}</span><div class="kc-analytics-bar-stack">${bar(d.new_users,"")}${bar(d.new_providers,"providers")}${bar(d.new_bookings,"bookings")}</div><span>${esc(label)}</span></div>`;
+    }).join("")||"<p class='small'>अभी दैनिक डेटा उपलब्ध नहीं है।</p>";
+    const monthly=Array.isArray(a.monthly)?a.monthly:[];
+    const maxMonth=Math.max(1,...monthly.map(m=>Number(m.new_users||0)));
+    const monthEl=document.getElementById("adminMonthlyChart");
+    if(monthEl) monthEl.innerHTML=monthly.map(m=>{
+      const date=new Date(String(m.month).slice(0,10)+"T00:00:00");
+      const label=date.toLocaleDateString("hi-IN",{month:"short",year:"2-digit"});
+      const value=Number(m.new_users||0);
+      return `<div class="kc-analytics-month-row"><span>${esc(label)}</span><div class="kc-analytics-month-track"><div class="kc-analytics-month-fill" style="width:${value/maxMonth*100}%"></div></div><strong>${fmt(value)}</strong></div>`;
+    }).join("")||"<p class='small'>अभी मासिक डेटा उपलब्ध नहीं है।</p>";
+    if(status) status.textContent="Reports & Analytics सफलतापूर्वक अपडेट हुई।";
+  }catch(error){
+    console.error("Admin analytics:",error);
+    if(status) status.textContent="Analytics लोड नहीं हुई: "+error.message;
+  }
+}
+
+let kcAdminUsersCache=[];
+
+async function loadAdminUsers(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminUsersStatus");
+  const list=document.getElementById("adminUsersList");
+  if(status) status.textContent="यूजर लोड हो रहे हैं...";
+  if(list) list.innerHTML="";
+  try{
+    const {data,error}=await db.rpc("get_admin_users_v2");
+    if(error) throw error;
+    kcAdminUsersCache=Array.isArray(data)?data:[];
+    filterAdminUsers();
+  }catch(error){
+    console.error("Admin users load:",error);
+    if(status) status.textContent="यूजर लोड नहीं हुए: "+error.message;
+  }
+}
+
+
+function showAdminUserDetails(userId){
+  const panel=document.getElementById("adminUserDetails");
+  if(!panel) return;
+  const u=kcAdminUsersCache.find(item=>String(item.user_id||"")===String(userId));
+  if(!u){panel.classList.add("hidden");return;}
+  const row=(label,value)=>`<div class="kc-admin-detail-row"><span>${label}</span><strong>${esc(value??"जानकारी उपलब्ध नहीं")||"जानकारी उपलब्ध नहीं"}</strong></div>`;
+  panel.innerHTML=`
+    <div class="kc-settings-preference-row">
+      <h3 style="margin:0">👤 User Details</h3>
+      <button type="button" class="secondary kc-settings-small-btn" onclick="document.getElementById('adminUserDetails').classList.add('hidden')">बंद करें</button>
+    </div>
+    ${row("नाम",u.full_name)}
+    ${row("Email",u.email)}
+    ${row("मोबाइल",u.phone)}
+    ${row("शहर",u.city)}
+    ${row("पूरा स्थान",u.location)}
+    ${row("Account Type",u.role==="provider"?"Provider":"Customer")}
+    ${row("काम की Category",u.service_category)}
+    ${row("अनुभव",u.experience)}
+    ${row("सेवा शुल्क",u.price)}
+    ${row("विवरण",u.description)}
+    ${row("Account Status",u.account_status==="suspended"?"Suspended":"Active")}
+    ${row("User ID",u.user_id)}
+    ${row("Account बनाया गया",u.created_at?new Date(u.created_at).toLocaleString("hi-IN"):"जानकारी उपलब्ध नहीं")}
+    <p class="small">Account Status बदलने के लिए नीचे दिए गए बटन इस्तेमाल करें।</p>`;
+  panel.classList.remove("hidden");
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+async function setAdminUserStatus(userId,newStatus){
+  if(!kcIsAdmin || !currentUser){alert("Admin अनुमति आवश्यक है।");return;}
+  if(String(userId)===String(currentUser.id)){alert("अपने Admin अकाउंट का Status यहाँ से नहीं बदल सकते।");return;}
+  const user=kcAdminUsersCache.find(item=>String(item.user_id||"")===String(userId));
+  if(!user){alert("यूज़र नहीं मिला।");return;}
+  const label=newStatus==="suspended"?"Suspend":"Active";
+  if(!confirm(`क्या आप ${user.full_name||"इस यूज़र"} का अकाउंट ${label} करना चाहते हैं?`))return;
+  try{
+    const {data,error}=await db.rpc("admin_set_user_status",{target_user_id:userId,new_status:newStatus});
+    if(error)throw error;
+    if(!data?.success)throw new Error("Status अपडेट की पुष्टि नहीं मिली।");
+    user.account_status=newStatus;
+    filterAdminUsers();
+    const details=document.getElementById("adminUserDetails");
+    if(details && !details.classList.contains("hidden"))showAdminUserDetails(userId);
+    alert(newStatus==="suspended"?"यूज़र का Status Suspended कर दिया गया।":"यूज़र का Status Active कर दिया गया।");
+  }catch(error){
+    console.error("Admin account status:",error);
+    alert("Status अपडेट नहीं हुआ: "+error.message);
+  }
+}
+
+function filterAdminUsers(){
+  const list=document.getElementById("adminUsersList");
+  const status=document.getElementById("adminUsersStatus");
+  const search=(document.getElementById("adminUsersSearch")?.value||"").trim().toLowerCase();
+  if(!list) return;
+  const filtered=kcAdminUsersCache.filter(u=>[
+    u.full_name,u.email,u.phone,u.city,u.role
+  ].some(v=>String(v||"").toLowerCase().includes(search)));
+  if(status) status.textContent=`कुल ${kcAdminUsersCache.length} Users · ${filtered.length} दिखाई दे रहे हैं`;
+  if(!filtered.length){list.innerHTML='<p class="small">कोई यूजर नहीं मिला।</p>';return;}
+  list.innerHTML=filtered.map(u=>`<div class="kc-admin-user-card">
+    <h4>${esc(u.full_name||"नाम उपलब्ध नहीं")}</h4>
+    <p>✉️ ${esc(u.email||"ईमेल उपलब्ध नहीं")}</p>
+    <p>📱 ${esc(u.phone||"मोबाइल उपलब्ध नहीं")}</p>
+    <p>📍 ${esc(u.city||"शहर उपलब्ध नहीं")}</p>
+    <span class="kc-admin-user-role">${esc(u.role||"customer")==="provider"?"Provider":"Customer"}</span>
+    <span class="kc-admin-status ${u.account_status==="suspended"?"suspended":"active"}">${u.account_status==="suspended"?"Suspended":"Active"}</span>
+    <p>📅 Joined: ${u.created_at?new Date(u.created_at).toLocaleDateString("hi-IN"):"जानकारी उपलब्ध नहीं"}</p>
+    <button type="button" class="secondary kc-settings-small-btn" onclick="showAdminUserDetails('${esc(u.user_id||"")}')">पूरी जानकारी देखें</button>
+    ${u.account_status==="suspended"?`<button type="button" class="kc-admin-action-btn" onclick="setAdminUserStatus('${esc(u.user_id||"")}','active')">Activate करें</button>`:`<button type="button" class="kc-admin-action-btn" onclick="setAdminUserStatus('${esc(u.user_id||"")}','suspended')">Suspend करें</button>`}
+  </div>`).join("");
+}
+
+let kcAdminProvidersCache=[];
+
+async function loadAdminProviders(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminProvidersStatus");
+  const list=document.getElementById("adminProvidersList");
+  if(status) status.textContent="कामगार लोड हो रहे हैं...";
+  if(list) list.innerHTML="";
+  try{
+    const {data,error}=await db.rpc("get_admin_providers");
+    if(error) throw error;
+    kcAdminProvidersCache=Array.isArray(data)?data:[];
+    filterAdminProviders();
+  }catch(error){
+    console.error("Admin providers load:",error);
+    if(status) status.textContent="कामगार लोड नहीं हुए: "+error.message;
+  }
+}
+
+function filterAdminProviders(){
+  const list=document.getElementById("adminProvidersList");
+  const status=document.getElementById("adminProvidersStatus");
+  const search=(document.getElementById("adminProvidersSearch")?.value||"").trim().toLowerCase();
+  if(!list) return;
+  const filtered=kcAdminProvidersCache.filter(p=>[
+    p.full_name,p.email,p.phone,p.city,p.location,p.service_category,p.description,p.experience
+  ].some(v=>String(v??"").toLowerCase().includes(search)));
+  if(status) status.textContent=`कुल ${kcAdminProvidersCache.length} कामगार · ${filtered.length} दिखाई दे रहे हैं`;
+  if(!filtered.length){list.innerHTML='<p class="small">कोई कामगार नहीं मिला।</p>';return;}
+  list.innerHTML=filtered.map(p=>`<div class="kc-admin-user-card">
+    <h4>${esc(p.full_name||"नाम उपलब्ध नहीं")}</h4>
+    <p>🧰 काम: ${esc(p.service_category||"जानकारी उपलब्ध नहीं")}</p>
+    <p>✉️ ${esc(p.email||"ईमेल उपलब्ध नहीं")}</p>
+    <p>📱 ${esc(p.phone||"मोबाइल उपलब्ध नहीं")}</p>
+    <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+    <p>⭐ अनुभव: ${esc(p.experience??"जानकारी उपलब्ध नहीं")} साल · शुल्क: ₹${esc(p.price??"बताया नहीं")}</p>
+    <p>${esc(p.description||"विवरण उपलब्ध नहीं")}</p>
+    <span class="kc-admin-user-role">Provider</span>
+  </div>`).join("");
+}
+
+let kcAdminBookingsCache=[];
+
+async function loadAdminBookings(){
+  if(!kcIsAdmin || !currentUser) return;
+  const status=document.getElementById("adminBookingsStatus");
+  const list=document.getElementById("adminBookingsList");
+  if(status) status.textContent="Bookings लोड हो रही हैं...";
+  if(list) list.innerHTML="";
+  try{
+    const {data,error}=await db.rpc("get_admin_bookings");
+    if(error) throw error;
+    kcAdminBookingsCache=Array.isArray(data)?data:[];
+    filterAdminBookings();
+  }catch(error){
+    console.error("Admin bookings load:",error);
+    if(status) status.textContent="Bookings लोड नहीं हुईं: "+error.message;
+  }
+}
+
+function filterAdminBookings(){
+  const list=document.getElementById("adminBookingsList");
+  const status=document.getElementById("adminBookingsStatus");
+  const search=(document.getElementById("adminBookingsSearch")?.value||"").trim().toLowerCase();
+  const selectedStatus=document.getElementById("adminBookingsStatusFilter")?.value||"all";
+  if(!list) return;
+  const filtered=kcAdminBookingsCache.filter(b=>{
+    const matchesStatus=selectedStatus==="all"||String(b.status||"").toLowerCase()===selectedStatus;
+    const matchesSearch=[b.customer_name,b.customer_email,b.customer_phone,b.provider_name,b.provider_email,b.provider_phone,b.service_name,b.status,b.address,b.booking_date]
+      .some(v=>String(v||"").toLowerCase().includes(search));
+    return matchesStatus&&matchesSearch;
+  });
+  if(status) status.textContent=`कुल ${kcAdminBookingsCache.length} Bookings · ${filtered.length} दिखाई दे रही हैं`;
+  if(!filtered.length){list.innerHTML='<p class="small">कोई Booking नहीं मिली।</p>';return;}
+  list.innerHTML=filtered.map(b=>{
+    const statusLabel=String(b.status||"pending");
+    const date=b.booking_date?new Date(b.booking_date+"T00:00:00").toLocaleDateString("hi-IN"):"तारीख उपलब्ध नहीं";
+    return `<div class="kc-admin-user-card">
+      <h4>📋 ${esc(b.service_name||"Service")}</h4>
+      <p>👤 Customer: ${esc(b.customer_name||"नाम उपलब्ध नहीं")} · ${esc(b.customer_phone||"मोबाइल उपलब्ध नहीं")}</p>
+      <p>✉️ ${esc(b.customer_email||"ईमेल उपलब्ध नहीं")}</p>
+      <p>🧰 Provider: ${esc(b.provider_name||"नाम उपलब्ध नहीं")} · ${esc(b.provider_phone||"मोबाइल उपलब्ध नहीं")}</p>
+      <p>✉️ ${esc(b.provider_email||"ईमेल उपलब्ध नहीं")}</p>
+      <p>📅 काम की तारीख: ${esc(date)}</p>
+      <p>📍 पता: ${esc(b.address||"पता उपलब्ध नहीं")}</p>
+      <p>स्थिति: <strong>${esc(statusLabel)}</strong></p>
+      <p class="small">Booking ID: ${esc(b.id||"")}</p>
+    </div>`;
+  }).join("");
+}
+
+// Load App
+// Load App - Customer + Provider Both
+async function loadApp(user){
+  if(recoveryMode){
+    showReset();
+    return;
+  }
+
+  clearMsg();
+  currentUser=user;
+
+  // Suspended accounts are stopped before loading any dashboard data.
+  const {data:accountStatus,error:statusError}=await db.rpc("get_my_account_status");
+  if(statusError){
+    console.error("Account status check failed:",statusError);
+    showOnly("suspendedAccountPage");
+    const statusPage=document.getElementById("suspendedAccountPage");
+    if(statusPage){
+      const heading=statusPage.querySelector("h2");
+      const message=statusPage.querySelector("p");
+      if(heading) heading.textContent="अकाउंट की जाँच नहीं हो पाई";
+      if(message) message.textContent="सुरक्षा जाँच पूरी नहीं हो सकी। कृपया इंटरनेट जाँचकर Logout करें और दोबारा Login करें।";
+    }
+    return;
+  }
+  if(accountStatus==="suspended"){
+    currentProfile=null;
+    kcIsAdmin=false;
+    showOnly("suspendedAccountPage");
+    return;
+  }
+
+  const meta=user.user_metadata||{};
+
+  const {data:existing,error:findError}=await db
+    .from("profiles")
+    .select("*")
+    .eq("id",user.id)
+    .maybeSingle();
+
+  if(findError){
+    msg("Profile लोड नहीं हुई: "+findError.message,true);
+    return;
+  }
+
+  let profile=existing;
+  if(!profile){
+    const {data,error}=await db.from("profiles").insert({
+      id:user.id,
+      full_name:meta.full_name||user.email,
+      phone:meta.phone||"",
+      city:meta.city||"",
+      role:meta.role||"customer"
+    }).select().single();
+
+    if(error){
+      msg("Profile बनाने में समस्या: "+error.message,true);
+      return;
+    }
+    profile=data;
+  }
+
+  currentProfile=profile;
+  await refreshAdminAccess();
+  showOnly("mainDashboard");
+  const greeting="नमस्ते, "+(profile.full_name||"KaamConnect User");
+  document.getElementById("dashboardWelcome").textContent=greeting;
+  document.getElementById("headerUserName").textContent=profile.full_name||"KaamConnect User";
+
+  await loadServices();
+  await loadProviders();
+  updateProviderAvailabilityUI();
+  await loadProviderProfile();
+  await loadProviderSkills();
+  await loadBookings();
+  await refreshNotificationCount();
+  updateDashboardProfileCard();
+}
+// Services
+async function loadServices(){
+  const {data,error}=await db
+    .from("services")
+    .select("id,service_name")
+    .order("service_name");
+
+  if(error){
+    msg("Services लोड नहीं हुईं: "+error.message,true);
+    return;
+  }
+
+  services=data||[];
+
+  const select=document.getElementById("serviceSelect");
+  if(select) select.innerHTML='<option value="">पहले Provider चुनें</option>';
+}
+
+
+// Provider Availability state
+let providerAvailabilityMap = {};
+let myProviderIsAvailable = false;
+let myProviderAvailableUntil = null;
+
+async function loadProviderAvailability(){
+  const {data,error}=await db.rpc("get_public_provider_availability");
+  if(error){
+    console.error("Availability load error:",error);
+    return;
+  }
+  providerAvailabilityMap={};
+  (data||[]).forEach(row=>{
+    providerAvailabilityMap[row.provider_id]={
+      is_available:!!row.is_available && new Date(row.available_until).getTime()>Date.now(),
+      available_until:row.available_until
+    };
+  });
+  const mine=providerAvailabilityMap[currentUser?.id];
+  myProviderIsAvailable=!!mine?.is_available;
+  myProviderAvailableUntil=mine?.available_until||null;
+  renderProviderSearchResults(document.getElementById("providerSearchInput")?.value||"");
+  updateProviderAvailabilityUI();
+}
+
+function updateProviderAvailabilityUI(){
+  const card=document.getElementById("providerAvailabilityCard");
+  if(!card) return;
+  card.style.display=currentProfile?.role==="provider"?"block":"none";
+  if(currentProfile?.role!=="provider") return;
+  const status=document.getElementById("myAvailabilityStatus");
+  const button=document.getElementById("availabilityToggleButton");
+  const expiry=document.getElementById("availabilityExpiryText");
+  if(myProviderIsAvailable){
+    if(status) status.innerHTML='<span style="color:#16803c">● अभी आप Available हैं</span>';
+    if(button){button.textContent="🔴 Not Available करें";button.className="danger";button.disabled=false;}
+    if(expiry&&myProviderAvailableUntil) expiry.textContent="अपने आप बंद होगा: "+new Date(myProviderAvailableUntil).toLocaleString("hi-IN");
+  }else{
+    if(status) status.innerHTML='<span style="color:#b83232">● अभी आप Not Available हैं</span>';
+    if(button){button.textContent="🟢 Available करें";button.className="";button.disabled=false;}
+    if(expiry) expiry.textContent="";
+  }
+}
+
+async function toggleProviderAvailability(){
+  if(!currentUser||currentProfile?.role!=="provider") return;
+  const button=document.getElementById("availabilityToggleButton");
+  if(button) button.disabled=true;
+  try{
+    const rpcName=myProviderIsAvailable?"disable_provider_availability":"enable_provider_availability";
+    const {data,error}=await db.rpc(rpcName);
+    if(error) throw error;
+    await loadProviderAvailability();
+    msg(myProviderIsAvailable?"आपकी Availability चालू हो गई है।":"आपकी Availability बंद हो गई है।");
+  }catch(error){
+    console.error("Availability update error:",error);
+    msg("Availability Update नहीं हुई: "+error.message,true);
+  }finally{
+    if(button) button.disabled=false;
+    updateProviderAvailabilityUI();
+  }
+}
+
+function providerAvailabilityBadge(providerId){
+  const item=providerAvailabilityMap[providerId];
+  const active=!!item?.is_available && new Date(item.available_until).getTime()>Date.now();
+  return active
+    ?'<p style="margin:7px 0;color:#16803c;font-weight:700;">🟢 Available</p>'
+    :'<p style="margin:7px 0;color:#b83232;font-weight:700;">🔴 Not Available</p>';
+}
+
+// Providers
+async function loadProviders(){
+  const {data,error}=await db.rpc("get_public_providers");
+
+  if(error){
+    msg("Providers लोड नहीं हुए: "+error.message,true);
+    return;
+  }
+
+  providers=data||[];
+
+  // Custom Skills जोड़ना
+  const providerIds=providers.map(p=>p.id).filter(Boolean);
+
+  if(providerIds.length){
+    const {data:skillRows,error:skillError}=await db
+      .from("provider_skills")
+      .select("provider_id,skill_name")
+      .in("provider_id",providerIds);
+
+    if(skillError){
+      console.error("Provider skills load error:",skillError);
+    }else{
+      const skillsByProvider={};
+
+      (skillRows||[]).forEach(row=>{
+        if(!skillsByProvider[row.provider_id]){
+          skillsByProvider[row.provider_id]=[];
+        }
+        skillsByProvider[row.provider_id].push(row.skill_name);
+      });
+
+      providers=providers.map(p=>({
+        ...p,
+        custom_skills:skillsByProvider[p.id]||[]
+      }));
+    }
+
+    // Provider की Ratings लोड करना
+    const {data:reviewRows,error:reviewError}=await db
+      .from("reviews")
+      .select("provider_id,rating")
+      .in("provider_id",providerIds);
+
+    if(reviewError){
+      console.error("Ratings load error:",reviewError);
+    }else{
+      const ratingMap={};
+
+      (reviewRows||[]).forEach(r=>{
+        if(!ratingMap[r.provider_id]){
+          ratingMap[r.provider_id]={
+            total:0,
+            count:0
+          };
+        }
+
+        ratingMap[r.provider_id].total+=r.rating;
+        ratingMap[r.provider_id].count++;
+      });
+
+      providers=providers.map(p=>{
+        const r=ratingMap[p.id];
+
+        return {
+          ...p,
+          average_rating:r
+            ?(r.total/r.count).toFixed(1)
+            :"0.0",
+          review_count:r?r.count:0
+        };
+      });
+    }
+  }
+
+  await loadProviderAvailability();
+
+  const select=document.getElementById("providerSelect");
+
+  select.innerHTML=providers.length
+    ?providers.map(p=>
+      `<option value="${esc(p.id)}">${esc(p.full_name)} - ${esc(p.service_category||"Service")}</option>`
+    ).join("")
+    :'<option value="">अभी कोई Provider उपलब्ध नहीं है</option>';
+
+  renderProviderSearchResults(
+    document.getElementById("providerSearchInput")?.value||""
+  );
+
+}
+
+
+
+// Nearby provider search: exact provider coordinates remain server-side.
+let kcNearbyDistanceMap={};
+let kcNearbyProviderIds=[];
+let kcNearbySearchActive=false;
+
+function providerMatchesNearbySearch(provider,query=""){
+  return providerMatchesSearch(provider,query);
+}
+
+function renderNearbyProviderResults(query=""){
+  const target=document.getElementById("nearbyProviderList");
+  if(!target) return;
+  if(!kcNearbySearchActive){
+    target.textContent="Location लेकर नज़दीकी कामगार खोजें।";
+    return;
+  }
+  const nearby=(providers||[])
+    .filter(p=>kcNearbyDistanceMap[String(p.id)]!==undefined)
+    .filter(p=>providerMatchesNearbySearch(p,query))
+    .sort((a,b)=>kcNearbyDistanceMap[String(a.id)]-kcNearbyDistanceMap[String(b.id)]);
+  target.innerHTML=nearby.length?nearby.map(p=>`
+    <div class="kc-provider-card">
+      <div class="kc-provider-top">
+        ${p.avatar_url?`<img class="kc-provider-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`:`<div class="kc-provider-avatar">👤</div>`}
+        <div class="kc-provider-details">
+          <h3>${esc(p.full_name||"KaamConnect User")}</h3>
+          <span class="kc-provider-category">${esc(p.service_category||"Service Provider")}</span>
+          <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+          <p style="color:#16803c;font-weight:700">📏 ${kcNearbyDistanceMap[String(p.id)].toFixed(1)} km दूर</p>
+          ${providerAvailabilityBadge(p.id)}
+          <p class="kc-provider-rating">⭐ <b>${esc(p.average_rating||"0.0")} / 5</b> <span>(${esc(p.review_count||0)} Reviews)</span></p>
+        </div>
+      </div>
+      <div class="kc-provider-info"><div><span>अनुभव</span><b>${esc(p.experience??0)} साल</b></div><div><span>सेवा शुल्क</span><b>₹${esc(p.price??"बताया नहीं")}</b></div></div>
+      ${p.custom_skills?.length?`<div class="kc-provider-skills"><b>Skills:</b> ${p.custom_skills.map(skill=>`<span class="skill-chip">${esc(skill)}</span>`).join(" ")}</div>`:""}
+      <p class="kc-provider-description">${esc(p.description||"अपनी सेवाओं के लिए उपलब्ध हैं।")}</p>
+      <button class="kc-provider-book-btn" onclick="selectProviderForBooking('${esc(p.id)}')">Book Now →</button>
+      <button class="kc-public-review-toggle" onclick="togglePublicProviderReviews('${esc(p.id)}',this)">⭐ Reviews देखें</button>
+      <div class="kc-public-reviews hidden" id="publicReviews_${esc(p.id)}"></div>
+    </div>
+  `).join(""):"आपके आसपास 50 km के अंदर इस खोज से कोई कामगार नहीं मिला।";
+}
+
+async function loadNearbyProviders(){
+  const button=document.getElementById("nearbySearchButton");
+  const status=document.getElementById("nearbySearchStatus");
+  if(!currentUser){msg("पहले Login करें।",true);return;}
+  if(!navigator.geolocation){if(status)status.textContent="इस Browser में Location सुविधा उपलब्ध नहीं है।";return;}
+  if(button){button.disabled=true;button.textContent="Location ली जा रही है...";}
+  if(status)status.textContent="कृपया Location की अनुमति दें...";
+  navigator.geolocation.getCurrentPosition(async position=>{
+    try{
+      const {data,error}=await db.rpc("get_nearby_providers",{
+        p_lat:position.coords.latitude,
+        p_lon:position.coords.longitude,
+        p_radius_km:50
+      });
+      if(error) throw error;
+      kcNearbyDistanceMap={};
+      (data||[]).forEach(row=>{kcNearbyDistanceMap[String(row.provider_id)]=Number(row.distance_km);});
+      kcNearbyProviderIds=Object.keys(kcNearbyDistanceMap);
+      kcNearbySearchActive=true;
+      const search=document.getElementById("nearbyProviderSearchInput")?.value||"";
+      renderNearbyProviderResults(search);
+      if(status)status.textContent=kcNearbyProviderIds.length?`${kcNearbyProviderIds.length} नज़दीकी कामगार मिले (50 km के अंदर)।`:`50 km के अंदर कोई कामगार नहीं मिला।`;
+    }catch(error){
+      console.error("Nearby provider search error:",error);
+      if(status)status.textContent="Nearby Search चालू नहीं हुई: "+error.message+" — Supabase SQL सेटअप जाँचें।";
+    }finally{
+      if(button){button.disabled=false;button.textContent="📍 मेरे पास के कामगार दिखाएँ";}
+    }
+  },error=>{
+    const reason=error.code===1?"Location permission नहीं मिली।":error.code===2?"Location नहीं मिल पाई।":"Location लेने में समय समाप्त हुआ।";
+    if(status)status.textContent=reason;
+    if(button){button.disabled=false;button.textContent="📍 मेरे पास के कामगार दिखाएँ";}
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+
+async function saveProviderCurrentLocation(){
+  if(!currentUser){msg("पहले Login करें।",true);return;}
+  const button=document.getElementById("saveProviderGpsButton");
+  const status=document.getElementById("providerGpsStatus");
+  if(!navigator.geolocation){if(status)status.textContent="इस Browser में Location सुविधा उपलब्ध नहीं है।";return;}
+  if(button){button.disabled=true;button.textContent="Location सेव हो रही है...";}
+  if(status)status.textContent="Location की अनुमति दें...";
+  navigator.geolocation.getCurrentPosition(async position=>{
+    try{
+      const {data,error}=await db.from("provider_locations").upsert({
+        provider_id:currentUser.id,
+        latitude:position.coords.latitude,
+        longitude:position.coords.longitude,
+        updated_at:new Date().toISOString()
+      },{onConflict:"provider_id"}).select("provider_id").single();
+      if(error)throw error;
+      currentProfile=data;
+      if(status)status.textContent="✅ आपकी GPS Location सेव हो गई। आपकी सटीक लोकेशन सार्वजनिक नहीं होगी।";
+      msg("आपकी Current Location सेव हो गई!");
+    }catch(error){
+      console.error("Provider GPS save error:",error);
+      if(status)status.textContent="Location सेव नहीं हुई: "+error.message+" — पहले Supabase SQL चलाएँ।";
+    }finally{
+      if(button){button.disabled=false;button.textContent="📍 मेरी Current Location सेव करें";}
+    }
+  },error=>{
+    const reason=error.code===1?"Location permission नहीं मिली।":error.code===2?"Location नहीं मिल पाई।":"Location लेने में समय समाप्त हुआ।";
+    if(status)status.textContent=reason;
+    if(button){button.disabled=false;button.textContent="📍 मेरी Current Location सेव करें";}
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+
+function renderProviderSearchResults(query=""){
+  const list=document.getElementById("providerList");
+  if(!list) return;
+
+  const filtered=(providers||[]).filter(p=>providerMatchesSearch(p,query));
+
+  list.innerHTML=filtered.length?filtered.map(p=>`
+    <div class="kc-provider-card">
+
+      <div class="kc-provider-top">
+        ${p.avatar_url
+          ? `<img class="kc-provider-photo" src="${esc(p.avatar_url)}" alt="Profile Photo" onerror="this.style.display='none'">`
+          : `<div class="kc-provider-avatar">👤</div>`
+        }
+
+        <div class="kc-provider-details">
+          <h3>${esc(p.full_name||"KaamConnect User")}</h3>
+          <span class="kc-provider-category">
+            ${esc(p.service_category||"Service Provider")}
+          </span>
+          <p>📍 ${esc(p.location||p.city||"स्थान उपलब्ध नहीं")}</p>
+          ${kcNearbyDistanceMap[String(p.id)]!==undefined?`<p class="small" style="color:#16803c;font-weight:700">📍 ${kcNearbyDistanceMap[String(p.id)].toFixed(1)} km दूर</p>`:""}
+          ${providerAvailabilityBadge(p.id)}
+
+          <p class="kc-provider-rating">
+            ⭐ <b>${esc(p.average_rating||"0.0")} / 5</b>
+            <span>(${esc(p.review_count||0)} Reviews)</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="kc-provider-info">
+        <div>
+          <span>अनुभव</span>
+          <b>${esc(p.experience??0)} साल</b>
+        </div>
+        <div>
+          <span>सेवा शुल्क</span>
+          <b>₹${esc(p.price??"बताया नहीं")}</b>
+        </div>
+      </div>
+
+      ${p.custom_skills&&p.custom_skills.length?`
+        <div class="kc-provider-skills">
+          <b>Skills:</b>
+          ${p.custom_skills.map(skill=>`
+            <span class="skill-chip">${esc(skill)}</span>
+          `).join(" ")}
+        </div>
+      `:""}
+
+      <p class="kc-provider-description">
+        ${esc(p.description||"अपनी सेवाओं के लिए उपलब्ध हैं।")}
+      </p>
+
+      <button class="kc-provider-book-btn"
+        onclick="selectProviderForBooking('${esc(p.id)}')">
+        Book Now →
+      </button>
+      <button class="kc-public-review-toggle" onclick="togglePublicProviderReviews('${esc(p.id)}',this)">
+        ⭐ Reviews देखें
+      </button>
+      <div class="kc-public-reviews hidden" id="publicReviews_${esc(p.id)}"></div>
+
+    </div>
+  `).join(""):(query
+    ?"इस खोज से कोई Provider नहीं मिला। दूसरी spelling या शब्द से खोजें।"
+    :"अभी कोई Provider उपलब्ध नहीं है।");
+}
+
+function selectProviderForBooking(providerId){
+  const provider=(providers||[]).find(p=>String(p.id)===String(providerId));
+  if(!provider){msg("यह Provider अभी उपलब्ध नहीं है। कृपया दोबारा चुनें।",true);return;}
+  const select=document.getElementById("providerSelect");
+  if(select){
+    const exists=[...select.options].some(option=>String(option.value)===String(providerId));
+    if(!exists) select.add(new Option(provider.full_name||"Service Provider",providerId));
+    select.value=providerId;
+  }
+  const card=document.getElementById("bookingProviderCard");
+  if(card){
+    const place=provider.location||provider.city||"पता Provider की Profile में उपलब्ध नहीं है";
+    const category=provider.service_category||provider.category||"Service Provider";
+    card.innerHTML=`<b>👷 चुने हुए Provider</b><h3 style="margin:8px 0 4px">${esc(provider.full_name||"Service Provider")}</h3><div>${esc(category)}</div><div class="kc-provider-contact-line">📍 ${esc(place)}</div><div class="kc-provider-contact-line">📱 मोबाइल नंबर Booking Accept होने के बाद मिलेगा।</div>`;
+  }
+  const customerCard=document.getElementById("bookingCustomerCard");
+  if(customerCard){
+    customerCard.innerHTML=`<b>👤 आपकी जानकारी</b><div style="margin-top:6px">${esc(currentProfile?.full_name||"Customer")}</div><div class="small">${esc(currentProfile?.city||"आपका शहर Profile में नहीं है")} · ${esc(currentProfile?.phone||"मोबाइल नंबर उपलब्ध नहीं")}</div>`;
+  }
+  setBookingWorkMode("search");
+  showPage("bookingDetailsPage",null);
+  loadBookingServices();
+  msg("Provider चुन लिया गया है। अब Booking की जानकारी भरें।");
+}
+
+
+// Provider की Custom Skills लोड करना
+let providerCustomSkills=[];
+
+async function loadProviderSkills(){
+  if(!currentUser||!currentProfile) return;
+
+  const {data,error}=await db
+    .from("provider_skills")
+    .select("id,skill_name,service_id,price")
+    .eq("provider_id",currentUser.id)
+    .order("created_at",{ascending:true});
+
+  if(error){
+    console.error("Skills load error:",error);
+    msg("Custom Skills लोड नहीं हुईं: "+error.message,true);
+    return;
+  }
+
+  providerCustomSkills=data||[];
+  renderProviderSkills();
+}
+
+function renderProviderSkills(){
+  const box=document.getElementById("providerSkillsList");
+  if(!box) return;
+
+  box.innerHTML=providerCustomSkills.length
+    ?providerCustomSkills.map(skill=>`
+      <div class="item" style="margin:6px 0;padding:10px">
+        <b>${esc(skill.skill_name)}</b>
+        <span class="small">${skill.price===null||skill.price===undefined||skill.price===""?"कीमत Provider से पूछें":"₹"+esc(skill.price)}</span>
+        <button type="button" class="secondary" onclick="removeProviderSkill('${esc(skill.id)}')">हटाएँ</button>
+      </div>
+    `).join("")
+    :"अभी कोई Custom Skill नहीं जोड़ी गई है।";
+}
+
+async function syncProviderSkillsToOldProfile(){
+  const skillsText=providerCustomSkills.map(item=>item.skill_name).join(", ");
+  const {error}=await db.from("profiles")
+    .update({skills:skillsText})
+    .eq("id",currentUser.id);
+
+  if(error) console.error("Legacy skills sync error:",error);
+  else if(currentProfile) currentProfile.skills=skillsText;
+}
+
+async function addProviderSkill(){
+  if(!currentUser||!currentProfile){
+    msg("पहले Login करें।",true);
+    return;
+  }
+
+  const input=document.getElementById("newProviderSkill");
+  const priceInput=document.getElementById("newProviderSkillPrice");
+  const skillName=input.value.trim();
+  const priceText=priceInput?.value.trim()||"";
+  const price=priceText===""?null:Number(priceText);
+
+  if(skillName.length<2||skillName.length>60){
+    msg("सेवा का नाम 2 से 60 अक्षरों के बीच लिखें।",true);
+    return;
+  }
+  if(price!==null&&(!Number.isFinite(price)||price<0)){
+    msg("सेवा की कीमत सही भरें या खाली छोड़ दें।",true);
+    return;
+  }
+  if(providerCustomSkills.some(item=>
+    normalizeSearchText(item.skill_name)===normalizeSearchText(skillName)
+  )){
+    msg("यह सेवा पहले से जुड़ी हुई है।",true);
+    return;
+  }
+
+  // Existing shared service row is reused; otherwise create one.
+  let {data:serviceRow,error:serviceLookupError}=await db.from("services")
+    .select("id,service_name")
+    .ilike("service_name",skillName)
+    .limit(1)
+    .maybeSingle();
+  if(serviceLookupError){
+    msg("Service जाँच नहीं हुई: "+serviceLookupError.message,true);
+    return;
+  }
+  if(!serviceRow){
+    const created=await db.from("services").insert({service_name:skillName})
+      .select("id,service_name").single();
+    if(created.error){
+      msg("सेवा सूची में नहीं जुड़ी: "+created.error.message,true);
+      return;
+    }
+    serviceRow=created.data;
+  }
+
+  const {data,error}=await db.from("provider_skills")
+    .insert({provider_id:currentUser.id,skill_name:skillName,service_id:serviceRow.id,price})
+    .select("id,skill_name,service_id,price")
+    .single();
+
+  if(error){
+    msg("सेवा नहीं जुड़ी: "+error.message,true);
+    return;
+  }
+
+  providerCustomSkills.push(data);
+  input.value="";
+  if(priceInput) priceInput.value="";
+  renderProviderSkills();
+  await syncProviderSkillsToOldProfile();
+  await loadProviders();
+  msg("आपकी नई सेवा सफलतापूर्वक जुड़ गई!");
+}
+
+// Search text को एक समान बनाना
+function normalizeSearchText(value){
+  return String(value||"")
+    .toLocaleLowerCase()
+    .normalize("NFKC")
+    .replace(/[.,!?;:'"()[\]{}]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+
+// आम सेवाओं के Hindi, English और Hinglish नाम
+const serviceSearchSynonyms=[
+  ["plumber","plumbing","pipe repair","tap repair","nal","nal repair","nal thik","nal theek","nalasaz","नल","नल ठीक","नलसाज","पाइप","पाइप ठीक","पानी की टंकी"],
+  ["electrician","electrical","wiring","bijli","bijli mistri","bijli wala","बिजली","बिजली मिस्त्री","इलेक्ट्रीशियन","तार जोड़ना","वायरिंग"],
+  ["carpenter","wood work","furniture repair","badhai","badhई","बढ़ई","बढ़ई मिस्त्री","लकड़ी का काम","फर्नीचर"],
+  ["painter","painting","rangai","rangai putai","पेंटर","रंगाई","पुताई","दीवार रंगना"],
+  ["ac repair","air conditioner","ac mechanic","ac service","एसी","एसी रिपेयर","कूलर","कूलर रिपेयर"],
+  ["tractor repair","tractor mechanic","ट्रैक्टर","ट्रैक्टर मैकेनिक","ट्रैक्टर सुधारना"],
+  ["cctv","camera installation","सीसीटीवी","कैमरा लगाना","सिक्योरिटी कैमरा"],
+  ["solar","solar panel","solar installation","सोलर","सोलर पैनल","सौर ऊर्जा"],
+  ["cleaning","house cleaning","सफाई","घर की सफाई","सफाई कामगार"],
+  ["architect","building design","नक्शा","मकान का नक्शा","आर्किटेक्ट","घर डिजाइन"],
+  ["welder","welding","वेल्डिंग","वेल्डर","लोहे का काम"],
+  ["mobile repair","phone repair","मोबाइल रिपेयर","फोन ठीक करना","मोबाइल सुधारना"]
+];
+
+function levenshteinDistance(a,b){
+  if(a===b) return 0;
+  if(!a.length) return b.length;
+  if(!b.length) return a.length;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const curr=[i];
+    for(let j=1;j<=b.length;j++){
+      curr[j]=Math.min(
+        curr[j-1]+1,
+        prev[j]+1,
+        prev[j-1]+(a[i-1]===b[j-1]?0:1)
+      );
+    }
+    prev=curr;
+  }
+  return prev[b.length];
+}
+
+function getExpandedSearchTerms(query){
+  const q=normalizeSearchText(query);
+  const terms=new Set([q,...q.split(" ").filter(Boolean)]);
+
+  serviceSearchSynonyms.forEach(group=>{
+    const matches=group.some(term=>{
+      const t=normalizeSearchText(term);
+      return q===t || q.includes(t) || t.includes(q) ||
+        q.split(" ").some(word=>word.length>=3 && t.split(" ").includes(word));
+    });
+    if(matches) group.forEach(term=>terms.add(normalizeSearchText(term)));
+  });
+
+  return [...terms].filter(Boolean);
+}
+
+function providerMatchesSearch(provider,query){
+  const q=normalizeSearchText(query);
+  if(!q) return true;
+
+  const fields=[
+    provider.full_name,
+    provider.service_category,
+    provider.location,
+    provider.city,
+    provider.description,
+    ...(provider.custom_skills||[])
+  ].map(normalizeSearchText);
+
+  const combined=fields.join(" ");
+  const expanded=getExpandedSearchTerms(q);
+
+  // सीधा match या synonym match
+  if(expanded.some(term=>term.length>1 && combined.includes(term))) return true;
+
+  // शब्द-दर-शब्द approximate spelling match
+  const queryWords=q.split(" ").filter(word=>word.length>=3);
+  const fieldWords=combined.split(" ").filter(word=>word.length>=3);
+
+  return queryWords.some(word=>
+    fieldWords.some(candidate=>{
+      if(candidate.includes(word)||word.includes(candidate)) return true;
+      const allowed=word.length>=7?2:1;
+      return Math.abs(candidate.length-word.length)<=allowed &&
+        levenshteinDistance(word,candidate)<=allowed;
+    })
+  );
+}
+
+
+
+
+// Booking में काम खोजने या Custom काम लिखने का mode
+let kcBookingWorkMode="search";
+let kcBookingAvailableSkills=[];
+function setBookingWorkMode(mode){
+  kcBookingWorkMode=mode==="custom"?"custom":"search";
+  document.getElementById("bookingWorkSearchBox")?.classList.toggle("hidden",kcBookingWorkMode!=="search");
+  document.getElementById("bookingWorkCustomBox")?.classList.toggle("hidden",kcBookingWorkMode!=="custom");
+  document.getElementById("workSearchModeBtn")?.classList.toggle("secondary",kcBookingWorkMode!=="search");
+  document.getElementById("workCustomModeBtn")?.classList.toggle("secondary",kcBookingWorkMode!=="custom");
+  const price=document.getElementById("bookingServicePrice");
+  if(price) price.textContent=kcBookingWorkMode==="custom"?"Custom काम Provider की मंजूरी के लिए भेजा जाएगा।":"";
+}
+function filterBookingWorkOptions(query){
+  const datalist=document.getElementById("bookingWorkSuggestions");
+  const q=normalizeSearchText(query);
+  const matches=kcBookingAvailableSkills.filter(x=>!q||providerSkillMatches(x.skill_name,q));
+  if(datalist) datalist.innerHTML=matches.map(x=>`<option value="${esc(x.skill_name)}"></option>`).join("");
+  const exact=kcBookingAvailableSkills.find(x=>normalizeSearchText(x.skill_name)===q);
+  const priceBox=document.getElementById("bookingServicePrice");
+  if(priceBox) priceBox.textContent=exact?(exact.price===null||exact.price===undefined?"कीमत Provider से पूछें":"इस सेवा की कीमत: ₹"+exact.price):(q&&matches.length===0?"यह काम इस Provider की Skills में नहीं मिला। Type Custom Work चुनें।":"");
+}
+function providerSkillMatches(skillName,query){
+  const skill=normalizeSearchText(skillName);
+  const terms=getExpandedSearchTerms(query);
+  return terms.some(t=>t.length>1&&(skill.includes(t)||t.includes(skill))) || skill.split(" ").some(w=>query.split(" ").some(q=>q.length>=3&&(w.includes(q)||q.includes(w))));
+}
+function chooseBookingWork(serviceId){
+  const skill=kcBookingAvailableSkills.find(x=>String(x.service_id)===String(serviceId));
+  const search=document.getElementById("bookingWorkSearch");
+  if(skill&&search) search.value=skill.skill_name;
+  filterBookingWorkOptions(search?.value||"");
+}
+// Customer के चुने हुए Provider की अपनी सेवाएँ दिखाएँ
+async function loadBookingServices(){
+  const providerId=document.getElementById("providerSelect")?.value;
+  const priceBox=document.getElementById("bookingServicePrice");
+  const datalist=document.getElementById("bookingWorkSuggestions");
+  kcBookingAvailableSkills=[];
+  if(!providerId){
+    if(datalist) datalist.innerHTML="";
+    if(priceBox) priceBox.textContent="";
+    return;
+  }
+  if(priceBox) priceBox.textContent="Provider की Skills लोड हो रही हैं...";
+  const {data,error}=await db.from("provider_skills")
+    .select("id,skill_name,service_id,price")
+    .eq("provider_id",providerId)
+    .order("created_at",{ascending:true});
+  if(error){
+    if(priceBox) priceBox.textContent="Skills लोड नहीं हुईं।";
+    msg("Provider की सेवाएँ लोड नहीं हुईं: "+error.message,true);
+    return;
+  }
+  // Provider ने जो भी Skills जोड़ी हैं, सभी Search सुझावों में दिखाएँ।
+  // service_id खाली होने पर भी Skill को सूची से न हटाएँ।
+  kcBookingAvailableSkills=(data||[]).filter(x=>String(x.skill_name||"").trim());
+  if(datalist) datalist.innerHTML=kcBookingAvailableSkills.map(x=>`<option value="${esc(x.skill_name)}"></option>`).join("");
+  const search=document.getElementById("bookingWorkSearch");
+  if(search) search.value="";
+  const custom=document.getElementById("customBookingWork");
+  if(custom) custom.value="";
+  setBookingWorkMode("search");
+  if(priceBox) priceBox.textContent=kcBookingAvailableSkills.length?"इस Provider के सभी काम Search में उपलब्ध हैं।":"Provider ने अभी कोई Skill नहीं जोड़ी है। आप Type Custom Work कर सकते हैं।";
+}
+
+async function removeProviderSkill(skillId){
+  if(!currentUser) return;
+
+  const {error}=await db.from("provider_skills")
+    .delete()
+    .eq("id",skillId)
+    .eq("provider_id",currentUser.id);
+
+  if(error){
+    msg("Skill हटाई नहीं गई: "+error.message,true);
+    return;
+  }
+
+  providerCustomSkills=providerCustomSkills.filter(item=>item.id!==skillId);
+  renderProviderSkills();
+  await syncProviderSkillsToOldProfile();
+  await loadProviders();
+  msg("Skill हटा दी गई।");
+}
+
+
+// Customer की वर्तमान लोकेशन लेना (अनुमति मिलने पर)
+function useCustomerCurrentLocation(){
+  const addressBox=document.getElementById("bookingAddress");
+  if(!navigator.geolocation){msg("इस Browser में Location सुविधा उपलब्ध नहीं है। पता खुद लिखें।",true);return;}
+  msg("आपकी Location ली जा रही है। कृपया अनुमति दें...");
+  navigator.geolocation.getCurrentPosition(position=>{
+    const lat=position.coords.latitude.toFixed(6);
+    const lon=position.coords.longitude.toFixed(6);
+    const coords=`GPS Location: ${lat}, ${lon}`;
+    if(addressBox){
+      const existing=addressBox.value.trim();
+      addressBox.value=existing?existing+"\n"+coords:coords;
+    }
+    msg("Current Location जोड़ दी गई। सही मकान/गाँव का पता भी लिख दें।");
+  },error=>{
+    const reason=error.code===1?"Location permission नहीं मिली।":error.code===2?"Location नहीं मिल पाई।":"Location लेने में समय समाप्त हुआ।";
+    msg(reason+" आप अपना पता खुद लिख सकते हैं।",true);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+
+// Create Booking
+
+
+let kcBookingSubmitting=false;
+async function createBooking(){
+  clearMsg();
+  if(kcBookingSubmitting) return;
+  if(!currentUser){msg("पहले Login करें।",true);return;}
+
+  const providerId=document.getElementById("providerSelect").value;
+  let serviceId=null;
+  const searchWork=document.getElementById("bookingWorkSearch")?.value.trim()||"";
+  const selectedSkill=kcBookingAvailableSkills.find(x=>normalizeSearchText(x.skill_name)===normalizeSearchText(searchWork));
+  if(kcBookingWorkMode==="search") serviceId=selectedSkill?.service_id||null;
+  const customWork=document.getElementById("customBookingWork")?.value.trim()||"";
+  const date=document.getElementById("bookingDate").value;
+  const address=document.getElementById("bookingAddress").value.trim();
+
+  if(!providerId||!date||!address||(kcBookingWorkMode==="search"&&!selectedSkill)||(kcBookingWorkMode==="custom"&&customWork.length<2)){
+    msg("Provider, काम, तारीख और पूरा पता जाँचें।",true);
+    return;
+  }
+  if(date<localDate()){msg("पुरानी तारीख नहीं चुन सकते।",true);return;}
+
+  const bookingButton=document.getElementById("bookingSubmitBtn");
+  kcBookingSubmitting=true;
+  if(bookingButton){bookingButton.disabled=true;bookingButton.textContent="Booking भेजी जा रही है...";}
+  try{
+    let serviceName="";
+    if(kcBookingWorkMode==="custom"){
+      serviceName=customWork;
+      let {data:existing,error:lookupError}=await db.from("services")
+        .select("id,service_name").ilike("service_name",customWork).limit(1).maybeSingle();
+      if(lookupError) throw lookupError;
+      if(existing) serviceId=existing.id;
+      else{
+        const created=await db.from("services").insert({service_name:customWork})
+          .select("id,service_name").single();
+        if(created.error) throw created.error;
+        serviceId=created.data.id;
+      }
+    }else{
+      const chosen=selectedSkill;
+      serviceName=chosen?.skill_name||"चुना हुआ काम";
+    }
+
+    const bookingId=createKaamConnectUUID();
+    const {error}=await db.from("bookings").insert({
+      id:bookingId,customer_id:currentUser.id,provider_id:providerId,
+      service_id:serviceId,booking_date:date,address,status:"pending"
+    });
+    if(error) throw error;
+
+    const {data:pushData,error:pushError}=await db.functions.invoke("send-push",{body:{action:"new_booking",booking_id:bookingId}});
+    if(pushError) console.error("Push notification error:",pushError);
+    else console.log("Push response:",pushData);
+
+    msg("आपकी Booking भेज दी गई है! Provider के Accept करने के बाद ही मोबाइल नंबर दिखेगा।");
+    document.getElementById("bookingAddress").value="";
+    document.getElementById("bookingWorkSearch").value="";
+    document.getElementById("customBookingWork").value="";
+    await loadBookings();
+    await refreshNotificationCount();
+    showPage("bookingsPage",document.querySelector("#bottomNav button:nth-child(3)"));
+  }catch(error){
+    console.error("Booking submit error:",error);
+    msg("Booking में समस्या आई: "+error.message,true);
+  }finally{
+    kcBookingSubmitting=false;
+    if(bookingButton){bookingButton.disabled=false;bookingButton.textContent="Confirm Booking";}
+  }
+}
+
+// Become Provider
+// Become Provider - Same Account
+async function becomeProvider(){
+  showPage("explorePage",document.querySelector("#bottomNav button:nth-child(2)"));
+  document.getElementById("providerCategory").scrollIntoView({behavior:"smooth",block:"center"});
+}
+// Provider Profile
+async function loadProviderProfile(){
+  if(!currentUser) return;
+  const {data,error}=await db.from("profiles")
+    .select("*")
+    .eq("id",currentUser.id)
+    .single();
+
+  if(error){
+    msg(error.message,true);
+    return;
+  }
+
+  document.getElementById("providerCategory").value=data.service_category||"Plumber";
+  document.getElementById("providerExperience").value=data.experience??0;
+  document.getElementById("providerPrice").value=data.price??"";
+  document.getElementById("providerLocation").value=data.location||"";
+  document.getElementById("providerDescription").value=data.description||"";
+}
+
+// Save Provider Profile
+async function saveProviderProfile(){
+  clearMsg();
+
+  const category=document.getElementById("providerCategory").value;
+  const experience=Number(document.getElementById("providerExperience").value||0);
+  const price=document.getElementById("providerPrice").value;
+  const location=document.getElementById("providerLocation").value.trim();
+  const description=document.getElementById("providerDescription").value.trim();
+
+  if(experience<0||Number(price)<0){
+    msg("अनुभव और शुल्क सही भरें।",true);
+    return;
+  }
+
+  const updateData={
+    role:"provider",
+    service_category:category,
+    experience,
+    price:price===""?null:Number(price),
+    location,
+    description
+  };
+
+  const {data,error}=await db.from("profiles").update(updateData)
+    .eq("id",currentUser.id).select().single();
+
+  if(error){
+    msg("Profile Save नहीं हुई: "+error.message,true);
+    return;
+  }
+
+  currentProfile=data;
+  await loadProviders();
+  updateDashboardProfileCard();
+  msg("आपकी Service Profile Save हो गई! अब दूसरे लोग आपको खोज सकेंगे।");
+}
+
+// Switch between incoming and outgoing booking lists.
+function showBookingSection(section){
+  const incoming=section!=="outgoing";
+  const incomingSection=document.getElementById("providerBookingsSection");
+  const outgoingSection=document.getElementById("customerBookingsSection");
+  const incomingTab=document.getElementById("incomingBookingsTab");
+  const outgoingTab=document.getElementById("outgoingBookingsTab");
+  if(incomingSection) incomingSection.hidden=!incoming;
+  if(outgoingSection) outgoingSection.hidden=incoming;
+  if(incomingTab){incomingTab.classList.toggle("secondary",!incoming);incomingTab.setAttribute("aria-pressed",String(incoming));}
+  if(outgoingTab){outgoingTab.classList.toggle("secondary",incoming);outgoingTab.setAttribute("aria-pressed",String(!incoming));}
+}
+
+// Booking creation time shown in Indian Standard Time (IST)
+function formatBookingCreatedAt(value){
+  if(!value) return "समय उपलब्ध नहीं";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime())) return "समय उपलब्ध नहीं";
+  return new Intl.DateTimeFormat("hi-IN",{
+    day:"2-digit",month:"short",year:"numeric",
+    hour:"2-digit",minute:"2-digit",hour12:true,
+    timeZone:"Asia/Kolkata"
+  }).format(date);
+}
+
+// Prevent duplicate booking loads.
+let kcBookingsLoading = false;
+
+// Load Bookings - Customer + Provider Both
+async function loadBookings(){
+  if(!currentUser||!currentProfile||kcBookingsLoading)return;
+  kcBookingsLoading=true;
+
+  const {data,error}=await db.rpc("get_my_bookings");
+
+  if(error){
+    kcBookingsLoading=false;
+    msg("Bookings लोड नहीं हुई: "+error.message,true);
+    return;
+  }
+
+  const rows=data||[];
+
+  const {data:reviewData,error:reviewError}=await db
+    .from("reviews")
+    .select("booking_id")
+    .eq("customer_id",currentUser.id);
+
+  if(reviewError){
+    console.error("Review loading error:",reviewError);
+  }
+
+  const reviewedIds=new Set(
+    (reviewData||[]).map(r=>r.booking_id)
+  );
+
+  // Customer Bookings
+  const newestFirst=(a,b)=>{
+    const timeA=new Date(a.created_at||0).getTime();
+    const timeB=new Date(b.created_at||0).getTime();
+    return timeB-timeA;
+  };
+
+  const customerRows=rows.filter(
+    b=>b.customer_id===currentUser.id
+  ).sort(newestFirst);
+
+  const customerTarget=document.getElementById("customerBookings");
+  const providerContactMap={};
+  if(customerRows.length){
+    await Promise.all(customerRows.map(async booking=>{
+      const {data:contact,error:contactError}=await db.rpc("get_booking_provider_contact",{p_booking_id:booking.booking_id});
+      if(contactError){console.warn("Provider contact unavailable:",contactError.message);return;}
+      const row=Array.isArray(contact)?contact[0]:contact;
+      if(row) providerContactMap[booking.booking_id]=row;
+    }));
+  }
+
+  customerTarget.innerHTML=customerRows.length
+    ?customerRows.map(b=>{
+      const contact=providerContactMap[b.booking_id]||{};
+      const phone=String(contact.provider_phone||"");
+      const phoneHref=phone.replace(/[^0-9+]/g,"");
+      return `
+      <div class="item">
+        <b>${esc(b.service_name||"Service")}</b>
+        <p>👷 Provider का नाम: <b>${esc(contact.provider_name||b.provider_name||"Provider")}</b></p>
+        <p>📱 मोबाइल नंबर: ${b.status==="accepted"?(phoneHref?`<a href="tel:${esc(phoneHref)}">${esc(phone)}</a>`:"Provider ने नंबर उपलब्ध नहीं कराया"):(b.status==="pending"?"Provider के Booking Accept करने के बाद मिलेगा":"उपलब्ध नहीं")}</p>
+        ${b.status==="accepted"&&phoneHref?`<a style="display:inline-block;background:#1459c7;color:white;padding:12px 17px;border-radius:8px;text-decoration:none;font-size:15px;margin:8px 0" href="tel:${esc(phoneHref)}">📞 Provider को Call करें</a>`:""}
+        <p>📍 Provider का पता: ${esc(contact.provider_address||"Profile में पता उपलब्ध नहीं")}</p>
+        <p>🕒 Booking भेजी: <b>${esc(formatBookingCreatedAt(b.created_at))}</b></p>
+        <p>📅 काम की तारीख: ${esc(b.booking_date)} | स्थिति: <b>${esc(b.status)}</b></p>
+        <p>🏠 आपका दिया हुआ पता: ${esc(b.address)}</p>
+${b.status==="completed"&&!reviewedIds.has(b.booking_id)?`
+          <div class="kc-edit-divider"></div>
+          <h3>⭐ अपनी Rating दें</h3>
+
+          <label>Rating चुनें</label>
+          <select id="reviewRating_${esc(b.booking_id)}">
+            <option value="5">⭐⭐⭐⭐⭐ - बहुत अच्छा</option>
+            <option value="4">⭐⭐⭐⭐ - अच्छा</option>
+            <option value="3">⭐⭐⭐ - ठीक है</option>
+            <option value="2">⭐⭐ - खराब</option>
+            <option value="1">⭐ - बहुत खराब</option>
+          </select>
+
+          <label>अपना Review लिखें</label>
+          <textarea
+            id="reviewText_${esc(b.booking_id)}"
+            maxlength="500"
+            placeholder="अपने अनुभव के बारे में लिखें..."
+          ></textarea>
+
+          <button onclick="submitReview('${esc(b.booking_id)}','${esc(b.provider_id)}')">
+            Rating Submit करें
+          </button>
+        `:b.status==="completed"&&reviewedIds.has(b.booking_id)?`
+          <p>⭐ आपने इस Booking का Review दे दिया है।</p>
+        `:""}
+      </div>
+    `}).join("")
+    :"आपने अभी कोई Booking नहीं की है।";
+
+  // Provider Bookings
+  const providerTarget=document.getElementById("providerBookings");
+
+  const providerRows=rows.filter(
+    b=>b.provider_id===currentUser.id
+  ).sort(newestFirst);
+
+  const customerContactMap={};
+  const acceptedProviderRows=providerRows.filter(b=>b.status==="accepted");
+  if(acceptedProviderRows.length){
+    await Promise.all(acceptedProviderRows.map(async booking=>{
+      const {data:contact,error:contactError}=await db.rpc(
+        "get_booking_customer_contact",
+        {p_booking_id:booking.booking_id}
+      );
+      if(contactError){
+        console.warn("Customer contact unavailable:",contactError.message);
+        return;
+      }
+      const row=Array.isArray(contact)?contact[0]:contact;
+      if(row) customerContactMap[booking.booking_id]=row;
+    }));
+  }
+
+  providerTarget.innerHTML=providerRows.length
+    ?providerRows.map(b=>{
+      const contact=customerContactMap[b.booking_id]||{};
+      const customerPhone=String(contact.customer_phone||"");
+      const customerPhoneHref=customerPhone.replace(/[^0-9+]/g,"");
+      return `
+      <div class="item">
+        <b>${esc(b.service_name||"Service")}</b>
+        <p>ग्राहक: ${esc(contact.customer_name||b.customer_name||"Customer")}</p>
+        <p>📱 ग्राहक का मोबाइल नंबर: ${b.status==="accepted"?(customerPhoneHref?`<a href="tel:${esc(customerPhoneHref)}">${esc(customerPhone)}</a>`:"ग्राहक ने नंबर उपलब्ध नहीं कराया"):"Booking Accept करने के बाद मिलेगा।"}</p>
+        ${b.status==="accepted"&&customerPhoneHref?`<a style="display:inline-block;background:#1459c7;color:white;padding:12px 17px;border-radius:8px;text-decoration:none;font-size:15px;margin:8px 0" href="tel:${esc(customerPhoneHref)}">📞 ग्राहक को Call करें</a>`:""}
+        <p>🕒 Booking प्राप्त: <b>${esc(formatBookingCreatedAt(b.created_at))}</b></p>
+        <p>📅 काम की तारीख: <b>${esc(b.booking_date)}</b> | स्थिति: <b>${esc(b.status)}</b></p>
+        <p>पता: ${esc(b.address)}</p>
+        ${b.status==="pending"?`
+          <button onclick="updateBooking('${esc(b.booking_id)}','accepted')">Accept</button>
+          <button class="danger" onclick="updateBooking('${esc(b.booking_id)}','rejected')">Reject</button>
+        `:""}
+        ${b.status==="accepted"?`
+          <button onclick="updateBooking('${esc(b.booking_id)}','completed')">Completed</button>
+        `:""}
+      </div>
+    `}).join("")
+    :"अभी कोई Booking नहीं आई है।";
+  kcBookingsLoading=false;
+}
+
+async function submitReview(bookingId,providerId){
+  const rating=Number(
+    document.getElementById("reviewRating_"+bookingId).value
+  );
+
+  const reviewText=document.getElementById(
+    "reviewText_"+bookingId
+  ).value.trim();
+
+  if(!rating||rating<1||rating>5){
+    msg("कृपया 1 से 5 स्टार चुनें।",true);
+    return;
+  }
+
+  const {error}=await db.from("reviews").insert({
+    booking_id:bookingId,
+    customer_id:currentUser.id,
+    provider_id:providerId,
+    rating:rating,
+    review_text:reviewText
+  });
+
+  if(error){
+    msg("Review सेव नहीं हुआ: "+error.message,true);
+    console.error(error);
+    return;
+  }
+
+  msg("आपका Rating और Review सेव हो गया!");
+  await loadBookings();
+  await loadProviders();
+  if(document.getElementById("providerReviews")){
+    await loadProviderReviews(providerId);
+  }
+}
+
+// Update Booking
+
+async function updateBooking(id,status){
+  const {error}=await db.from("bookings").update({
+    status,
+    updated_at:new Date().toISOString()
+  }).eq("id",id);
+
+  if(error){
+    msg("Booking Update नहीं हुई: "+error.message,true);
+    return;
+  }
+
+  const {data:pushData,error:pushError}=await db.functions.invoke("send-push",{
+    body:{
+      action:"booking_status",
+      booking_id:id
+    }
+  });
+
+  if(pushError){
+    console.error("Push notification error:",pushError);
+  } else {
+    console.log("Push response:",pushData);
+  }
+
+  msg("Booking की स्थिति बदल गई।");
+  await loadBookings();
+  await refreshNotificationCount();
+}
+
+
+// ==========================
+
+// Authentication Events
+db.auth.onAuthStateChange((event,session)=>{
+
+  if(event==="PASSWORD_RECOVERY"){
+    recoveryMode=true;
+    showReset();
+    return;
+  }
+
+  if(event==="SIGNED_OUT"){
+    if(!recoveryMode){
+      resetKaamConnectNotificationTracking(null);
+      currentUser=null;
+      currentProfile=null;
+      showLogin();
+    }
+  }
+});
+
+// App Start
+(async function startApp(){
+
+  if(recoveryMode){
+    showReset();
+  }
+
+  const {data,error}=await db.auth.getSession();
+
+  if(error){
+    msg("Session की समस्या: "+error.message,true);
+    return;
+  }
+
+  if(recoveryMode){
+    if(data.session){
+      showReset();
+    }else{
+      showLogin();
+      msg("Reset link का Session नहीं मिला या लिंक Expire हो गया। नया Reset Link मँगाएँ।",true);
+    }
+    return;
+  }
+
+  if(data.session){
+    await loadApp(data.session.user);
+  }else{
+    showOnly("auth");
+    showLogin();
+  }
+
+})();
+  
+/* =====================================
+   KAAMCONNECT - ACCOUNT PROFILE SYSTEM
+   Customer + Provider
+===================================== */
+
+// 1. PROFILE PANEL और BUTTONS अपने आप जोड़ना
+(function addAccountProfileUI() {
+  const profilePage = document.getElementById("profilePage");
+
+  if (profilePage && !document.getElementById("profilePanel")) {
+    profilePage.insertAdjacentHTML("afterbegin", `
+      <section id="profilePanel" class="card hidden">
+        <h2>👤 मेरी Profile</h2>
+        <p class="small">अपनी व्यक्तिगत जानकारी अपडेट करें।</p>
+
+        <label>Profile Photo</label>
+        <input
+          id="profilePhoto"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onchange="previewProfilePhoto()"
+        >
+
+        <img
+          id="profilePreview"
+          class="hidden"
+          alt="Profile Photo"
+          style="width:110px;height:110px;object-fit:cover;border-radius:50%;margin:10px 0;"
+        >
+
+        <label>पूरा नाम</label>
+        <input id="profileName" placeholder="अपना पूरा नाम">
+
+        <label>मोबाइल नंबर</label>
+        <input id="profilePhone" type="tel" maxlength="15" placeholder="मोबाइल नंबर">
+
+        <label>शहर / गाँव</label>
+        <input id="profileCity" placeholder="शहर या गाँव">
+
+        <label>पूरा पता</label>
+        <textarea id="profileAddress" placeholder="अपना पूरा पता"></textarea>
+
+        <div id="profileSkillsBox">
+          <label>आपकी Skills</label>
+          <textarea
+            id="profileSkills"
+            placeholder="जैसे: Plumbing, Wiring, Repairing"
+          ></textarea>
+        </div>
+
+        <div class="kc-edit-divider"></div>
+        <h3 class="kc-edit-heading">🛠️ मेरी Service जानकारी</h3>
+        <label>सेवा का प्रकार</label>
+        <select id="providerCategory">
+          <option>Plumber</option><option>Electrician</option>
+          <option>Carpenter</option><option>Painter</option>
+          <option>AC Repair</option><option>Architect</option>
+          <option>Cleaning</option><option>Other</option>
+        </select>
+        <label>अनुभव (साल)</label>
+        <input id="providerExperience" type="number" min="0" placeholder="जैसे 3">
+        <label>सेवा शुल्क (₹)</label>
+        <input id="providerPrice" type="number" min="0" placeholder="अपनी शुरुआती कीमत">
+        <label>काम का क्षेत्र / गाँव</label>
+        <input id="providerLocation" placeholder="जैसे Rajgarh">
+        <button type="button" class="secondary" id="saveProviderGpsButton" onclick="saveProviderCurrentLocation()">📍 मेरी Current Location सेव करें</button>
+        <p id="providerGpsStatus" class="small">इससे ग्राहक आपको दूरी के हिसाब से खोज पाएँगे। आपकी सटीक GPS लोकेशन सार्वजनिक नहीं होगी।</p>
+        <label>काम का विवरण</label>
+        <textarea id="providerDescription" placeholder="अपने काम और सेवाओं के बारे में लिखें"></textarea>
+
+        <div class="kc-edit-divider"></div>
+        <h3 class="kc-edit-heading">🛠️ मेरी सेवाएँ और कीमतें</h3>
+        <label>नई सेवा का नाम</label>
+        <input id="newProviderSkill" maxlength="60" placeholder="जैसे घर की लाइट ठीक करना, पंखा लगाना">
+        <label>इस सेवा की कीमत (₹) — वैकल्पिक</label>
+        <input id="newProviderSkillPrice" type="number" min="0" step="1" placeholder="खाली छोड़ सकते हैं">
+        <button type="button" class="kc-profile-skill-btn" onclick="addProviderSkill()">＋ सेवा जोड़ें</button>
+        <div id="providerSkillsList">Skills लोड हो रही हैं...</div>
+        
+<div class="kc-edit-divider"></div>
+<h3 class="kc-edit-heading">⭐ मेरी Rating और Reviews</h3>
+<div id="providerReviews">
+  Reviews लोड हो रहे हैं...
+</div>
+
+
+        <button id="profileSaveBtn" onclick="saveAccountProfile()">
+          Profile Save करें
+        </button>
+
+        <button class="secondary" onclick="closeProfile()">
+          बंद करें
+        </button>
+      </section>
+    `);
+  }
+})();
+
+
+// 2. PROFILE OPEN करना
+function openProfile() {
+  if (!currentUser || !currentProfile) {
+    msg("पहले Login करें।", true);
+    return;
+  }
+
+  showPage("profilePage",document.querySelector("#bottomNav button:nth-child(4)"));
+  const p = currentProfile;
+
+  document.getElementById("profileName").value = p.full_name || "";
+  document.getElementById("profilePhone").value = p.phone || "";
+  document.getElementById("profileCity").value = p.city || "";
+  document.getElementById("profileAddress").value = p.address || "";
+  document.getElementById("profileSkills").value = p.skills || "";
+  document.getElementById("providerCategory").value = p.service_category || "Plumber";
+  document.getElementById("providerExperience").value = p.experience ?? 0;
+  document.getElementById("providerPrice").value = p.price ?? "";
+  document.getElementById("providerLocation").value = p.location || "";
+  document.getElementById("providerDescription").value = p.description || "";
+  document.getElementById("newProviderSkill").value = "";
+  if(document.getElementById("newProviderSkillPrice")) document.getElementById("newProviderSkillPrice").value = "";
+
+  document.getElementById("profileSkillsBox").classList.remove("hidden");
+
+  document.getElementById("profilePhoto").value = "";
+
+  const preview = document.getElementById("profilePreview");
+
+  if (p.avatar_url) {
+    preview.src = p.avatar_url;
+    preview.classList.remove("hidden");
+  } else {
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+  }
+
+  document.getElementById("profilePanel").classList.remove("hidden");
+  updateProviderAvailabilityUI();
+  loadProviderReviews(currentUser.id);
+
+  document.getElementById("profilePanel").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+
+
+async function loadProviderReviews(providerId){
+  const target=document.getElementById("providerReviews");
+  if(!target) return;
+
+  target.innerHTML="Reviews लोड हो रहे हैं...";
+
+  const {data,error}=await db
+    .from("reviews")
+    .select("rating,review_text,created_at")
+    .eq("provider_id",providerId)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    target.innerHTML="Reviews लोड नहीं हो सके।";
+    console.error(error);
+    return;
+  }
+
+  const reviews=data||[];
+
+  if(!reviews.length){
+    target.innerHTML="अभी कोई Review नहीं है।";
+    return;
+  }
+
+  const average=reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length;
+
+  target.innerHTML=`
+    <div class="item">
+      <h3>⭐ ${average.toFixed(1)} / 5</h3>
+      <p>${reviews.length} Reviews</p>
+    </div>
+    ${reviews.map(r=>`
+      <div class="item">
+        <b>${"⭐".repeat(r.rating)}</b>
+        <p>${esc(r.review_text||"")}</p>
+        <small>${esc(new Date(r.created_at).toLocaleDateString("hi-IN"))}</small>
+      </div>
+    `).join("")}
+  `;
+}
+
+  // 3. PROFILE CLOSE करना
+function closeProfile() {
+  document.getElementById("profilePanel").classList.add("hidden");
+}
+
+
+// 4. PHOTO PREVIEW
+function previewProfilePhoto() {
+  const file = document.getElementById("profilePhoto").files[0];
+  const preview = document.getElementById("profilePreview");
+
+  if (!file) return;
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    msg("केवल JPG, PNG या WEBP फोटो चुनें।", true);
+    document.getElementById("profilePhoto").value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    msg("फोटो का आकार 5 MB से कम रखें।", true);
+    document.getElementById("profilePhoto").value = "";
+    return;
+  }
+
+  preview.src = URL.createObjectURL(file);
+  preview.classList.remove("hidden");
+}
+
+
+// 5. PROFILE SUPABASE में SAVE करना
+async function saveAccountProfile() {
+  clearMsg();
+
+  if (!currentUser || !currentProfile) {
+    msg("पहले Login करें।", true);
+    return;
+  }
+
+  const name = document.getElementById("profileName").value.trim();
+  const phone = document.getElementById("profilePhone").value.trim();
+  const city = document.getElementById("profileCity").value.trim();
+  const address = document.getElementById("profileAddress").value.trim();
+  const skills = document.getElementById("profileSkills").value.trim();
+  const file = document.getElementById("profilePhoto").files[0];
+
+  if (!name) {
+    msg("अपना पूरा नाम भरें।", true);
+    return;
+  }
+
+  if (file && file.size > 5 * 1024 * 1024) {
+    msg("फोटो का आकार 5 MB से कम रखें।", true);
+    return;
+  }
+
+  const saveButton = document.getElementById("profileSaveBtn");
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Save हो रहा है...";
+
+  try {
+    let avatarUrl = currentProfile.avatar_url || null;
+
+    // फोटो Storage में Upload करना
+    if (file) {
+      const extension = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp"
+      }[file.type];
+
+      const filePath =
+        currentUser.id + "/" + Date.now() + "." + extension;
+
+      const { error: uploadError } = await db.storage
+        .from("profile-photos")
+        .upload(filePath, file, {
+          contentType: file.type,
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicData } = db.storage
+        .from("profile-photos")
+        .getPublicUrl(filePath);
+
+      avatarUrl = publicData.publicUrl;
+    }
+
+    // Profile की जानकारी Update करना
+    const updateData = {
+      full_name: name,
+      phone: phone,
+      city: city,
+      address: address,
+      avatar_url: avatarUrl
+    };
+
+    // हर User अपनी Skills भी जोड़ सकता है
+    updateData.skills = skills;
+
+    const { data, error } = await db
+      .from("profiles")
+      .update(updateData)
+      .eq("id", currentUser.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    currentProfile = data;
+
+    // Dashboard पर नया नाम दिखाना
+    const customerWelcome = document.getElementById("customerWelcome");
+    const providerWelcome = document.getElementById("providerWelcome");
+
+    if (customerWelcome) {
+      customerWelcome.textContent =
+        "स्वागत है, " + (data.full_name || "Customer");
+    }
+
+    if (providerWelcome) {
+      providerWelcome.textContent =
+        "स्वागत है, " + (data.full_name || "Provider");
+    }
+
+    document.getElementById("profilePhoto").value = "";
+
+    closeProfile();
+    msg("आपकी Profile सफलतापूर्वक Update हो गई!");
+
+  } catch (error) {
+    console.error("Profile Save Error:", error);
+    msg("Profile Save नहीं हुई: " + error.message, true);
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Profile Save करें";
+  }
+}
+
+</script>
+<script>
+// Register exactly one Firebase service worker and reuse the same registration
+// when Firebase asks for the FCM token.
+let kcServiceWorkerRegistrationPromise = null;
+
+function registerKaamConnectServiceWorker(){
+  if (!("serviceWorker" in navigator)) {
+    return Promise.reject(new Error("इस Browser में Service Worker उपलब्ध नहीं है।"));
+  }
+
+  if (!kcServiceWorkerRegistrationPromise) {
+    kcServiceWorkerRegistrationPromise = navigator.serviceWorker
+      .register("./firebase-messaging-sw.js", { scope: "./" })
+      .catch((error) => {
+        kcServiceWorkerRegistrationPromise = null;
+        throw error;
+      });
+  }
+
+  return kcServiceWorkerRegistrationPromise;
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    registerKaamConnectServiceWorker()
+      .then(() => console.log("KaamConnect Firebase Service Worker Ready"))
+      .catch((error) => console.error("KaamConnect Service Worker Error:", error));
+  });
+}
+  
+/* =====================================
+   KAAMCONNECT - SINGLE DASHBOARD PROFILE CARD
+===================================== */
+function updateDashboardProfileCard() {
+  const box=document.getElementById("dashboardProfileCard");
+  if(!box || !currentUser || !currentProfile) return;
+  const name=esc(currentProfile.full_name||"KaamConnect User");
+  const photo=currentProfile.avatar_url||"https://ui-avatars.com/api/?name=User&background=2563eb&color=ffffff";
+  const p=currentProfile;
+  const service=p.service_category ? `<p class="kc-profile-detail">🛠️ ${esc(p.service_category)}${p.experience!=null?` · ${esc(String(p.experience))} साल अनुभव`:""}</p>` : "";
+  const skills=p.skills ? `<p class="kc-profile-detail">💡 ${esc(p.skills)}</p>` : "";
+  box.innerHTML=`
+    <div class="kc-profile-summary">
+      <img src="${photo}" alt="Profile Photo" class="kc-profile-summary-photo">
+      <div class="kc-profile-summary-text">
+        <h3>${name}</h3>
+        <p class="kc-profile-detail">📱 ${esc(p.phone||"मोबाइल नंबर जोड़ें")}</p>
+        <p class="kc-profile-detail">📍 ${esc(p.city||p.location||"शहर / गाँव जोड़ें")}</p>
+        ${service}${skills}
+      </div>
+    </div>`;
+}
+
+const oldSaveAccountProfile = saveAccountProfile;
+saveAccountProfile = async function() {
+  await oldSaveAccountProfile();
+  updateDashboardProfileCard();
+};
+
+
+// Notification-only background check. This does not refresh app pages.
+// Check unread count and display a system notification for a new database row.
+let kcNotificationPollTimer = null;
+function startKaamConnectNotificationPolling(){
+  if(kcNotificationPollTimer) return;
+  kcNotificationPollTimer = setInterval(()=>{
+    if(currentUser && !document.hidden){
+      refreshNotificationCount();
+    }
+  },10000);
+}
+startKaamConnectNotificationPolling();
+
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden && currentUser){
+    refreshNotificationCount();
+  }
+});
+
+</script>
+</body>
+</html>
