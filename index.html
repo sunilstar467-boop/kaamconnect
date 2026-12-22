@@ -2,6 +2,7 @@
 <html lang="hi">
 <head>
   <link rel="manifest" href="./manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231459c7%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2238%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22%3EK%3C/text%3E%3C/svg%3E">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KaamConnect</title>
@@ -721,6 +722,16 @@ body.kc-dark .kc-profile-activity-grid>div{background:#263449!important;border-c
 .kc-explore-modal{position:fixed;inset:0;background:#101b2dcc;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px}.kc-explore-modal.hidden{display:none}.kc-explore-modal-card{position:relative;background:#fff;border-radius:18px;width:min(100%,480px);max-height:85vh;overflow:auto;padding:20px}.kc-explore-modal-close{position:absolute;right:10px;top:10px;background:#eef2f8!important;color:#34445a!important;padding:5px 11px!important;font-size:20px!important;margin:0}.kc-explore-compare-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}.kc-explore-compare-table th,.kc-explore-compare-table td{border:1px solid #e5ebf3;padding:9px;text-align:left;vertical-align:top}.kc-explore-compare-table th{background:#f3f7fc}.kc-explore-worker-skills{font-size:11px;color:#53647a;margin-top:7px;line-height:1.7}
 @media(min-width:700px){.kc-explore-categories{grid-template-columns:repeat(6,minmax(0,1fr))}.kc-explore-worker-list{grid-template-columns:repeat(2,minmax(0,1fr))}.kc-explore-worker-card{height:100%}.kc-explore-hero{padding:26px}.kc-explore-hero h2{font-size:27px}}
 
+
+/* KaamConnect Explore modal safety fix */
+#exploreWorkerModal[hidden],
+#exploreWorkerModal.hidden,
+.kc-explore-modal[hidden],
+.kc-explore-modal.hidden {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -915,7 +926,7 @@ body.kc-dark .kc-profile-activity-grid>div{background:#263449!important;border-c
       <div class="kc-explore-section-head"><div><h3>कामगार कहाँ खोजें?</h3><p>GPS या गाँव / शहर के नाम से खोजें</p></div><span class="kc-explore-location-icon">⌖</span></div>
       <div class="kc-explore-location-row">
         <input id="exploreAreaInput" type="search" placeholder="गाँव या शहर का नाम लिखें" oninput="renderNearbyProviderResults(document.getElementById('nearbyProviderSearchInput')?.value||'')">
-        <button type="button" id="nearbySearchButton" onclick="loadNearbyProviders()">📍 GPS</button>
+        <button type="button" id="nearbySearchButton" onclick="kcExploreLoadNearbyProviders()">📍 GPS</button>
       </div>
       <p id="nearbySearchStatus" class="small">GPS से दूरी के अनुसार कामगार खोजें। गाँव / शहर लिखने पर उपलब्ध प्रोफाइल के स्थान से मिलान होगा।</p>
     </div>
@@ -943,7 +954,7 @@ body.kc-dark .kc-profile-activity-grid>div{background:#263449!important;border-c
       <div id="exploreCompareBar" class="kc-explore-compare-bar hidden"><span id="exploreCompareCount">0 कामगार चुने</span><button type="button" onclick="openExploreCompare()">तुलना करें</button><button type="button" class="secondary" onclick="clearExploreCompare()">हटाएँ</button></div>
       <div id="nearbyProviderList" class="kc-explore-worker-list"><div class="kc-explore-empty"><b>कामगार खोजने के लिए तैयार?</b><p>ऊपर काम का नाम लिखें या कोई Category चुनें।</p></div></div>
     </div>
-    <div id="exploreWorkerModal" class="kc-explore-modal hidden" role="dialog" aria-modal="true" aria-label="कामगार विवरण"><div class="kc-explore-modal-card"><button type="button" class="kc-explore-modal-close" onclick="closeExploreModal()">×</button><div id="exploreWorkerModalContent"></div></div></div>
+    <div id="exploreWorkerModal" class="kc-explore-modal hidden" hidden role="dialog" aria-modal="true" aria-label="कामगार विवरण"><div class="kc-explore-modal-card"><button type="button" class="kc-explore-modal-close" onclick="closeExploreModal()">×</button><div id="exploreWorkerModalContent"></div></div></div>
   </section>
 
   <!-- SEPARATE BOOKING DETAILS PAGE -->
@@ -1918,7 +1929,7 @@ function showPage(pageId,button,fromPopState=false){
     backButton.classList.toggle("hidden",pageId==="homePage" || document.getElementById("mainDashboard")?.classList.contains("hidden"));
   }
   if(pageId==="bookingsPage"){ showBookingSection("incoming"); loadBookings(); }
-  if(pageId==="explorePage") renderNearbyProviderResults(document.getElementById("nearbyProviderSearchInput")?.value||"");
+  if(pageId==="explorePage"){ closeExploreModal(); renderNearbyProviderResults(document.getElementById("nearbyProviderSearchInput")?.value||""); }
   if(pageId==="profilePage") updateDashboardProfileCard();
   if(pageId==="settingsPage"){ refreshNotificationSettings(); loadAppPreferences(); }
   if(pageId==="notificationsPage") loadNotifications();
@@ -4155,8 +4166,8 @@ function exploreToggleCompare(id,checked){id=String(id);if(checked){if(kcExplore
 function renderExploreCompareBar(){const bar=document.getElementById("exploreCompareBar");if(!bar)return;bar.classList.toggle("hidden",!kcExploreCompareIds.length);const count=document.getElementById("exploreCompareCount");if(count)count.textContent=kcExploreCompareIds.length+" कामगार चुने";}
 function clearExploreCompare(){kcExploreCompareIds=[];renderExploreCompareBar();renderNearbyProviderResults();}
 function openExploreCompare(){const chosen=kcExploreCompareIds.map(id=>(providers||[]).find(p=>String(p.id)===id)).filter(Boolean);if(chosen.length<2){msg("तुलना के लिए कम से कम 2 कामगार चुनें।",true);return;}const rows=[ ["काम",p=>p.service_category||"—"],["स्थिति",p=>kcExploreStatus(p)==="available"?"Available":kcExploreStatus(p)==="busy"?"Busy":"Not Available"],["रेटिंग",p=>p.average_rating?Number(p.average_rating).toFixed(1)+" / 5":"अभी रेटिंग नहीं"],["Reviews",p=>p.review_count||0],["अनुभव",p=>(p.experience??"—")+" साल"],["सेवा शुल्क",p=>kcExplorePrice(p)===null?"पूछें":"₹"+kcExplorePrice(p)],["स्थान",p=>p.location||p.city||"—"] ];let html='<h3>कामगारों की तुलना</h3><p class="small">जानकारी उपलब्ध प्रोफाइल के आधार पर दिखाई गई है।</p><table class="kc-explore-compare-table"><tr><th>जानकारी</th>'+chosen.map(p=>`<th>${esc(p.full_name||"कामगार")}</th>`).join("")+'</tr>'+rows.map(([label,fn])=>'<tr><th>'+label+'</th>'+chosen.map(p=>'<td>'+esc(fn(p))+'</td>').join("")+'</tr>').join("")+'</table>';openExploreModal(html);}
-function openExploreModal(html){const m=document.getElementById("exploreWorkerModal"),c=document.getElementById("exploreWorkerModalContent");if(!m||!c)return;c.innerHTML=html;m.classList.remove("hidden");}
-function closeExploreModal(){document.getElementById("exploreWorkerModal")?.classList.add("hidden");}
+function openExploreModal(html){const m=document.getElementById("exploreWorkerModal"),c=document.getElementById("exploreWorkerModalContent");if(!m||!c)return;c.innerHTML=html;m.hidden=false;m.classList.remove("hidden");}
+function closeExploreModal(){const m=document.getElementById("exploreWorkerModal");if(!m)return;m.classList.add("hidden");m.hidden=true;}
 function openExploreWorker(id){const p=(providers||[]).find(x=>String(x.id)===String(id));if(!p)return;const st=kcExploreStatus(p),dist=kcExploreDistance(p);const skills=(p.custom_skills||[]).map(x=>`<span>${esc(x)}</span>`).join(" · ");const html=`<div style="padding-top:16px"><div class="kc-explore-worker-head">${p.avatar_url?`<img class="kc-explore-worker-photo" src="${esc(p.avatar_url)}" alt="Profile Photo">`:'<div class="kc-explore-worker-avatar">👤</div>'}<div class="kc-explore-worker-main"><h3>${esc(p.full_name||"KaamConnect User")}</h3><p>${esc(p.service_category||"Service Provider")}</p><p>⭐ ${p.average_rating?Number(p.average_rating).toFixed(1):"नई प्रोफाइल"} · ${esc(p.review_count||0)} Reviews</p></div></div><div class="kc-explore-worker-meta"><span>${st==="available"?"🟢 Available":st==="busy"?"🟠 Busy":"⚪ Not Available"}</span><span>अनुभव: ${esc(p.experience??0)} साल</span><span>${kcExplorePrice(p)===null?"कीमत पूछें":"₹"+kcExplorePrice(p)}</span>${dist!==null?`<span>${dist.toFixed(1)} KM दूर</span>`:""}</div><p>${esc(p.description||"इस कामगार ने अभी परिचय नहीं जोड़ा है।")}</p><div class="kc-explore-worker-skills">${skills||"अतिरिक्त Skills उपलब्ध नहीं"}</div><div style="display:flex;gap:8px;margin-top:16px"><button type="button" style="flex:1" onclick="selectProviderForBooking('${esc(p.id)}')">काम बुक करें</button><button type="button" class="secondary" onclick="closeExploreModal()">बंद करें</button></div></div>`;openExploreModal(html);}
 function renderNearbyProviderResults(query=""){
  const target=document.getElementById("nearbyProviderList");if(!target)return;
