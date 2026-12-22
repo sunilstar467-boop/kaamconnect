@@ -745,6 +745,20 @@ body.kc-dark .kc-booking-stat,body.kc-dark .kc-booking-card{background:#111827!i
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<style>
+
+/* PROFESSIONAL SETTINGS REFRESH */
+.kc-settings-heading{max-width:760px;margin:0 auto 18px;padding:20px;display:flex;align-items:center;gap:15px;border-radius:20px;background:linear-gradient(120deg,#edf4ff,#f5f0ff);border:1px solid #e3eafb}
+.kc-settings-heading-icon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:17px;background:#fff;font-size:27px;box-shadow:0 5px 14px #315b9817}
+.kc-settings-heading h2{margin:0;color:#172b4d;font-size:23px}.kc-settings-heading p{margin:4px 0 0;color:#687992;font-size:13px}.kc-settings-eyebrow{font-size:10px!important;letter-spacing:1.5px;font-weight:800;color:#416bc0!important;margin:0 0 3px!important}
+.kc-settings-group{max-width:760px;margin-left:auto;margin-right:auto;padding:19px}
+.kc-settings-group-head{display:flex;align-items:center;gap:12px;margin-bottom:17px}.kc-settings-group-icon{width:43px;height:43px;flex:0 0 43px;border-radius:14px;display:grid;place-items:center;font-size:21px}.kc-settings-group-head h3{margin:0;color:#1d3150;font-size:16px}.kc-settings-group-head p{margin:4px 0 0;color:#8190a5;font-size:12px;line-height:1.4}
+.kc-settings-blue{background:#eaf1ff}.kc-settings-purple{background:#f1ebff}.kc-settings-orange{background:#fff2e5}.kc-settings-green{background:#e8f8ef}
+.kc-settings-link-row,.kc-settings-notification-state{display:flex;align-items:center;gap:11px;min-width:0}.kc-settings-link-icon{width:37px;height:37px;flex:0 0 37px;display:grid;place-items:center;border-radius:12px;background:#f2f5fa;font-size:17px}.kc-settings-link-copy{flex:1;min-width:0}.kc-settings-link-copy strong{display:block;color:#2b3d58;font-size:13px}.kc-settings-link-copy small{display:block;margin-top:3px;color:#8793a5;font-size:11px;line-height:1.4}.kc-settings-small-btn{min-width:80px;padding:8px 11px;border-radius:10px;font-size:12px}.kc-settings-divider{height:1px;background:#edf0f5;margin:14px 0}.kc-settings-label{margin:0 0 7px;color:#465873}.kc-settings-select{min-height:44px;color:#293d5a}.kc-settings-privacy-note{display:flex;gap:10px;align-items:flex-start;margin:15px 0;padding:12px;border-radius:12px;background:#f5f8ff;color:#64748b}.kc-settings-privacy-note>span{font-size:19px}.kc-settings-privacy-note p{margin:0;font-size:11px;line-height:1.6}.kc-settings-privacy-note strong{color:#334a6a;font-size:12px}.kc-settings-logout-btn{width:100%;margin-top:4px}.kc-settings-notification-state{margin:2px 0 14px}.kc-settings-action{min-height:43px;border:0;border-radius:11px;color:#fff;padding:11px 15px;cursor:pointer}.kc-settings-wide-btn{width:100%;min-height:40px;border-radius:10px}.kc-settings-version{display:flex;justify-content:space-between;gap:10px;margin:17px 0 0;padding-top:13px;border-top:1px solid #edf0f5;color:#50617b;font-size:12px;font-weight:700}.kc-settings-version span{font-weight:500;color:#929daf}
+body.kc-dark .kc-settings-heading{background:#1f2937;border-color:#374151}body.kc-dark .kc-settings-heading h2,body.kc-dark .kc-settings-group-head h3,body.kc-dark .kc-settings-link-copy strong{color:#f3f4f6!important}body.kc-dark .kc-settings-heading p,body.kc-dark .kc-settings-group-head p,body.kc-dark .kc-settings-link-copy small{color:#b6c2d2!important}body.kc-dark .kc-settings-heading-icon,body.kc-dark .kc-settings-link-icon{background:#29384d}body.kc-dark .kc-settings-privacy-note{background:#263449;color:#cbd5e1}body.kc-dark .kc-settings-privacy-note strong{color:#f3f4f6}body.kc-dark .kc-settings-version{border-color:#374151;color:#e5e7eb}body.kc-dark .kc-settings-version span{color:#aeb9c9}
+@media(max-width:480px){.kc-settings-heading{padding:16px;border-radius:16px}.kc-settings-heading-icon{width:47px;height:47px;flex-basis:47px}.kc-settings-heading h2{font-size:20px}.kc-settings-group{padding:15px}.kc-settings-small-btn{min-width:70px;padding:8px}.kc-settings-link-copy small{font-size:10px}}
+
+</style>
 </head>
 
 <body>
@@ -1075,101 +1089,57 @@ body.kc-dark .kc-booking-stat,body.kc-dark .kc-booking-card{background:#111827!i
 
 <!-- SETTINGS -->
 <section id="settingsPage" class="dashboard-page">
-  <div class="kc-profile-hero kc-settings-hero">
-    <div class="kc-profile-hero-icon">⚙️</div>
-    <div>
-      
-      <h2>Settings</h2>
-      
-    </div>
+  <div class="kc-settings-heading">
+    <div class="kc-settings-heading-icon">⚙️</div>
+    <div><p class="kc-settings-eyebrow">KAAMCONNECT</p><h2>सेटिंग्स</h2><p>ऐप को अपनी सुविधा के अनुसार व्यवस्थित करें।</p></div>
   </div>
 
-  <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">🌐 सामान्य</h3>
-    <label class="kc-settings-label" for="appLanguage">भाषा</label>
-    <select id="appLanguage" class="kc-settings-select" onchange="saveAppLanguage(this.value)">
-      <option value="hi">हिंदी</option>
-      <option value="en">English</option>
-    </select>
-    
+  <div class="kc-settings-card kc-settings-group">
+    <div class="kc-settings-group-head"><span class="kc-settings-group-icon kc-settings-blue">👤</span><div><h3>अकाउंट और प्रोफाइल</h3><p>अपनी जानकारी और अकाउंट सुरक्षा संभालें।</p></div></div>
+    <div class="kc-settings-link-row"><span class="kc-settings-link-icon">✏️</span><div class="kc-settings-link-copy"><strong>प्रोफाइल एडिट करें</strong><small>नाम, फोटो और अपनी जानकारी अपडेट करें</small></div><button type="button" class="kc-settings-small-btn secondary" onclick="openProfile()">खोलें <span aria-hidden="true">›</span></button></div>
     <div class="kc-settings-divider"></div>
-    <div class="kc-settings-preference-row">
-      <div><strong>🌙 Dark Mode</strong></div>
-      <button id="themeToggleBtn" class="secondary kc-settings-small-btn" onclick="toggleAppTheme()">Dark Mode चालू करें</button>
-    </div>
+    <div class="kc-settings-link-row"><span class="kc-settings-link-icon">🔐</span><div class="kc-settings-link-copy"><strong>पासवर्ड रीसेट</strong><small>ईमेल के जरिए पासवर्ड बदलने का लिंक पाएँ</small></div><button type="button" class="kc-settings-small-btn secondary" onclick="sendPasswordResetFromSettings()">रीसेट</button></div>
     <div class="kc-settings-divider"></div>
-    <div class="kc-settings-preference-row">
-      <div><strong>📳 Vibration</strong></div>
-      <label class="kc-switch"><input id="vibrationToggle" type="checkbox" onchange="saveVibrationSetting(this.checked)"><span class="kc-switch-track"></span></label>
-    </div>
+    <div class="kc-settings-privacy-note"><span>🛡️</span><p><strong>आपकी सुरक्षा</strong><br>अपना OTP या पासवर्ड किसी के साथ साझा न करें।</p></div>
+    <button type="button" class="danger kc-settings-logout-btn" onclick="logout()">↪ लॉगआउट</button>
   </div>
 
-  <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">🔔 Notifications</h3>
-    <div class="kc-settings-row">
-      <div class="kc-settings-icon">🔔</div>
-      <div class="kc-settings-copy">
-        <h3>Notifications</h3>
-        
-        <span id="notificationStatus" class="kc-settings-status">स्थिति जाँची जा रही है...</span>
-      </div>
-    </div>
-    <button id="notificationActionBtn" class="kc-settings-action" onclick="toggleNotifications()">Notifications चालू करें</button>
-    
+  <div class="kc-settings-card kc-settings-group">
+    <div class="kc-settings-group-head"><span class="kc-settings-group-icon kc-settings-purple">🎨</span><div><h3>ऐप की पसंद</h3><p>भाषा और ऐप का अनुभव चुनें।</p></div></div>
+    <label class="kc-settings-label" for="appLanguage">ऐप की भाषा</label>
+    <select id="appLanguage" class="kc-settings-select" onchange="saveAppLanguage(this.value)"><option value="hi">हिंदी</option><option value="en">English</option></select>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-link-row"><span class="kc-settings-link-icon">🌙</span><div class="kc-settings-link-copy"><strong>डार्क मोड</strong><small>कम रोशनी में आराम से इस्तेमाल करें</small></div><button id="themeToggleBtn" type="button" class="kc-settings-small-btn secondary" onclick="toggleAppTheme()">चालू करें</button></div>
+    <div class="kc-settings-divider"></div>
+    <div class="kc-settings-link-row"><span class="kc-settings-link-icon">📳</span><div class="kc-settings-link-copy"><strong>वाइब्रेशन</strong><small>सपोर्टेड डिवाइस पर हल्का कंपन</small></div><label class="kc-switch"><input id="vibrationToggle" type="checkbox" onchange="saveVibrationSetting(this.checked)" aria-label="वाइब्रेशन चालू या बंद करें"><span class="kc-switch-track"></span></label></div>
   </div>
 
-  <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">👤 Account</h3>
-    <div class="kc-settings-preference-row">
-      <div><strong>Profile</strong></div>
-      <button class="secondary kc-settings-small-btn" onclick="openProfile()">Edit</button>
-    </div>
-    <div class="kc-settings-divider"></div>
-    <div class="kc-settings-preference-row">
-      <div><strong>🔐 Password</strong></div>
-      <button class="secondary kc-settings-small-btn" onclick="sendPasswordResetFromSettings()">Reset</button>
-    </div>
-    <div class="kc-settings-divider"></div>
-    <button class="danger kc-settings-wide-btn" onclick="logout()">↪ Logout</button>
-    
+  <div class="kc-settings-card kc-settings-group">
+    <div class="kc-settings-group-head"><span class="kc-settings-group-icon kc-settings-orange">🔔</span><div><h3>नोटिफिकेशन</h3><p>बुकिंग और जरूरी अपडेट की सूचना पाएँ।</p></div></div>
+    <div class="kc-settings-notification-state"><span class="kc-settings-link-icon">📩</span><div class="kc-settings-link-copy"><strong>पुश नोटिफिकेशन</strong><small id="notificationStatus" class="kc-settings-status">स्थिति जाँची जा रही है...</small></div></div>
+    <button id="notificationActionBtn" type="button" class="kc-settings-action" onclick="toggleNotifications()">Notifications चालू करें</button>
   </div>
 
   <div id="adminAccessCard" class="kc-settings-card hidden">
-    <h3 class="kc-settings-section-title">🛡️ Admin</h3>
-    <p class="small">KaamConnect का Admin Dashboard</p>
+    <div class="kc-settings-group-head"><span class="kc-settings-group-icon kc-settings-blue">🛡️</span><div><h3>Admin</h3><p>KaamConnect का Admin Dashboard</p></div></div>
     <button type="button" class="kc-settings-action" onclick="showPage('adminPage',null)">Admin Panel खोलें</button>
   </div>
 
-  <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">🛟 सहायता</h3>
-    <div class="kc-settings-info-row">
-      <strong>❓ Help Center</strong>
-      <p class="small">सहायता के लिए हमें ईमेल करें: sachinbhilala93@gmail.com</p>
-    </div>
-    <button class="secondary kc-settings-wide-btn" onclick="openSupportEmail()">ईमेल से सहायता लें</button>
+  <div class="kc-settings-card kc-settings-group">
+    <div class="kc-settings-group-head"><span class="kc-settings-group-icon kc-settings-green">🛟</span><div><h3>मदद और सुझाव</h3><p>कोई परेशानी हो या सुझाव देना हो, हमसे संपर्क करें।</p></div></div>
+    <div class="kc-settings-link-row"><span class="kc-settings-link-icon">✉️</span><div class="kc-settings-link-copy"><strong>ईमेल सहायता</strong><small>सहायता: sachinbhilala93@gmail.com</small></div></div>
+    <button type="button" class="secondary kc-settings-wide-btn" onclick="openSupportEmail()">ईमेल से सहायता लें</button>
     <div class="kc-settings-divider"></div>
-    <div class="kc-settings-info-row">
-      <strong>🐞 समस्या बताएँ</strong>
-      <p class="small">ऐप की समस्या या अपना सुझाव भेजें।</p>
-    </div>
-    <button class="secondary kc-settings-wide-btn" onclick="sendAppFeedback()">Feedback लिखें</button>
+    <div class="kc-settings-link-row"><span class="kc-settings-link-icon">🐞</span><div class="kc-settings-link-copy"><strong>समस्या या सुझाव</strong><small>ऐप को बेहतर बनाने में मदद करें।</small></div></div>
+    <button type="button" class="secondary kc-settings-wide-btn" onclick="sendAppFeedback()">Feedback भेजें</button>
   </div>
 
-  <div class="kc-settings-card">
-    <h3 class="kc-settings-section-title">⭐ KaamConnect</h3>
-    <div class="kc-settings-preference-row">
-      <div><strong>Rate App</strong></div>
-      <button class="secondary kc-settings-small-btn" onclick="rateApp()">Rate</button>
-    </div>
+  <div class="kc-settings-card kc-settings-group kc-settings-about">
+    <div class="kc-settings-group-head"><span class="kc-settings-group-icon kc-settings-purple">✨</span><div><h3>KaamConnect के बारे में</h3><p>काम खोजें, हुनर दिखाएँ और जुड़ें।</p></div></div>
+    <div class="kc-settings-link-row"><span class="kc-settings-link-icon">⭐</span><div class="kc-settings-link-copy"><strong>ऐप को रेट करें</strong><small>अपना अनुभव साझा करें।</small></div><button type="button" class="kc-settings-small-btn secondary" onclick="rateApp()">रेट करें</button></div>
     <div class="kc-settings-divider"></div>
-    <div class="kc-settings-preference-row">
-      <div><strong>📤 Share App</strong></div>
-      <button class="secondary kc-settings-small-btn" onclick="shareApp()">Share</button>
-    </div>
-    <div class="kc-settings-divider"></div>
-    <p class="small">App Version: 1.0.0</p>
-    
-    
+    <div class="kc-settings-link-row"><span class="kc-settings-link-icon">📤</span><div class="kc-settings-link-copy"><strong>ऐप शेयर करें</strong><small>दूसरों तक KaamConnect पहुँचाएँ।</small></div><button type="button" class="kc-settings-small-btn secondary" onclick="shareApp()">शेयर</button></div>
+    <p class="kc-settings-version">KaamConnect <span>Version 1.0.0</span></p>
   </div>
 </section>
 
