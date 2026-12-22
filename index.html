@@ -680,6 +680,35 @@ body.kc-dark .kc-profile-section-heading h3,body.kc-dark .kc-profile-summary-tex
 body.kc-dark .kc-profile-activity-grid>div{background:#263449!important;border-color:#374151!important}
 @media(max-width:420px){.kc-profile-activity-grid{gap:6px}.kc-profile-activity-grid>div{padding:11px 5px}.kc-profile-activity-grid strong{font-size:19px}.kc-profile-activity-grid span{font-size:9px}}
 
+
+/* KaamConnect Home refresh */
+.kc-home-hero-refresh{display:flex;align-items:center;justify-content:space-between;min-height:112px;padding:22px 20px;border-radius:18px;background:linear-gradient(125deg,#eaf2ff 0%,#f5f8ff 58%,#e8f7f2 100%);border:1px solid #dce8f8;margin-bottom:14px;}
+.kc-home-eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:800;color:#4771aa;}
+.kc-home-hero-refresh h2{margin:7px 0 4px;color:#173b70;font-size:23px;}
+.kc-home-hero-refresh p{margin:0;color:#58708f;font-size:13px;}
+#providerAvailabilityCard.kc-home-availability{display:none;background:#fff;border:1px solid #dce8e2;border-radius:15px;padding:13px 15px;margin:0 0 14px;box-shadow:0 3px 12px rgba(20,40,80,.04);}
+#providerAvailabilityCard.kc-home-availability .kc-profile-section-heading{margin-bottom:7px;}
+#providerAvailabilityCard.kc-home-availability .kc-profile-section-heading h3{font-size:15px;margin:0;}
+#providerAvailabilityCard.kc-home-availability .kc-profile-section-heading p{font-size:11px;margin:2px 0 0;}
+#providerAvailabilityCard.kc-home-availability .kc-profile-availability-status{font-size:13px;margin:7px 0;}
+#providerAvailabilityCard.kc-home-availability .small{font-size:11px;line-height:1.4;}
+#providerAvailabilityCard.kc-home-availability button{padding:9px 13px;border-radius:9px;font-size:12px;}
+.kc-home-section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.kc-home-section-title h3{margin:0!important;}
+.kc-home-section-title p{font-size:11px;color:#7a8799;margin:4px 0 0;}
+.kc-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;}
+.kc-category-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:10px 5px;background:#f7f9fd;border:1px solid #e5ebf4;border-radius:12px;color:#263c5b;font-size:11px;font-weight:700;cursor:pointer;}
+.kc-category-chip span{font-size:21px;line-height:1.1;}
+.kc-category-chip:active{transform:scale(.98);background:#edf4ff;}
+.kc-top-rated-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.kc-top-rated-item{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #e8edf5;border-radius:12px;background:#fbfcff;}
+.kc-top-rated-item img,.kc-top-rated-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;background:#eaf1fb;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.kc-top-rated-meta{min-width:0;}
+.kc-top-rated-meta strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#26364d;}
+.kc-top-rated-meta span{display:block;font-size:10px;color:#6e7b8e;margin-top:3px;}
+.kc-top-rated-open{border:0;background:transparent;color:#2465bb;font-size:10px;font-weight:700;padding:5px 0 0;cursor:pointer;}
+@media(max-width:380px){.kc-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.kc-top-rated-list{grid-template-columns:1fr;}}
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
@@ -777,16 +806,24 @@ body.kc-dark .kc-profile-activity-grid>div{background:#263449!important;border-c
   <!-- HOME -->
   
 <section id="homePage" class="dashboard-page active">
+  <div class="kc-home-hero kc-home-hero-refresh">
+    <div>
+      <span class="kc-home-eyebrow">KAAMCONNECT</span>
+      <h2 id="dashboardWelcome">KaamConnect</h2>
+      <p>अपने काम के लिए सही कामगार आसानी से खोजें।</p>
+    </div>
+  </div>
 
-  <div class="kc-home-hero">
-    
-    <h2 id="dashboardWelcome">KaamConnect</h2>
-    
+  <div id="providerAvailabilityCard" class="kc-profile-main-card kc-profile-availability kc-home-availability" style="display:none;">
+    <div class="kc-profile-section-heading"><span class="kc-profile-section-icon kc-tone-green">🟢</span><div><h3>काम की Availability</h3><p>ग्राहक आपको कब बुक कर सकते हैं</p></div></div>
+    <p id="myAvailabilityStatus" class="kc-profile-availability-status">स्थिति जाँची जा रही है...</p>
+    <p class="small">Available करने पर आप अगले 24 घंटे तक काम के लिए उपलब्ध दिखेंगे। चाहें तो कभी भी बंद कर सकते हैं।</p>
+    <button id="availabilityToggleButton" type="button" onclick="toggleProviderAvailability()">लोड हो रहा है...</button>
+    <p id="availabilityExpiryText" class="small"></p>
   </div>
 
   <div class="kc-home-search">
-    <h3>🔍 काम खोजें</h3>
-    
+    <h3>🔍 काम या कामगार खोजें</h3>
     <input
       id="providerSearchInput"
       type="search"
@@ -794,7 +831,6 @@ body.kc-dark .kc-profile-activity-grid>div{background:#263449!important;border-c
       list="providerSearchSuggestions"
       oninput="renderProviderSearchResults(this.value)"
     >
-    
     <datalist id="providerSearchSuggestions">
       <option value="Plumber"></option>
       <option value="नल ठीक करने वाला"></option>
@@ -808,13 +844,30 @@ body.kc-dark .kc-profile-activity-grid>div{background:#263449!important;border-c
       <option value="CCTV installation"></option>
       <option value="Solar panel installation"></option>
     </datalist>
+    <p class="search-hint">काम का नाम लिखें या नीचे Category चुनें।</p>
+  </div>
+
+  <div class="kc-home-section kc-home-categories">
+    <div class="kc-home-section-title"><div><h3>Popular Categories</h3><p>लोकप्रिय सेवाओं में से चुनें</p></div></div>
+    <div class="kc-category-grid">
+      <button type="button" class="kc-category-chip" onclick="filterHomeCategory('Electrician')"><span>⚡</span>Electrician</button>
+      <button type="button" class="kc-category-chip" onclick="filterHomeCategory('Plumber')"><span>🔧</span>Plumber</button>
+      <button type="button" class="kc-category-chip" onclick="filterHomeCategory('Carpenter')"><span>🪚</span>Carpenter</button>
+      <button type="button" class="kc-category-chip" onclick="filterHomeCategory('Painter')"><span>🎨</span>Painter</button>
+      <button type="button" class="kc-category-chip" onclick="filterHomeCategory('AC repair')"><span>❄️</span>AC Repair</button>
+      <button type="button" class="kc-category-chip" onclick="filterHomeCategory('Tractor repair')"><span>🚜</span>Tractor Repair</button>
+    </div>
+  </div>
+
+  <div class="kc-home-section" id="topRatedHomeSection">
+    <div class="kc-home-section-title"><div><h3>⭐ Top Rated कामगार</h3><p>ग्राहकों की रेटिंग के आधार पर</p></div></div>
+    <div id="topRatedProviderList" class="kc-top-rated-list"><p class="small">कामगार लोड हो रहे हैं...</p></div>
   </div>
 
   <div class="kc-home-section">
-    <h3>👷 सभी उपलब्ध कामगार</h3>
+    <div class="kc-home-section-title"><div><h3>👷 सभी कामगार</h3><p>Available कामगार सबसे पहले दिखेंगे</p></div></div>
     <div id="providerList">Providers लोड हो रहे हैं...</div>
   </div>
-
 </section>
 
   <!-- EXPLORE / NEARBY PROVIDERS -->
@@ -910,15 +963,7 @@ body.kc-dark .kc-profile-activity-grid>div{background:#263449!important;border-c
     </div>
     <button type="button" class="kc-profile-manage-btn" onclick="showPage('bookingsPage',document.querySelector('#bottomNav button:nth-child(3)'))">मेरी Bookings देखें</button>
   </div>
-
-  <div id="providerAvailabilityCard" class="kc-profile-main-card kc-profile-availability" style="display:none;">
-    <div class="kc-profile-section-heading"><span class="kc-profile-section-icon kc-tone-green">🟢</span><div><h3>काम की Availability</h3><p>ग्राहक आपको कब बुक कर सकते हैं</p></div></div>
-    <p id="myAvailabilityStatus" class="kc-profile-availability-status">स्थिति जाँची जा रही है...</p>
-    <p class="small">Available करने पर आप अगले 24 घंटे तक काम के लिए उपलब्ध दिखेंगे। चाहें तो कभी भी बंद कर सकते हैं।</p>
-    <button id="availabilityToggleButton" type="button" onclick="toggleProviderAvailability()">लोड हो रहा है...</button>
-    <p id="availabilityExpiryText" class="small"></p>
-  </div>
-
+  
   <section id="profileReviewsCard" class="kc-profile-main-card hidden">
     <div class="kc-profile-section-heading"><span class="kc-profile-section-icon kc-tone-orange">⭐</span><div><h3>मेरी Rating और Reviews</h3><p>ग्राहकों का आपके काम के बारे में अनुभव</p></div></div>
     <div id="providerReviews">Reviews लोड हो रहे हैं...</div>
@@ -2638,11 +2683,54 @@ async function saveProviderCurrentLocation(){
   },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 
+function filterHomeCategory(category){
+  const input=document.getElementById("providerSearchInput");
+  if(input){input.value=category;}
+  renderProviderSearchResults(category);
+  document.getElementById("providerList")?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function renderTopRatedProviders(){
+  const target=document.getElementById("topRatedProviderList");
+  const section=document.getElementById("topRatedHomeSection");
+  if(!target) return;
+  const rated=(providers||[])
+    .filter(p=>Number(p.average_rating||0)>0 && Number(p.review_count||0)>0)
+    .sort((a,b)=>Number(b.average_rating||0)-Number(a.average_rating||0)
+      ||Number(b.review_count||0)-Number(a.review_count||0))
+    .slice(0,4);
+  if(!rated.length){
+    if(section) section.style.display="none";
+    target.innerHTML="";
+    return;
+  }
+  if(section) section.style.display="";
+  target.innerHTML=rated.map(p=>`
+    <div class="kc-top-rated-item">
+      ${p.avatar_url?`<img src="${esc(p.avatar_url)}" alt="" onerror="this.style.display='none'">`:`<div class="kc-top-rated-avatar">👤</div>`}
+      <div class="kc-top-rated-meta">
+        <strong>${esc(p.full_name||"कामगार")}</strong>
+        <span>⭐ ${esc(p.average_rating)} · ${esc(p.review_count)} Reviews</span>
+        <button type="button" class="kc-top-rated-open" onclick="selectProviderForBooking('${esc(p.id)}')">काम बुक करें</button>
+      </div>
+    </div>
+  `).join("");
+}
+
 function renderProviderSearchResults(query=""){
   const list=document.getElementById("providerList");
   if(!list) return;
 
   const filtered=(providers||[]).filter(p=>providerMatchesSearch(p,query));
+  const availabilityRank=p=>{
+    const item=providerAvailabilityMap[p.id];
+    const active=!!item?.is_available && !!item?.available_until && new Date(item.available_until).getTime()>Date.now();
+    return active?0:1;
+  };
+  filtered.sort((a,b)=>availabilityRank(a)-availabilityRank(b)
+    || Number(b.average_rating||0)-Number(a.average_rating||0)
+    || Number(b.review_count||0)-Number(a.review_count||0));
+  renderTopRatedProviders();
 
   list.innerHTML=filtered.length?filtered.map(p=>`
     <div class="kc-provider-card">
