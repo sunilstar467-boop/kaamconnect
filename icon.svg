@@ -1,0 +1,18 @@
+{
+  "name": "KaamConnect",
+  "short_name": "KaamConnect",
+  "description": "अपने आसपास कामगार खोजें और अपने हुनर से काम पाएँ।",
+  "start_url": "./#homePage",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#1459c7",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
