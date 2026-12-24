@@ -1,18 +1,10 @@
-{
-  "name": "KaamConnect",
-  "short_name": "KaamConnect",
-  "description": "अपने आसपास कामगार खोजें और अपने हुनर से काम पाएँ।",
-  "start_url": "./#homePage",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#f3f6fb",
-  "theme_color": "#1459c7",
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
-}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SATRIBHI">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10264d"/><stop offset="1" stop-color="#07152f"/></linearGradient>
+ <linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#42e5df"/><stop offset="1" stop-color="#00aeb0"/></linearGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/>
+<path d="M350 116H213c-57 0-94 31-94 79 0 41 27 64 83 82l91 29c28 9 40 18 40 34 0 18-16 29-43 29H143v52h154c66 0 111-34 111-88 0-42-28-67-89-86l-87-27c-27-9-38-17-38-32 0-14 13-23 34-23h122z" fill="url(#s)" filter="url(#glow)" transform="translate(0 0)"/>
+<path d="M144 382h215" stroke="#ffffff" stroke-opacity=".9" stroke-width="13" stroke-linecap="round"/>
+</svg>
